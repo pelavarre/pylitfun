@@ -597,8 +597,9 @@ _try_shadow_dump_:
        21 says.
 
     5. Start the Text Styles in force over at ⎋[M, and carry them to the next write. Join them once
-       on ⎋[7M however often said. Fail an assert on any other SGR, such as ⎋[27M or ⎋[1M, not
-       silently.
+       on ⎋[7M however often said. Join a Background Color on ⎋[48;5;62M, of any decimal number,
+       and let a later Background Color take the place of an earlier one. Fail an assert on any
+       other SGR, such as ⎋[27M or ⎋[1M, not silently.
 
     6. Act as W for an odd Width W+1, though it is real, since a Square Pixel is 2 Columns wide and
        cannot fit in Column W+1: write no Char into Column W+1, though let the Cursor wait there.
@@ -728,11 +729,12 @@ Spec of TerminalShadow.
 
 We meet spec as tested by _try_shadow_layer_, _try_shadow_writes_, _try_shadow_top_layer_,
 _try_shadow_insert_row_, _try_shadow_delete_row_, _try_shadow_insert_chars_,
-_try_shadow_delete_chars_, and _try_shadow_drop_:
+_try_shadow_delete_chars_, _try_shadow_forget_hold_, and _try_shadow_drop_:
 
     1. Hold a Terminal, a Base Layer named .base, and a Top Layer named .top. Read everything
        known of the Screen from .base. Forward .base_place by property and is_writeable_base_area
-       by def, each from .base, and forward nothing else of a Layer.
+       by def, each from .base, and forward nothing else of a Layer, but for the two writes that
+       items 16 and 17 say.
 
     2. Keep no Write before any write, and none after only the Terminal's Replies.
 
@@ -758,8 +760,10 @@ _try_shadow_delete_chars_, and _try_shadow_drop_:
 
     7. In undo_top_tb, write nothing while .top is off. Else walk the Terminal Cursor from where
        .top has it over each Cell of .top, row by row, assert that .base wrote that Cell, and write
-       the Base Layer's Char there, and guess nothing. Then put the Terminal Cursor and the Text
-       Styles where .base has them, even when .top holds no Cell, and turn .top off by clear_layer.
+       the Base Layer's Char there, and guess nothing. Write the Text Styles of a Cell ahead of
+       its Char only when they differ from the Text Styles in force, apart from each ⎋[m. Then
+       put the Terminal Cursor and the Text Styles where .base has them, even when .top holds no
+       Cell, and turn .top off by clear_layer.
 
     8. In clear_layer, forget the Layer's Writes and Text Styles, set .xy_chops back to 0, and
        shrink its Place to 1 by 1.
@@ -774,11 +778,10 @@ _try_shadow_delete_chars_, and _try_shadow_drop_:
         Take a Screen size Reply into .base, and into .top too while .top is on. Never turn an
         off .top on by a Reply.
 
-    12. In form_leap_back, spell a step West by CUB_X along the Row, never a Return, counted from
-        Column W+1 while the Cursor waits to wrap, as ⎋[⇧D counts it, so the step lands on the
-        Column asked for. Spell nothing for a step of 0. Assert that the
-        step is 0 or more and that the Row matches. Let the Shadow cope with a Pn after ⎋[ and
-        before A B C D, and take a Pn of 0 as 1.
+    12. In undo_top_tb, move to each Cell by relative Moves, East or West and then South or North,
+        never by a Return. Count a Move West from Column W+1 while the Cursor waits to wrap, as
+        ⎋[⇧D counts it, so the Move lands on the Column asked for. Spell nothing for a step of 0.
+        Let the Shadow cope with a Pn after ⎋[ and before A B C D, and take a Pn of 0 as 1.
 
     13. Refuse ⎋[⇧L, ⎋[⇧M, ⎋[⇧@ and ⎋[⇧P, with or without a Pn of decimal digits, through the Top
         Layer, since the Top Layer as yet cannot undo a Row Insert, a Row Delete, a Char Insert or a
@@ -802,4 +805,12 @@ _try_shadow_delete_chars_, and _try_shadow_drop_:
         a Leap that an edge chops, so a chop is judged by where the Cursor lands. Give None when
         the Layer cannot write all the Str, such as for a Char at a Place outside the Writable
         Area. Write no Byte, and change neither Layer, .base and its Place and its .xy_chops too.
+
+    16. In top_write_forget, forget the Write that .top holds at the (Column, Row) given, and no
+        other Write, and write no Byte. Fail an assert when .top holds no Write there, and leave
+        .base as it was.
+
+    17. In base_space_hold, hold a Space with no Text Styles in .base at the (Column, Row) given,
+        and write no Byte. Fail an assert when .base holds a Write there already, so it adds and
+        never replaces, and leave .top as it was.
 ```

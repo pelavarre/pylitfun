@@ -1810,6 +1810,29 @@ class TerminalShadow:
         writeable = base.is_writeable_area(area_width=area_width, area_height=area_height)
         return writeable
 
+    def top_write_forget(self, xy: tuple[int, int]) -> None:
+        """Forget the Write that the Top Layer holds at (x, y), writing no Byte"""
+
+        top = self.top
+
+        assert xy in top.write_by_xy.keys(), (xy,)
+
+        del top.write_by_xy[xy]
+
+    def base_space_hold(self, xy: tuple[int, int]) -> None:
+        """Hold a plain Space in the Base Layer at (x, y) it never wrote, writing no Byte"""
+
+        base = self.base
+
+        assert SP == " "
+
+        assert base, (base.place, xy)
+        assert xy not in base.write_by_xy.keys(), (xy,)
+
+        plain_styles: tuple[str, ...] = ()  # keeps none, as for a Cell filled in at the East end
+        space_write = (plain_styles, " ")  # ((), ' ')
+        base.write_by_xy[xy] = space_write
+
     def ask_yx_hw_from_tb(self) -> None:
         """Ask for Replies to say where the Cursor is and how big the Screen is, later, in order"""
 
@@ -1978,9 +2001,19 @@ class TerminalShadow:
 
             assert (x, y) in base.write_by_xy.keys(), (x, y, base_place)
 
-            leap = TerminalShadow.form_leap_back(hope_layer.place, column_x=x, row_y=y)
+            leap = hope_layer._form_move_text_(x, y)  # to any Row, West or East
             cell_styles, cell_text = base.write_by_xy[(x, y)]
-            cell_write = leap + NO_SGR_PS + "".join(cell_styles) + cell_text
+
+            # Write the Text Styles of the Cell, but not again while they stay in force
+
+            hope_styles = tuple(_ for _ in hope_layer.text_styles if _ != NO_SGR_PS)
+            less_styles = tuple(_ for _ in cell_styles if _ != NO_SGR_PS)
+
+            styles_text = ""
+            if hope_styles != less_styles:
+                styles_text = NO_SGR_PS + "".join(cell_styles)
+
+            cell_write = leap + styles_text + cell_text
             hope_written = hope_layer._write_some_or_all_strs_(cell_write)
             assert hope_written, (cell_write, hope_layer.place)
 
@@ -1990,9 +2023,7 @@ class TerminalShadow:
 
         assert NO_SGR_PS == "\033[" "m"
 
-        leap = TerminalShadow.form_leap_back(
-            hope_layer.place, column_x=base_place.column_x, row_y=base_place.row_y
-        )
+        leap = hope_layer._form_move_text_(base_place.column_x, base_place.row_y)
         end_text = NO_SGR_PS + "".join(base_styles) + leap
 
         hope_written = hope_layer._write_some_or_all_strs_(end_text)
@@ -2009,34 +2040,20 @@ class TerminalShadow:
 
         tb.bytes_write_flush(hope_text.encode())
 
-    @staticmethod
-    def form_leap_back(place: TerminalPlace, column_x: int, row_y: int) -> str:
-        """Spell how to move the Terminal Cursor West along its Row to a Column"""
-
-        assert place.row_y == row_y, (place.row_y, row_y)
-
-        from_x = place.column_x  # counted from Column W+1 while waiting to wrap, as ⎋[⇧D does
-        assert 1 <= column_x <= from_x <= (place.x_width + 1), (column_x, from_x, place.x_width)
-        x_west = from_x - column_x
-        assert x_west >= 0, (x_west, from_x, column_x)
-
-        assert CUB_X == "\033[" "{}" "D"
-        leap = CUB_X.format(x_west) if x_west else ""
-
-        return leap
-
-        # todo0: larger leaps from arbitrary places such as a pasted ⎋[9;8R
         # todo: cope with a pasted ⎋[1;4R that comes while the Top Layer is on
 
     def is_writable_place_after_strs(self, text: str) -> bool:
         """Say if the Str moves in full, with no chop at an edge, and ends in the Writable Area"""
 
         base = self.base
-        base_place = base.place
+        top = self.top
 
-        assert base_place.is_writable_place(), (base_place,)
+        area_layer = top if top else base  # the Top, once it is on
+        area_place = area_layer.place
 
-        fork_layer = base.fork_layer()
+        assert area_place.is_writable_place(), (area_place,)
+
+        fork_layer = area_layer.fork_layer()
         fork_written = fork_layer._write_some_or_all_strs_(text)
         if not fork_written:
             return False
@@ -2362,9 +2379,11 @@ class TerminalLayer:
 
             assert NO_SGR_PS == "\033[" "m"
             assert REVERSE_SGR_PS7 == "\033[" "7m"
+            assert BACKGROUND_SGR_PS48_5.format(62) == "\033[" "48;5;62m"
 
             if final == "m":
-                assert params in ("", "7"), (params,)
+                background = re.fullmatch(r"48;5;[0-9]+", params)  # 48;5;62
+                assert (params in ("", "7")) or background, (params,)
                 next_styles = TerminalLayer.text_styles_compress(next_styles + (split,))
                 self.text_styles = next_styles
                 continue
@@ -2729,13 +2748,22 @@ class TerminalLayer:
 
         assert NO_SGR_PS == "\033[" "m"
         assert REVERSE_SGR_PS7 == "\033[" "7m"
+        assert BACKGROUND_SGR_PS48_5.format(62) == "\033[" "48;5;62m"
 
         fewer_styles: list[str] = list()
         for text_style in text_styles:
-            assert text_style in (NO_SGR_PS, REVERSE_SGR_PS7), (text_style,)
+            background = re.fullmatch(r"\033\[48;5;[0-9]+m", text_style)  # ⎋[48;5;62M
+            assert (text_style in (NO_SGR_PS, REVERSE_SGR_PS7)) or background, (text_style,)
 
             if text_style == NO_SGR_PS:
                 fewer_styles.clear()
+
+            # Let a later Background Color take the place of an earlier one
+
+            if background:
+                early_backgrounds = list(_ for _ in fewer_styles if _.startswith("\033[" "48;5;"))
+                for early_background in early_backgrounds:
+                    fewer_styles.remove(early_background)
 
             if text_style not in fewer_styles:
                 fewer_styles.append(text_style)  # keep insertion order
@@ -4486,6 +4514,7 @@ HIDE_CUSR_RM_PSQ25 = "\033[" "?25l"  # RM_PS 25 to Hide Cursor
 SGR_PS = "\033[" "{}" "m"  # CSI 06/13 Select Graphic Rendition [Text Style]
 NO_SGR_PS = "\033[" "m"  # SGR Ps None for Plain
 REVERSE_SGR_PS7 = "\033[" "7m"  # SGR_PS 7 for Reverse/Inverse Video
+BACKGROUND_SGR_PS48_5 = "\033[" "48;5;{}m"  # SGR_PS 48;5;N for Background Color N of 0..255
 # UNREVERSE_SGR_PS27 = "\033[" "27m"  # SGR_PS 27 to undo SGR_PS 7
 
 

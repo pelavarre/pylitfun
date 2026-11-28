@@ -95,6 +95,8 @@ def main() -> None:
     _try_shadow_writes_()  # ~1ms
     _try_shadow_layer_()  # ~1ms
     _try_shadow_top_layer_()  # ~1ms
+    _try_shadow_undo_styles_()  # ~1ms
+    _try_shadow_forget_hold_()  # ~1ms
     _try_shadow_chops_()  # ~1ms
     _try_shadow_row_leap_()  # ~1ms
     _try_shadow_column_leap_()  # ~1ms
@@ -2659,6 +2661,24 @@ def _try_shadow_writes_() -> None:
     ts.str_write_base_tb(no_sgr_csi + reverse + reverse + "q")
     assert ts.base.write_by_xy[(1, 1)] == ((no_sgr_csi, reverse), "q"), ts.base.write_by_xy
 
+    # A Background Color joins the Text Styles, and a later one takes the place of an earlier
+
+    blue = "\033[48;5;62m"
+    orange = "\033[48;5;173m"
+
+    ts.str_write_base_tb(blue + "b")
+    assert ts.base.write_by_xy[(2, 1)] == ((no_sgr_csi, reverse, blue), "b"), ts.base.write_by_xy
+
+    ts.str_write_base_tb(orange + orange + "o")
+    assert ts.base.write_by_xy[(3, 1)] == ((no_sgr_csi, reverse, orange), "o"), ts.base.write_by_xy
+
+    ts.str_write_base_tb(no_sgr_csi + blue + "p")
+    assert ts.base.write_by_xy[(4, 1)] == ((no_sgr_csi, blue), "p"), ts.base.write_by_xy
+
+    dump_text = ts.base.form_dump_text(from_y=1, from_x=1)
+    assert dump_text.count(blue) == 2, (dump_text,)  # at the 'b', and at the 'p'
+    assert dump_text.count(orange) == 1, (dump_text,)
+
     try:
         ts.str_write_base_tb("\033[1mr")  # Bold
         asserted = False
@@ -2965,18 +2985,6 @@ def _try_shadow_chops_() -> None:
     for text, expect in wait_cases:
         got = xy_count_after(new_shadow(b"\033[3;20R"), text)
         assert got == expect, (text, got, expect)
-
-    # Shadow 12: form_leap_back counts from Column W+1 while waiting, and lands on its target
-
-    ts = new_shadow(b"\033[3;20R")
-    ts.str_write_base_tb("a")  # waits to wrap past Column 20
-    wait_place = ts.base_place
-    assert 20 < wait_place.column_x <= 21, wait_place  # waits to wrap, one past the Width
-    for target_x, want_leap in ((20, "\033[1D"), (19, "\033[2D"), (1, "\033[20D")):
-        leap = litpyglass.TerminalShadow.form_leap_back(wait_place, column_x=target_x, row_y=3)
-        got = xy_count_after(ts, leap)
-        assert leap == want_leap, (leap, want_leap, target_x, wait_place)
-        assert got == (target_x, 3, 0), (leap, got, target_x, wait_place)
 
     # Layer 14 and 15: a Leap past the Height or the Width counts 1, and a Pn of 0 counts 0
 
@@ -4585,27 +4593,23 @@ def _try_shadow_top_layer_() -> None:
     assert not ts2.top, ts2.top.place
     assert (ts2.base_place.row_y, ts2.base_place.column_x) == (1, 1), ts2.base_place
 
-    # A move steps West along the Row, says nothing for no step, and asserts on any other step
+    # Undo moves to Cells on other Rows, West and then South, says nothing for no step,
+    # and puts the Cursor back by a Move West and then North
 
-    base_x = ts.base_place.column_x
-    base_y = ts.base_place.row_y
-    move_text = litpyglass.TerminalShadow.form_leap_back(
-        ts.base_place, column_x=(base_x - 2), row_y=base_y
-    )
-    assert move_text == "\033[2D", move_text
+    fake4 = FakeWriteBoss()
+    ts4 = litpyglass.TerminalShadow(typing.cast(litpyglass.TerminalBoss, fake4))
+    ts4.shadow_read_data_else(b"\033[2;3R")  # Row 2 Column 3
+    ts4.shadow_read_data_else(b"\033[8;5;20t")  # a Screen 5 high, 20 wide
 
-    move_text = litpyglass.TerminalShadow.form_leap_back(
-        ts.base_place, column_x=base_x, row_y=base_y
-    )
-    assert move_text == "", move_text  # no Pn of 0, which Terminals take as 1
+    ts4.str_write_base_tb("ab\033[B\b\bcd\033[A\b\b")  # ab over cd, and back to the a
+    ts4.str_write_top_tb("\033[C\033[BW")  # a W over the d, one Row South and one Column East
+    ts4.str_write_top_tb("\033[A\033[2DN")  # an N over the a, one Row North and two Columns West
 
-    for column_x, row_y in ((base_x + 1, base_y), (base_x - 1, base_y + 1)):
-        try:  # a step East, and a step South, each assert
-            litpyglass.TerminalShadow.form_leap_back(ts.base_place, column_x=column_x, row_y=row_y)
-            asserted = False
-        except AssertionError:
-            asserted = True
-        assert asserted, (column_x, row_y)
+    ts4.undo_top_tb()
+    undo_decode = fake4.writes[-1].decode()
+    undo_want = "\033[1Da" + "\033[1Bd" + "\033[m\033[2D\033[1A"  # Plain stays in force
+    assert undo_decode == undo_want, (undo_decode, undo_want)  # no Move of 0 Columns to the d
+    assert (ts4.base_place.row_y, ts4.base_place.column_x) == (2, 3), ts4.base_place
 
     # The Shadow takes a step of 0 as a step of 1, as a Terminal does
 
@@ -4680,6 +4684,88 @@ def _try_shadow_top_layer_() -> None:
     assert not ts.base.is_shadowed_area(area_width=2, area_height=2), ts.base_place
 
     # todo: look at a Plain Pair over a written Cell in a real Terminal window
+
+
+def _try_shadow_undo_styles_() -> None:
+    """Try undo_top_tb writing the Text Styles of a Cell only when they change"""
+
+    fake = FakeWriteBoss()
+    boss = typing.cast(litpyglass.TerminalBoss, fake)
+    ts = litpyglass.TerminalShadow(boss)
+    ts.shadow_read_data_else(b"\033[2;3R")  # Row 2 Column 3
+    ts.shadow_read_data_else(b"\033[8;5;20t")  # a Screen 5 high, 20 wide
+
+    # Write 4 Reverse Spaces and then 2 Plain Spaces into the Base Layer, with no ⎋[m ahead of
+    # the Reverse, and step back West to the first
+
+    ts.str_write_base_tb("\033[7m" + "    " + "\033[m" + "  " + "\033[6D")
+
+    # Write 6 Letters over them into the Top Layer, step back West, and undo
+
+    ts.str_write_top_tb("abcdef" + "\033[6D")
+    ts.undo_top_tb()
+
+    # Look for the Reverse once, ahead of its 4 Spaces, and the Plain once, ahead of its 2
+
+    undo_want = "\033[m\033[7m" + "    " + "\033[m\033[m" + "  " + "\033[m\033[m" + "\033[6D"
+    undo_got = fake.writes[-1].decode()
+    assert undo_got == undo_want, (undo_got, undo_want)
+
+
+def _try_shadow_forget_hold_() -> None:
+    """Try top_write_forget and base_space_hold changing one Layer each, & writing no Byte"""
+
+    fake = FakeWriteBoss()
+    boss = typing.cast(litpyglass.TerminalBoss, fake)
+    ts = litpyglass.TerminalShadow(boss)
+    ts.shadow_read_data_else(b"\033[2;3R")  # Row 2 Column 3
+    ts.shadow_read_data_else(b"\033[8;5;20t")  # a Screen 5 high, 20 wide
+
+    first_xy = (3, 2)  # held by both Layers
+    second_xy = (4, 2)
+    far_xy = (9, 4)  # held by neither Layer
+
+    # Write 'ab' into the Base Layer, then 'AB' over them into the Top Layer, and leap back
+
+    ts.str_write_base_tb("ab" + "\033[2D")
+    ts.str_write_top_tb("AB" + "\033[2D")
+    assert list(ts.base.write_by_xy.keys()) == [first_xy, second_xy], ts.base.write_by_xy
+    assert list(ts.top.write_by_xy.keys()) == [first_xy, second_xy], ts.top.write_by_xy
+    writes_was = list(fake.writes)
+
+    # Forget the Write of the Top Layer at the first, and none else, & leave the Base Layer be
+
+    ts.top_write_forget(first_xy)
+    assert list(ts.top.write_by_xy.keys()) == [second_xy], ts.top.write_by_xy
+    assert list(ts.base.write_by_xy.keys()) == [first_xy, second_xy], ts.base.write_by_xy
+
+    # Hold a plain Space in the Base Layer at a Place it never wrote, & leave the Top Layer be
+
+    ts.base_space_hold(far_xy)
+    assert ts.base.write_by_xy[far_xy] == ((), " "), ts.base.write_by_xy
+    assert list(ts.top.write_by_xy.keys()) == [second_xy], ts.top.write_by_xy
+
+    assert fake.writes == writes_was, (fake.writes, writes_was)  # no Byte written by either
+
+    # Fail an assert, & change nothing, for a Place the Top Layer never held, or the Base Layer held
+
+    for forget_xy in [first_xy, far_xy]:
+        try:
+            ts.top_write_forget(forget_xy)
+        except AssertionError:
+            continue
+        assert False, (forget_xy,)
+
+    for hold_xy in [first_xy, far_xy]:
+        try:
+            ts.base_space_hold(hold_xy)
+        except AssertionError:
+            continue
+        assert False, (hold_xy,)
+
+    assert ts.base.write_by_xy[first_xy] == ((), "a"), ts.base.write_by_xy  # not held over
+    assert list(ts.top.write_by_xy.keys()) == [second_xy], ts.top.write_by_xy
+    assert fake.writes == writes_was, (fake.writes, writes_was)
 
 
 def _try_screen_replay_() -> None:
