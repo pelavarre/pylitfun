@@ -40,6 +40,8 @@ import typing
 
 import litpyglass
 
+import sqaxels  # beside this file
+
 _: object  # blocks Mypy from narrowing the Datatype of '_ =' at first mention
 
 if not __debug__:
@@ -87,7 +89,25 @@ def main() -> None:
     _try_skater_fuzz_()  # ~3500ms, 24 Ptys at once, the slowest 10 steps at 150ms apart + 500ms
     _try_skater_edge_()  # ~3500ms, 4 Ptys at once, the slowest 10 → at 150ms apart + 500ms, then 3
     _try_skater_launch_edge_()  # 10 Ptys at once
-    _try_sqaxels_grid_()  # ~2000ms, 37 Ptys at once, the slowest 4 strikes at 150ms apart + 500ms
+    _try_sqaxels_park_()  # ~17000ms, 12 Ptys one after another
+    _try_sqaxels_chars_()  # ~3700ms, 2 Ptys one after another, the first of 8 strikes and 3 ⏎
+    _try_sqaxels_grid_()  # ~3500ms, 48 Ptys at once, and then 1 of 3 ⇥
+    _try_sqaxels_letters_()  # ~4300ms, 66 Ptys at once, then 70, the slowest 5 ⇧⇥, a Space, and 3 ⏎
+    _try_sqaxels_circles_()  # ~2300ms, 24 Ptys at once, the slowest 6 ⇥ and 3 ⏎
+    _try_sqaxels_hold_()  # ~2000ms, 2 Ptys at once, of 8 ⇥ and 3 ⏎
+    _try_sqaxels_hold_digit_()  # ~2000ms, 5 Ptys at once, the slowest 6 ⇥ and 3 ⏎
+    _try_sqaxels_feed_marks_()  # ~1ms, no Pty
+    _try_sqaxels_quirks_()  # ~1ms, no Pty
+    _try_sqaxels_left_cells_()  # ~1ms, no Pty
+    _try_sqaxels_views_over_()  # ~1ms, no Pty
+    _try_sqaxels_tab_over_()  # ~1ms, no Pty
+    _try_sqaxels_text_once_()  # ~1ms, no Pty
+    _try_sqaxels_writes_text_()  # ~1ms, no Pty
+    _try_sqaxels_gates_()  # ~2300ms, 8 Ptys at once, the slowest 6 ⇥ and 3 ⏎
+    _try_sqaxels_directions_()  # ~2200ms, 38 Ptys at once, the slowest 4 ⇧⇥ and 3 ⏎
+    _try_sqaxels_tied_fan_()  # ~1500ms, 8 Ptys at once, the slowest 2 ⇧⇥ and 3 ⏎
+    _try_sqaxels_split_tab_()  # ~1300ms, 1 Pty, a ⇧⇥ in two pieces 5ms apart, and 3 ⏎
+    _try_sqaxels_pty_quit_()  # ~2800ms, 4 Ptys one after another, a Child slow to ring, read, exit
     _try_input_file_()  # ~400ms, 6 child Pythons off a Terminal at once, then 2 in turn
     _try_boss_writes_()  # ~100ms, 1 child Python off a Terminal
     _try_output_routes_()  # ~10ms, parses litpyglass.py
@@ -1983,9 +2003,29 @@ def _try_sqaxels_grid_() -> None:
         (b"\033[32100B", bell),  # the edge chops it
         (b"\033[C", "\033[C\033[C"),  # the → Key, a step of one Pixel
         (b" ", pair_toggle),  # a Space, with no Bell
-        (b"q", bell),
-        # a pasted Text of a Space and two other Chars, one Strike, as two Writes
-        (b"a b", pair_toggle + skid_trip + bell),
+        (b"q", "\033[mq "),  # a Char & a Space as a Plain Pair, a step East, and no Bell
+        (b"!", "\033[m! "),  # U+0021, the first of them
+        (b"~", "\033[m~ "),  # U+007E, the last of them
+        (
+            b"Twin",
+            "\033[mT " + skid_trip + "\033[mw " + skid_trip + "\033[mi " + skid_trip + "\033[mn ",
+        ),  # a pasted Text, one Strike
+        (b" q", pair_toggle + skid_trip + "\033[mq "),  # never Reverse, not even over a live Sqaxel
+        (
+            b"q ",
+            "\033[mq " + skid_trip + pair_toggle,
+        ),  # a Space toggles the next Sqaxel, and stays put
+        (
+            b"a b",
+            "\033[ma " + skid_trip + pair_toggle + skid_trip + "\033[mb ",
+        ),  # so the 'b' lands over the Space
+        (
+            b"\033[77Gqq",
+            "\033[77G" + skid_trip + "\033[mq " + skid_trip + "\033[mq \b",
+        ),  # no Pixel fits East of Column 79
+        ("é".encode(), bell),  # no US Ascii
+        (b"\t", bell),  # a ⇥ Tab, with no Pin to feed a Large Circle into
+        ("aé".encode(), "\033[ma " + skid_trip + bell),
         (b"\033[g", bell),  # a lowercase g, not the ⎋[⇧G that leaps to a Column
     )
 
@@ -1996,17 +2036,2522 @@ def _try_sqaxels_grid_() -> None:
         assert quit, (struck, screen_decode)  # the 3 Returns quit it
 
         hail = _SKATER_HAIL_  # reverts Text Styles, shows the Real Cursor
-        farewell = _SKATER_FAREWELL_
         hail_at = screen_decode.index(hail) + len(hail)
-        farewell_at = screen_decode.index(farewell)
+        park_found = re.search("\033\\[[0-9]+;1H" + "\r" + re.escape(hail), screen_decode)
+        assert park_found, (struck, screen_decode)
+        farewell_at = park_found.start()
 
         # Each Return rings too, since sqaxels.py does nothing else with it
 
-        want = (
-            skid_trip + want_text + (bell * 3 if (struck == b"\033[;H") else (skid_trip + bell) * 3)
-        )
+        # The Write that parks the Cursor, below the grid, also follows a trip
+
+        rings = bell * 3 if (struck == b"\033[;H") else (skid_trip + bell) * 3 + skid_trip
+        want = skid_trip + want_text + rings
         got = screen_decode[hail_at:farewell_at]
         assert got == want, (struck, got, want)
+
+    # Three ⇥ Tabs don't quit it, since a ⇥ Tab is a Stalwart, so the three Returns ring too
+
+    quit, screen_decode = _try_sqaxels_pty_((b"\t", b"\t", b"\t"), replies)
+    assert quit, (screen_decode,)
+    assert screen_decode.count(bell) == 6, (screen_decode.count(bell), screen_decode)
+
+
+def _try_sqaxels_park_() -> None:
+    """Try sqaxels.py leaping at quit to Column 1 of 2 Rows below the last Row drawn, else 1, else 0"""
+
+    replies = b"\033[5;9R\033[8;24;80t"  # Row 5 Column 9, on a Screen 24 high, 80 wide
+    hail = _SKATER_HAIL_
+
+    cases = (  # (the Bytes struck, the Row of the farewell and of the end of io.typescript)
+        ((b" ",), 7),  # a Pixel in Row 5
+        ((b"\033[17B", b" "), 24),  # a Pixel in Row 22 leaves room for 2 Rows
+        ((b"\033[18B", b" "), 24),  # a Pixel in Row 23 leaves room for 1
+        ((b"\033[19B", b" "), 24),  # a Pixel in Row 24 leaves room for none
+        ((b" ", b"\033[3B", b" "), 10),  # the South Pixel counts, not the last one struck
+        ((b"\033[3B", b" ", b"\033[3A", b" "), 10),
+    )
+
+    for steps, row_y in cases:
+        with tempfile.TemporaryDirectory() as cwd:
+            quit, terminal_bytes = _try_sqaxels_pty_in_(steps, replies, cwd)
+            with open(os.path.join(cwd, "io.typescript"), "rb") as f:
+                typescript = f.read().decode()
+
+        screen_decode = terminal_bytes.decode(errors="replace")
+        park = f"\033[{row_y};1H"
+        assert quit, (steps, screen_decode)
+        assert screen_decode.endswith(park + "\r" + hail + "\r\n"), (
+            steps,
+            row_y,
+            screen_decode[-40:],
+        )
+        assert typescript.endswith(park), (steps, row_y, typescript[-40:])
+
+        # A relaunch replays the file and leaves the Cursor where the quit left it
+
+        with tempfile.TemporaryDirectory() as cwd:
+            with open(os.path.join(cwd, "io.typescript"), "wb") as f:
+                f.write(typescript.encode())
+            quit, terminal_bytes = _try_sqaxels_pty_in_((), replies, cwd)
+            with open(os.path.join(cwd, "io.typescript"), "rb") as f:
+                again = f.read().decode()
+        assert quit, (steps,)
+        assert terminal_bytes.decode(errors="replace").endswith(park + "\r" + hail + "\r\n")
+        assert again == typescript, (steps, again[-40:], typescript[-40:])  # the same Cursor
+
+
+def _try_sqaxels_chars_() -> None:
+    """Try sqaxels.py keeping each US Ascii Char struck in io.typescript, and replaying it"""
+
+    replies = b"\033[5;9R\033[8;24;80t"  # Row 5 Column 9, on a Screen 24 high, 80 wide
+
+    # Draw a live Sqaxel, a 'Twin' to its East, and a '_' and a '-' in the Row below them
+
+    steps = (b" ", b"\033[C", b"Twin", b"\033[B", b"-", b"\033[D", b"\033[D", b"_")
+
+    with tempfile.TemporaryDirectory() as cwd:
+        quit, terminal_bytes = _try_sqaxels_pty_in_(steps, replies, cwd)
+        with open(os.path.join(cwd, "io.typescript"), "rb") as f:
+            typescript = f.read().decode()
+
+        assert quit, (steps, terminal_bytes)
+
+        # Keep each Char Plain in the West Column of its Sqaxel, with a Plain Space to its East,
+        # but keep no Plain Space at the East end of a Row
+
+        want = (
+            "\033[5;9H"
+            "\033[m"
+            "\033[7m  \033[m"
+            "T w i n"
+            "\033[1D\033[1B"
+            "_ -"
+            "\033[1D\033[8;1H"
+        )
+        assert typescript == want, (typescript, want)
+
+        # A relaunch replays the file, and keeps the same again
+
+        quit, terminal_bytes = _try_sqaxels_pty_in_((), replies, cwd)
+        with open(os.path.join(cwd, "io.typescript"), "rb") as f:
+            again = f.read().decode()
+
+    assert quit, (terminal_bytes,)
+    assert typescript[: -len("\033[8;1H")].encode() in terminal_bytes, (terminal_bytes,)
+    assert again == typescript, (again, typescript)
+
+
+def _try_sqaxels_letters_() -> None:
+    """Try sqaxels.py writing Letters & Arrows over the Sqaxels, from a second ⇧⇥ till a Strike"""
+
+    # Draw three Rows of Sqaxels, X for live, and leave the Cursor on the Northwest Sqaxel,
+    # then strike two ⇧⇥, and look for these Letters: C for C C, E for E E, F for F F, P for P P,
+    # O for O O, I for I I, W for W W, and an Arrow for a pair of Arrows
+
+    tab_cases: tuple[tuple[tuple[str, ...], tuple[str, ...]], ...] = (
+        # (the drawing replayed, the Letters written over it)
+        (("XXX", "X.X", "XXX"), ("EEE", "ECE", "EEE")),  # a dead Core in a ring of Edges
+        (("XXX", "XXX", "XXX"), ("EEE", "ECE", "EEE")),  # a live Core
+        (("XXXX", "XXXX", "XXXX"), ("EEEE", "ECCE", "EEEE")),  # an Edge beside two Cores, once
+        (("XX.", "XX.", "XX."), ("EE.", "EE.", "EE.")),  # a thick area with no Core
+        #
+        # no C C when any one of the eight is dead, and W W all along the wire
+        #
+        ((".XX", "X.X", "XXX"), (".WW", "W.W", "WWW")),  # Northwest
+        (("X.X", "X.X", "XXX"), ("P.P", "W.W", "WWW")),  # North
+        (("XX.", "X.X", "XXX"), ("WW.", "W.W", "WWW")),  # Northeast
+        (("XXX", "..X", "XXX"), ("PWW", "..W", "PWW")),  # West
+        (("XXX", "X..", "XXX"), ("WWP", "W..", "WWP")),  # East
+        (("XXX", "X.X", ".XX"), ("WWW", "W.W", ".WW")),  # Southwest
+        (("XXX", "X.X", "X.X"), ("WWW", "W.W", "P.P")),  # South
+        (("XXX", "X.X", "XX."), ("WWW", "W.W", "WW.")),  # Southeast
+        #
+        # no E E when any one of the four of a square is dead, and no F F at a bend of a wire
+        #
+        ((".X.", "XX.", "..."), (".W.", "WW.", "...")),  # Northwest dead, so North + West live
+        (("X..", "XX.", "..."), ("W..", "WW.", "...")),  # Northeast dead, so North + East live
+        (("XX.", ".X.", "..."), ("WW.", ".W.", "...")),  # Southwest dead, so West + South live
+        (("XX.", "X..", "..."), ("WW.", "W..", "...")),  # Southeast dead, so East + South live
+        #
+        # F F only for 3 or more live Sqaxels in the four Cardinal Directions
+        #
+        (("XXX", "...", "..."), ("PWP", "...", "...")),  # just East + West
+        (("X..", "X..", "X.."), ("P..", "W..", "P..")),  # just North + South
+        (("XXX", ".X.", "..."), ("WFW", ".W.", "...")),  # all but North
+        ((".X.", "XX.", ".X."), (".W.", "WF.", ".W.")),  # all but East
+        ((".X.", "XXX", "..."), (".W.", "WFW", "...")),  # all but South
+        (("X..", "XX.", "X.."), ("W..", "FW.", "W..")),  # all but West
+        ((".X.", "XXX", ".X."), (".W.", "WFW", ".W.")),  # all four
+        (("X.X", ".X.", "X.X"), ("P.P", ".W.", "P.P")),  # none, despite four Intercardinals
+        (("XX.", "..X", "..."), ("PW.", "..P", "...")),  # one, despite an Intercardinal too
+        #
+        # F F for just 2 Wires that each have 3 or more E E around, of one area with
+        # no I I, which makes a Buffer, a beefed up wire, and O O for 3 such, which makes none
+        #
+        (("..XX.", "XXXXX", "..XX."), ("..EE.", "PFEEF", "..EE.")),  # West & East
+        ((".X..", "XXX.", "XXX.", ".X.."), (".F..", "EEE.", "EEE.", ".F..")),  # North & South
+        (("..X..", ".XXX.", "XXXXX", ".XXX."), ("..O..", ".EEE.", "OECEO", ".EEE.")),  # 3, so O O
+        (("XX...", "XXXX.", "XX..."), ("EE...", "EEOP.", "EE...")),  # just 1, so O O
+        (("XX.XX", "XXXXX", "XX.XX"), ("EE.EE", "EEOEE", "EE.EE")),  # just 1 for each of 2 areas
+        ((".X..", ".XX.", "XXXX", ".XX."), (".I..", ".EE.", "OEEO", ".EE.")),  # 2, but an I I
+        ((".XXX.", "XX.XX", ".XXX."), (".EEE.", "FECEF", ".EEE.")),  # round a dead C C
+        #
+        # I I for a Wire with fewer E E around it, but with one at its side, and no C C near
+        #
+        (("XXX..", "XX...", "XX..."), ("EEI..", "EE...", "EE...")),  # an E E to its West
+        (("..XX.", ".XXX.", "....."), ("..EE.", ".IEE.", ".....")),  # East
+        (("XX...", "XX...", ".XXX."), ("EE...", "EE...", ".I←P.")),  # North, then at a corner
+        ((".XXX.", "XX...", "XX..."), (".I←P.", "EE...", "EE...")),  # South, then at a corner
+        (("..XX.", "XX...", "XX..."), ("..WP.", "EE...", "EE...")),  # none, but one at its corner
+        ((".XX..", ".XX..", "X...."), (".EE..", ".EE..", "P....")),  # none, but one at its corner
+        #
+        # O O for a Wire with 3 or more E E around it, in its eight ways, each beside a C C
+        #
+        (("XXX..", "X.XXX", "XXX.."), ("EEE..", "ECEOP", "EEE..")),  # East of a dead C C
+        (("XXX..", "XXXXX", "XXX.."), ("EEE..", "ECEOP", "EEE..")),  # East of a live C C
+        (("..XXX", "XXX.X", "..XXX"), ("..EEE", "POECE", "..EEE")),  # West
+        ((".X...", "XXX..", "X.X..", "XXX.."), (".O...", "EEE..", "ECE..", "EEE..")),  # North
+        (("XXX..", "X.X..", "XXX..", ".X..."), ("EEE..", "ECE..", "EEE..", ".O...")),  # South
+        #
+        # I I for a Wire with fewer E E around it, but with one at its side, beside a C C
+        #
+        (("XXXX.", "X.X..", "XXX.."), ("EEEI.", "ECE..", "EEE..")),  # an E E to its West
+        ((".XXXX", "..X.X", "..XXX"), (".IEEE", "..ECE", "..EEE")),  # East
+        (("X....", "XXX..", "X.X..", "XXX.."), ("I....", "EEE..", "ECE..", "EEE..")),  # South
+        (("XXX..", "X.X..", "XXX..", "X...."), ("EEE..", "ECE..", "EEE..", "I....")),  # North
+        (("...X.", "XXX..", "X.X..", "XXX.."), ("...P.", "EEE..", "ECE..", "EEE..")),  # a corner
+        #
+        # Arrows for a Wire that flows out of an O O, or into an I I, and on through each F F
+        #
+        (("XXX...", "X.XXXX", "XXX..."), ("EEE...", "ECEO→P", "EEE...")),  # out of an O O
+        (("XXXXXX", "X.X...", "XXX..."), ("EEEI←P", "ECE...", "EEE...")),  # into an I I
+        (("XXX...", "X.XXX.", "XXX.X."), ("EEE...", "ECEOW.", "EEE.↓.")),  # W W at a corner
+        (("XXX....", "X.XXXXX", "XXX..X."), ("EEE....", "ECEO→F→", "EEE..↓.")),  # in 1, out 2
+        (  # out 2, so in 1
+            (".XXXX", ".X.XX", "XX...", ".X.XX", ".XXXX"),
+            (".WIEE", ".↑.EE", "→F...", ".↓.EE", ".WIEE"),
+        ),
+        (("XXX..XX..", "X.XXXXXXX", "XXX..XX.."), ("EEE..EE..", "ECEOFEEFP", "EEE..EE..")),
+        (  # 2 O O at the ends of one wire, so each flows till it meets the other
+            ("XXX....XXX", "X.XXXXXX.X", "XXX....XXX"),
+            ("EEE....EEE", "ECEO→←OECE", "EEE....EEE"),
+        ),
+        #
+        # P P only for a live Sqaxel with at most 1 live Sqaxel around it, in its eight ways
+        #
+        (("X..", "...", "..."), ("P..", "...", "...")),  # alone
+        (("X.X", "...", "X.X"), ("P.P", "...", "P.P")),  # four, each alone
+        (("X.X", ".X.", "..."), ("P.P", ".W.", "...")),  # 2 around the middle Sqaxel, so W W
+        (("X..", ".X.", "..."), ("P..", ".P.", "...")),  # Northwest of the middle Sqaxel live
+        ((".X.", ".X.", "..."), (".P.", ".P.", "...")),  # North
+        (("..X", ".X.", "..."), ("..P", ".P.", "...")),  # Northeast
+        (("...", "XX.", "..."), ("...", "PP.", "...")),  # West
+        (("...", ".XX", "..."), ("...", ".PP", "...")),  # East
+        (("...", ".X.", "X.."), ("...", ".P.", "P..")),  # Southwest
+        (("...", ".X.", ".X."), ("...", ".P.", ".P.")),  # South
+        (("...", ".X.", "..X"), ("...", ".P.", "..P")),  # Southeast
+    )
+
+    block_rows = ("XXX", "XXX", "XXX")
+    block_top, block_undo = _sqaxels_letters_wants_(
+        block_rows, letter_rows=("EEE", "ECE", "EEE"), was_by_xy=dict()
+    )
+
+    block_east_undo = _sqaxels_moved_undo_want_(
+        block_undo, first_x=9, first_y=5, moved_x=11, moved_y=5
+    )
+
+    skid_trip = "\033[A\033[B"  # a trip up and back, in front of each Write below Row 1
+    toggles = skid_trip + "\033[m  \b\b" + skid_trip + "\033[7m  \033[m\b\b"  # dead, then live
+
+    # Put back the 16 Cells that the Space leaves, after it, and not the 2 Cells it wrote
+
+    block_space_undo = skid_trip + "\033[2C" + "\033[m\033[7m" + (4 * " ") + "\033[6D\033[1B"
+    block_space_undo += (6 * " ") + "\033[6D\033[1B" + (6 * " ")
+    block_space_undo += "\033[m" + "\033[6D\033[2A"
+
+    cases: list[tuple[tuple[str, ...], tuple[bytes, ...], str]] = [
+        # (the drawing replayed, the Keys struck, the Bytes written before the 3 Bells)
+        (  # the third ⇧⇥ puts the Base Layer back, and no ⇧⇥ quits
+            block_rows,
+            (b"\033[Z", b"\033[Z", b"\033[Z", b"\033[Z", b"\033[Z"),
+            block_top + block_undo + block_top + block_undo,
+        ),
+        (  # a Space writes the Pair under the Letters, and so the Undo leaves that Pair alone
+            block_rows,
+            (b"\033[Z", b"\033[Z", b" "),
+            block_top + skid_trip + "\033[m  \b\b" + block_space_undo,
+        ),
+        (  # a count of six ⇧⇥ leaves nothing for the first Return to put back
+            block_rows,
+            (b"\033[Z", b"\033[Z", b"\033[Z", b"\033[Z", b"\033[Z", b"\033[Z"),
+            block_top + block_undo + block_top + block_undo,
+        ),
+        (  # an Arrow moves the Cursor & leaves the Letters up, till the first Return
+            block_rows,
+            (b"\033[Z", b"\033[Z", b"\033[C"),
+            block_top + skid_trip + "\033[C\033[C" + block_east_undo,
+        ),
+        (  # a Space writes no Letters
+            block_rows,
+            (b" ", b" "),
+            toggles,
+        ),
+    ]
+
+    # Take what the first ⇧⇥ writes, its Arrows, from a replay of its own, since
+    # _try_sqaxels_directions_ is what looks into those, and write the second ⇧⇥ over them, at
+    # only the Cells that differ, with the one Undo after
+
+    for rows, letter_rows in tab_cases:
+        arrow_top, arrow_by_xy = _sqaxels_arrows_held_(rows)
+
+        top_text, undo_text = _sqaxels_letters_wants_(
+            rows, letter_rows=letter_rows, was_by_xy=arrow_by_xy
+        )
+        tab_case = (rows, (b"\033[Z", b"\033[Z"), arrow_top + top_text + undo_text)
+        cases.append(tab_case)
+
+    _try_sqaxels_cases_(cases)
+
+
+def _try_sqaxels_directions_() -> None:
+    """Try sqaxels.py writing Arrows over each Wire, Fan, Input, Output, & Pin, from a ⇧⇥ on"""
+
+    skid_trip = "\033[A\033[B"  # a trip up and back, in front of each Write below Row 1
+
+    # Draw Rows of Sqaxels, X for live, and leave the Cursor on the Northwest Sqaxel,
+    # then strike one ⇧⇥, and look for these Arrows and Letters, and for none over C C or E E
+
+    tab_cases: tuple[tuple[tuple[str, ...], tuple[str, ...]], ...] = (
+        # (the drawing replayed, the Arrows and Letters written over it)
+        (("XXX...", "X.XXXX", "XXX..."), ("......", "...→→→", "......")),  # out of an O O
+        (("XXXXXX", "X.X...", "XXX..."), ("...←←←", "......", "......")),  # into an I I
+        (("XX.", ".XX", ".XX"), ("→↓.", "...", "...")),  # an I I points at the E E at its side
+        (("X....", "XXX..", "X.X..", "XXX.."), ("↓....", ".....", ".....", ".....")),  # no wire
+        (("XXX....", "X.XXXXX", "XXX..X."), (".......", "...→→.→", ".....↓.")),  # no F F, in 1
+        (("XXX...", "X.XXX.", "XXX.X."), ("......", "...→..", "....↓.")),  # nothing at a corner
+        (  # no F F, out 2, so in 1, and nothing at each corner
+            (".XXXX", ".X.XX", "XX...", ".X.XX", ".XXXX"),
+            ("..→..", ".↑...", "→....", ".↓...", "..→.."),
+        ),
+        (("XXX..XX..", "X.XXXXXXX", "XXX..XX.."), (".........", "...→→..→→", ".........")),
+        #
+        # Letters for each that flows we know not which way
+        #
+        (("XXX", ".X.", "..."), ("W.W", ".W.", "...")),  # a Wire, round no F F
+        (("..XX.", "XXXXX", "..XX."), (".....", "PF..F", ".....")),  # the F F of a Buffer
+        (("XXX.", "X.XX", "XXX."), ("....", "...O", "....")),  # an O O with no wire
+        (("X..", "...", "..."), ("P..", "...", "...")),  # a P P
+        #
+        # nothing at all over C C and E E
+        #
+        (("XXX", "XXX", "XXX"), ("...", "...", "...")),
+    )
+
+    cases: list[tuple[tuple[str, ...], tuple[bytes, ...], str]] = list()
+    for rows, letter_rows in tab_cases:
+        top_text, undo_text = _sqaxels_letters_wants_(
+            rows, letter_rows=letter_rows, was_by_xy=dict()
+        )
+
+        tab_case = (rows, (b"\033[Z",), top_text + undo_text)
+        cases.append(tab_case)
+
+        # Write the Arrows again at a ⇧⇥, after some other Key cleared them and rang its Bell
+
+        if top_text:
+            bell_writes = (top_text + undo_text + skid_trip + "\a") + top_text + undo_text
+            bell_case = (rows, (b"\033[Z", b"\033[g", b"\033[Z"), bell_writes)
+            cases.append(bell_case)
+
+    # Write the Letters over the Arrows at the second ⇧⇥, at only the Cells that differ, so not
+    # over the second Arrow of the wire, clear them at the third, and write the Arrows again
+    # at the fourth
+
+    swap_rows = ("XXX...", "X.XXXX", "XXX...")
+    arrow_top, arrow_undo = _sqaxels_letters_wants_(
+        swap_rows, letter_rows=("......", "...→→→", "......"), was_by_xy=dict()
+    )
+    _, arrow_by_xy = _sqaxels_arrows_held_(swap_rows)
+    letter_top, letter_undo = _sqaxels_letters_wants_(
+        swap_rows, letter_rows=("EEE...", "ECEO→P", "EEE..."), was_by_xy=arrow_by_xy
+    )
+
+    swap_writes = arrow_top + letter_top + letter_undo
+    swap_steps = (b"\033[Z", b"\033[Z", b"\033[Z", b"\033[Z")
+    swap_case = (swap_rows, swap_steps, swap_writes + arrow_top + arrow_undo)
+    cases.append(swap_case)
+
+    _try_sqaxels_cases_(cases)
+
+
+def _try_sqaxels_tied_fan_() -> None:
+    """Try sqaxels.py flowing nothing through a Fan of 2 Inputs, as specs.md § 11 says"""
+
+    # Draw 2 Or Gates that each take 2 Pins, with their Outputs tied at one Fan, which runs East
+    # to a Pin with a 1 beside it, so each Gate sends its answer Out at the next ⇥, and Pins
+    # that say 1 and 0 to the North Gate, and 0 and 0 to the South Gate, and then the same
+    # drawing with no South Gate, so its Fan flows out to the East and the South, to a Pin,
+    # and the same drawing with the Fan running East into the Input of a Gate, where the Gate
+    # says which way that wire flows, but its Fan flows in 2 ways still, and a Buffer between
+    # 2 Gates, whose far Fan flows in from the Buffer and from the Gate beyond it
+
+    tied_rows = (
+        "1...........",
+        "XXXXX.......",
+        "...XXXX.....",
+        "XXXXX.X.....",
+        "0.....X.....",
+        "......XXXX1.",
+        "0.....X.....",
+        "XXXXX.X.....",
+        "...XXXX.....",
+        "XXXXX.......",
+        "0...........",
+    )
+    twin_rows = tied_rows[:6] + ("......X.....", "......X.....", "............")
+
+    buffer_rows = (
+        "XXXXX...XX...XXXXX",
+        "1..XXXXXXXXXXXX..0",
+        "...XX...XX...XX...",
+    )
+
+    input_rows = (
+        "1................",
+        "XXXXX............",
+        "...XXXX..........",
+        "XXXXX.X..........",
+        "0.....X..........",
+        "......XXXXX......",
+        "0.....X...XXXXXX1",
+        "XXXXX.X...XX.....",
+        "...XXXX..........",
+        "XXXXX............",
+        "0................",
+    )
+
+    # Look for the Arrows at a ⇧⇥, and the Letters at the second, as for an Output of the
+    # North Gate that flows South into the Fan, and one of the South Gate that flows North into it
+
+    tab_cases: tuple[tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]], ...] = (
+        # (the drawing replayed, the Arrows & Letters of a ⇧⇥, the Letters & Arrows of two)
+        (
+            tied_rows,
+            (
+                "............",
+                "→→→.........",
+                ".....→......",
+                "→→→...↓.....",
+                "......↓.....",
+                "......FWWP..",  # F F with no Arrow, and no Arrow past it
+                "......↑.....",
+                "→→→...↑.....",
+                ".....→......",
+                "→→→.........",
+                "............",
+            ),
+            (
+                "............",
+                "P→IEE.......",
+                "...EEOW.....",
+                "P→IEE.↓.....",
+                "......↓.....",
+                "......FWWP..",
+                "......↑.....",
+                "P→IEE.↑.....",
+                "...EEOW.....",
+                "P→IEE.......",
+                "............",
+            ),
+        ),
+        (  # the Fan with just 1 flow in still flows out, and has no Arrow at its 4 dead corners
+            twin_rows,
+            (
+                "............",
+                "→→→.........",
+                ".....→......",
+                "→→→...↓.....",
+                "......↓.....",
+                ".......→→→..",
+                "......↓.....",
+                "......↓.....",
+                "............",
+            ),
+            (
+                "............",
+                "P→IEE.......",
+                "...EEOW.....",
+                "P→IEE.↓.....",
+                "......↓.....",
+                "......F→→P..",
+                "......↓.....",
+                "......P.....",
+                "............",
+            ),
+        ),
+        (  # the wire out of the Fan flows East as the Gate says, with no Arrow at the Fan
+            input_rows,
+            (
+                ".................",
+                "→→→..............",
+                ".....→...........",
+                "→→→...↓..........",
+                "......↓..........",
+                "......F→→→↓......",
+                "......↑.....←←←←.",
+                "→→→...↑..........",
+                ".....→...........",
+                "→→→..............",
+                ".................",
+            ),
+            (
+                ".................",
+                "P→IEE............",
+                "...EEOW..........",
+                "P→IEE.↓..........",
+                "......↓..........",
+                "......F→→→I......",
+                "......↑...EEI←←P.",
+                "P→IEE.↑...EE.....",
+                "...EEOW..........",
+                "P→IEE............",
+                ".................",
+            ),
+        ),
+        (  # the far Fan of the Buffer has no Arrow, and the near Fan flows in from the West
+            buffer_rows,
+            (
+                "→→→............←←←",
+                ".....→→→..F←←.....",
+                "..................",
+            ),
+            (
+                "P→IEE...EE...EEI←P",
+                "...EEO→FEEF←OEE...",
+                "...EE...EE...EE...",
+            ),
+        ),
+    )
+
+    cases: list[tuple[tuple[str, ...], tuple[bytes, ...], str]] = list()
+    for rows, arrow_rows, letter_rows in tab_cases:
+        arrow_top, arrow_undo = _sqaxels_letters_wants_(
+            rows, letter_rows=arrow_rows, was_by_xy=dict()
+        )
+        arrow_case = (rows, (b"\033[Z",), arrow_top + arrow_undo)
+
+        # Write the Letters of the second ⇧⇥ over those Arrows, at only the Cells that differ
+
+        _, arrow_by_xy = _sqaxels_arrows_held_(rows)
+        letter_top, letter_undo = _sqaxels_letters_wants_(
+            rows, letter_rows=letter_rows, was_by_xy=arrow_by_xy
+        )
+        letter_case = (rows, (b"\033[Z", b"\033[Z"), arrow_top + letter_top + letter_undo)
+
+        cases.extend([arrow_case, letter_case])
+
+    _try_sqaxels_cases_(cases)
+
+    # Roll the Large Circles along each Output wire to the last Sqaxel before the Fan, and no
+    # further, with no Bell, and with the 🟠 of the North Gate beside the 🔵 of the South Gate, but
+    # roll the one 🟠 on through the Fan with just 1 flow in, to the East and the South
+
+    tied_rows_7 = (
+        "............",
+        "HHH.........",
+        ".....HH.....",
+        "LLL...H.....",
+        "......H.....",
+        "............",  # no Large Circle in the Fan, and none past it
+        "......L.....",
+        "LLL...L.....",
+        ".....LL.....",
+        "LLL.........",
+        "............",
+    )
+    tied_wants: tuple[tuple[int, tuple[str, ...]], ...] = (
+        # (the ⇥ struck, the Large Circles rolled, in the Rows of the drawing)
+        (
+            3,
+            (
+                "............",
+                "HHH.........",
+                "............",
+                "LLL.........",
+                "............",
+                "............",
+                "............",
+                "LLL.........",
+                "............",
+                "LLL.........",
+                "............",
+            ),
+        ),
+        (7, tied_rows_7),
+        (12, tied_rows_7),  # the Gates send the same Large Circles Out, & none rolls on
+    )
+    for tab_count, circle_rows_want in tied_wants:
+        circle_rows_got = _sqaxels_circle_rows_got_(tied_rows, tab_count=tab_count)
+        assert circle_rows_got == circle_rows_want, (tab_count, circle_rows_got, circle_rows_want)
+
+    input_rows_12 = (
+        ".................",
+        "HHH..............",
+        ".....HH..........",
+        "LLL...H..........",
+        "......H..........",
+        ".................",
+        "......L.....HHHH.",
+        "LLL...L..........",
+        ".....LL..........",
+        "LLL..............",
+        ".................",
+    )
+    input_got = _sqaxels_circle_rows_got_(input_rows, tab_count=12)
+    assert input_got == input_rows_12, (input_got, input_rows_12)
+
+    buffer_rows_14 = (
+        "HHH............LLL",
+        ".....HHH...LL.....",  # the Buffer leaps no 🟠 into its far Fan, where the 🔵 stops short
+        "..................",
+    )
+    buffer_got = _sqaxels_circle_rows_got_(buffer_rows, tab_count=14)
+    assert buffer_got == buffer_rows_14, (buffer_got, buffer_rows_14)
+
+    # Flow 2 ways into the Fan, and none out of it, though the Gate flows East into its Input
+
+    sw = sqaxels.SqaxelsWorker()
+    fan_rows_xys = (
+        # (the drawing, the Column & Row of its Fan, from Column 9 Row 5, 2 Columns apiece)
+        (tied_rows, (21, 10)),
+        (input_rows, (21, 10)),
+        (buffer_rows, (29, 6)),
+    )
+    for rows, fan_xy in fan_rows_xys:
+        base = _sqaxels_rows_base_(rows)
+        write_by_xy = dict(base.write_by_xy)  # clones
+        flow_pairs = sw.form_sqaxels_reading(write_by_xy, place=base.place).flow_pairs
+
+        in_pairs = list(_ for _ in flow_pairs if _[1] == fan_xy)
+        out_pairs = list(_ for _ in flow_pairs if _[0] == fan_xy)
+        assert len(in_pairs) == 2, (rows, in_pairs)
+        assert out_pairs == [], (rows, out_pairs)
+
+    twin_wants: tuple[tuple[int, tuple[str, ...]], ...] = (
+        (
+            7,
+            (
+                "............",
+                "HHH.........",
+                ".....HH.....",
+                "LLL...H.....",
+                "......H.....",
+                "............",
+                "............",
+                "............",
+                "............",
+            ),
+        ),
+        (
+            12,
+            (
+                "............",
+                "HHH.........",
+                ".....HH.....",
+                "LLL...H.....",
+                "......H.....",
+                "......HHHH..",  # in the Fan, and on East to the Pin
+                "......H.....",
+                "......H.....",  # and South to the Pin
+                "............",
+            ),
+        ),
+    )
+    for tab_count, circle_rows_want in twin_wants:
+        circle_rows_got = _sqaxels_circle_rows_got_(twin_rows, tab_count=tab_count)
+        assert circle_rows_got == circle_rows_want, (tab_count, circle_rows_got, circle_rows_want)
+
+
+def _sqaxels_circle_rows_got_(rows: tuple[str, ...], tab_count: int) -> tuple[str, ...]:
+    """Roll Large Circles over a drawing for so many ⇥, and spell where they sit, H hi & L lo"""
+
+    sw = sqaxels.SqaxelsWorker()
+    base = _sqaxels_rows_base_(rows)
+
+    circle_by_xy: dict[tuple[int, int], str] = dict()
+    hold_by_out_xys: dict[tuple[tuple[int, int], ...], tuple[str, str, int]] = dict()
+    for tab in range(1, tab_count + 1):
+        circles_holds = sw.form_next_circles_holds_else(
+            base, circle_by_xy=circle_by_xy, hold_by_out_xys=hold_by_out_xys
+        )
+        assert circles_holds is not None, (rows, tab)  # no Bell
+        circle_by_xy, hold_by_out_xys = circles_holds
+
+    letter_by_circle = {"🟠": "H", "🔵": "L"}
+
+    circle_rows: list[str] = list()
+    for row_index, row in enumerate(rows):
+        circle_row = ""
+        for column_index in range(len(row)):
+            xy = (9 + (2 * column_index), 5 + row_index)  # from Row 5 Column 9, 2 Columns apiece
+            circle = circle_by_xy.get(xy, "")
+            circle_row += letter_by_circle.get(circle, ".")
+
+        circle_rows.append(circle_row)
+
+    return tuple(circle_rows)
+
+
+def _try_sqaxels_circles_() -> None:
+    """Try sqaxels.py feeding a 🟠 or a 🔵 in at a Pin, and rolling the rest along, at each ⇥"""
+
+    skid_trip = "\033[A\033[B"  # a trip up and back, in front of each Write below Row 1
+
+    # Draw a Pin, a Wire, a Buffer, and the Input of a gate, which flow East, with the Cursor
+    # on the mark at the Northwest of the Pin, and then other marks, and a Pin that flows nowhere,
+    # and a Sqaxel of its own that flows nowhere, with a 1 beside it, so a Buffer sends its answer
+    # Out at the next ⇥
+
+    hi_rows = ("1..XX.....", "XXXXXXXXXX", "...XX..X.X", "X1.....XXX")
+    lo_rows = ("0..XX.....",) + hi_rows[1:]
+    no_rows = ("...XX.....",) + hi_rows[1:]  # no mark
+    q_rows = ("q..XX.....",) + hi_rows[1:]  # no '0' and no '1'
+    hi_q_rows = ("11.XX.....", "XXXXXXXXXX", "q..XX..X.X", ".......XXX")  # another Char too
+    hi_lo_rows = ("10.XX.....",) + hi_rows[1:]  # both
+    x_rows = ("x..XX.....",) + hi_rows[1:]  # no Large Circle fed in, & no Bell
+    chi_rows = ("χ..XX.....",) + hi_rows[1:]  # a Char X, since an X draws a live Sqaxel
+    plus_rows = ("+..XX.....",) + hi_rows[1:]  # no longer a mark
+    minus_rows = ("-..XX.....",) + hi_rows[1:]  # no longer a mark
+    x_hi_rows = ("x1.XX.....",) + hi_rows[1:]  # X with a 1
+    x_lo_rows = ("0x.XX.....",) + hi_rows[1:]  # X with a 0
+    x_x_rows = ("xχ.XX.....",) + hi_rows[1:]  # X and x
+    lone_rows = ("1.........", "X.........", "..........", "..........")  # flows nowhere
+
+    arrow_top, arrow_undo = _sqaxels_letters_wants_(
+        hi_rows,
+        letter_rows=("..........", "→→→..→→...", "..........", "P........."),
+        was_by_xy=dict(),
+    )
+
+    # Write the 🟠 over the Arrows at a ⇥, and put the Base Layer back at the Arrows it leaves, in
+    # one Write, with no Undo ahead of it
+
+    over_arrows = skid_trip + "\033[m\033[7m" + "\033[6;11H    \033[6;19H    \033[8;9H  "
+    over_arrows += "\033[m" + "\033[6;10H \033[6;9H🟠" + "\033[5;9H"
+
+    # Feed in at the Pin, roll along the Wire and onto the Fan of the Buffer, leap across the
+    # Buffer to its far Fan, and roll onto the Input of the gate, and no further, since that
+    # gate has no Output
+
+    hi_circle_rows_list = (
+        ("", "🟠", "", ""),
+        ("", "🟠🟠", "", ""),
+        ("", "🟠🟠🟠", "", ""),
+        ("...oo", "🟠🟠🟠oo🟠", "...oo", ""),
+        ("...oo", "🟠🟠🟠oo🟠🟠", "...oo", ""),
+    )
+
+    top_1, undo_1 = _sqaxels_circles_wants_(hi_rows, circle_rows=hi_circle_rows_list[0])
+    _, undo_2 = _sqaxels_circles_wants_(hi_rows, circle_rows=hi_circle_rows_list[1])
+    _, undo_5 = _sqaxels_circles_wants_(hi_rows, circle_rows=hi_circle_rows_list[-1])
+
+    # Write each ⇥ after the first over the ⇥ before it, at only the Sqaxels that change
+
+    over_wants = _sqaxels_circles_over_wants_(hi_rows, circle_rows_list=hi_circle_rows_list)
+    over_1, over_2, over_3, over_4, over_5 = over_wants
+    assert over_1 == top_1, (over_1, top_1)
+
+    east_over_2 = over_2.removesuffix("\033[5;9H") + "\033[5;11H"  # with the Cursor moved East
+
+    # Leap across a Buffer with a dead Core as a 🔵 for a 🟠
+
+    inv_rows = ("1..XXX.....", "XXXX.XXXXXX", "...XXX..X.X", "X1......XXX")
+    inv_writes = ""
+    inv_circle_rows_list = (
+        ("", "🟠", "", ""),
+        ("", "🟠🟠", "", ""),
+        ("", "🟠🟠🟠", "", ""),
+        ("...bbb", "🟠🟠🟠b.b🔵", "...bbb", ""),  # Blue, since it sends Lo Out
+        ("...bbb", "🟠🟠🟠b.b🔵🔵", "...bbb", ""),
+    )
+    inv_writes += "".join(
+        _sqaxels_circles_over_wants_(inv_rows, circle_rows_list=inv_circle_rows_list)
+    )
+
+    _, inv_undo = _sqaxels_circles_wants_(inv_rows, circle_rows=inv_circle_rows_list[-1])
+    inv_writes += _sqaxels_returns_want_(inv_undo)
+
+    # Leap across a Buffer with a live Core as a 🟠 for a 🟠
+
+    core_rows = ("1..XXX.....", "XXXXXXXXXXX", "...XXX..X.X", "X1......XXX")
+    core_writes = ""
+    core_circle_rows_list = (
+        ("", "🟠", "", ""),
+        ("", "🟠🟠", "", ""),
+        ("", "🟠🟠🟠", "", ""),
+        ("...ooo", "🟠🟠🟠o.o🟠", "...ooo", ""),  # Orange at its Edges, and not at its live Core
+        ("...ooo", "🟠🟠🟠o.o🟠🟠", "...ooo", ""),
+    )
+    core_writes += "".join(
+        _sqaxels_circles_over_wants_(core_rows, circle_rows_list=core_circle_rows_list)
+    )
+
+    _, core_undo = _sqaxels_circles_wants_(core_rows, circle_rows=core_circle_rows_list[-1])
+    core_writes += _sqaxels_returns_want_(core_undo)
+
+    lo_top_1, lo_undo_1 = _sqaxels_circles_wants_(lo_rows, circle_rows=("", "🔵", "", ""))
+
+    # Leave the Large Circles up while an Arrow moves the Cursor, and while a '0' struck over
+    # the '1' steps it East, and drop the one whose Sqaxel dies when a 'q' comes over it
+
+    _, east_undo_2 = _sqaxels_circles_wants_at_(
+        hi_rows, circle_rows=("", "🟠🟠", "", ""), at_x=11, at_y=5
+    )
+    east_lo_hi_top_2, _ = _sqaxels_circles_wants_at_(
+        hi_rows, circle_rows=("", "🔵🟠", "", ""), at_x=11, at_y=5
+    )
+
+    moved_east_undo_2 = _sqaxels_moved_undo_want_(
+        undo_2, first_x=9, first_y=6, moved_x=11, moved_y=5
+    )
+
+    # Put nothing back over the Cells of the dead Sqaxel, where the 'q' & its Space were written
+    # once, under the 🟠, and put back the Text Styles only
+
+    q_undo = ""  # an Undo that writes nothing writes no Byte, & no trip
+    moved_west_undo_1 = _sqaxels_moved_undo_want_(undo_1, first_x=9, first_y=6, moved_x=3, moved_y=5)
+
+    # Clear the Large Circles before a Control we forward, from where Arrows moved the Cursor,
+    # and write them back after it, with the Cursor where the Control left it
+
+    moved_south_undo_1 = _sqaxels_moved_undo_want_(
+        undo_1, first_x=9, first_y=6, moved_x=9, moved_y=6
+    )
+    moved_east_undo_1 = _sqaxels_moved_undo_want_(
+        undo_1, first_x=9, first_y=6, moved_x=11, moved_y=5
+    )
+    southeast_top_1, southeast_undo_1 = _sqaxels_circles_wants_at_(
+        hi_rows, circle_rows=("", "🟠", "", ""), at_x=11, at_y=6
+    )
+
+    # Insert two Columns into each of the 24 Rows, and leap back to Row 5
+
+    columns_edit = skid_trip + "".join(f"\033[{y}d\033[2@" for y in range(1, 24 + 1)) + "\033[5d"
+
+    returns_1 = _sqaxels_returns_want_(undo_1)
+    bell = skid_trip + "\a"
+    bells = 3 * bell  # the 3 Returns, with no Large Circles to undo at quit
+
+    tab = b"\t"
+    cases: list[tuple[tuple[str, ...], tuple[bytes, ...], str]] = [
+        # (the drawing replayed, the Keys struck, the Bytes written, by the 3 Returns too)
+        (hi_rows, (tab,), top_1 + returns_1),
+        (  # the sixth ⇥ writes nothing, since none rolls into the gate
+            hi_rows,
+            (tab, tab, tab, tab, tab, tab),
+            top_1 + over_2 + over_3 + over_4 + over_5 + _sqaxels_returns_want_(undo_5),
+        ),
+        (inv_rows, (tab, tab, tab, tab, tab), inv_writes),
+        (core_rows, (tab, tab, tab, tab, tab), core_writes),
+        (
+            lo_rows,
+            (tab,),
+            lo_top_1 + _sqaxels_returns_want_(lo_undo_1),
+        ),
+        (  # an Arrow moves the Cursor & writes no more, and the next ⇥ rolls the 🟠 & leaves
+            # the Cursor there, and so does the Undo at quit
+            hi_rows,
+            (tab, b"\033[C", tab),
+            top_1 + skid_trip + "\033[C\033[C" + east_over_2 + bells + moved_east_undo_2,
+        ),
+        (  # a fifth ← bounces East off the West edge, as measured from the Cursor it moved,
+            # and the Undo at quit leaves the Cursor there
+            hi_rows,
+            (tab, b"\033[D", b"\033[D", b"\033[D", b"\033[D", b"\033[D"),
+            top_1
+            + (4 * (skid_trip + "\033[D\033[D"))
+            + (skid_trip + "\033[C\033[C")
+            + bells
+            + moved_west_undo_1,
+        ),
+        (  # a ⎋[2⇧C moves the Cursor East from where a ↓ moved it, under no 🟠, and then
+            # the 🟠 comes back
+            hi_rows,
+            (tab, b"\033[B", b"\033[2C"),
+            top_1
+            + skid_trip
+            + "\033[B"
+            + moved_south_undo_1
+            + skid_trip
+            + "\033[2C"
+            + southeast_top_1
+            + bells
+            + southeast_undo_1,
+        ),
+        (  # a ⎋[6D leaps the Cursor to Row 6 from where a → moved it, likewise
+            hi_rows,
+            (tab, b"\033[C", b"\033[6d"),
+            top_1
+            + skid_trip
+            + "\033[C\033[C"
+            + moved_east_undo_1
+            + skid_trip
+            + "\033[6d"
+            + southeast_top_1
+            + bells
+            + southeast_undo_1,
+        ),
+        (  # a ⎋[9⇧G leaps the Cursor to Column 9 from where a → moved it, likewise
+            hi_rows,
+            (tab, b"\033[C", b"\033[9G"),
+            top_1
+            + skid_trip
+            + "\033[C\033[C"
+            + moved_east_undo_1
+            + skid_trip
+            + "\033[9G"
+            + top_1
+            + returns_1,
+        ),
+        (  # a ⎋[2⇧@ inserts two Chars into the Row of the '1', likewise
+            hi_rows,
+            (tab, b"\033[2@"),
+            (top_1 + undo_1) + skid_trip + "\033[2@" + top_1 + returns_1,
+        ),
+        (  # a ⎋[2'⇧} inserts two Columns into every Row, likewise, and so moves the Sqaxel out
+            # from under the 🟠, which drops it
+            hi_rows,
+            (tab, b"\033[2'}"),
+            (top_1 + undo_1) + columns_edit + bells,
+        ),
+        (  # a ⎋[3⇧@ only rings the Bell, and so leaves the 🟠 up, where a → moved the Cursor
+            hi_rows,
+            (tab, b"\033[C", b"\033[3@"),
+            top_1 + skid_trip + "\033[C\033[C" + bell + bells + moved_east_undo_1,
+        ),
+        (  # a ⎋[3'⇧} only rings the Bell, likewise
+            hi_rows,
+            (tab, b"\033[C", b"\033[3'}"),
+            top_1 + skid_trip + "\033[C\033[C" + bell + bells + moved_east_undo_1,
+        ),
+        (  # a '0' struck over the '1' goes under the 🟠 & steps the Cursor East, over the Space
+            # that the Screen shows already, and the 🟠 stays as it is, and the next ⇥ rolls it,
+            # and feeds a 🔵 in
+            hi_rows,
+            (tab, b"0", tab),
+            top_1
+            + skid_trip
+            + "\033[m0\033[C"
+            + skid_trip
+            + "\033[5;11H"
+            + east_lo_hi_top_2
+            + bells
+            + east_undo_2,
+        ),
+        (  # a 'q' struck over the Pin, after an Arrow moves the Cursor there in the Top Layer,
+            # kills its Sqaxel, and so drops its 🟠, which clears the Top Layer at once, before
+            # the next ⇥ rings
+            hi_rows,
+            (tab, b"\033[B", b"q", tab),
+            top_1
+            + (skid_trip + "\033[B")
+            + (skid_trip + "\033[6;9H")
+            + (skid_trip + "\033[mq ")
+            + (skid_trip + "\033[6;11H")
+            + q_undo
+            + bell
+            + bells,
+        ),
+        (  # a ⇧⇥ forgets the 🟠, and writes the Arrows over it with no Undo, so the ⇥ after it
+            # feeds one in over them and rolls none, and puts back the Cells the Arrows leave
+            hi_rows,
+            (tab, b"\033[Z", tab),
+            top_1 + arrow_top + over_arrows + _sqaxels_returns_want_(arrow_undo),
+        ),
+        (  # a ⇥ over the Arrows writes the 🟠 over them, so the ⇧⇥ after it writes the Arrows
+            # over the 🟠 and over the Cells put back
+            hi_rows,
+            (b"\033[Z", tab, b"\033[Z"),
+            arrow_top + over_arrows + arrow_top + arrow_undo + bells,
+        ),
+        (no_rows, (tab,), bell + bells),
+        (  # a ⇥ that rings leaves the Arrows up
+            no_rows,
+            (b"\033[Z", tab),
+            arrow_top + bell + arrow_undo + bells,
+        ),
+        (q_rows, (tab,), bell + bells),
+        (hi_q_rows, (tab,), bell + bells),
+        (hi_lo_rows, (tab,), bell + bells),
+        (plus_rows, (tab,), bell + bells),
+        (minus_rows, (tab,), bell + bells),
+        (x_hi_rows, (tab,), bell + bells),
+        (x_lo_rows, (tab,), bell + bells),
+        (x_rows, (tab, tab), bells),  # rolls nothing, & rings no Bell, for 2 ⇥ in a row
+        (chi_rows, (tab,), bells),
+        (x_x_rows, (tab,), bells),
+        (lone_rows, (tab,), bell + bells),
+    ]
+
+    _try_sqaxels_whole_cases_(cases)
+
+
+def _sqaxels_returns_want_(undo_text: str) -> str:
+    """Spell the 3 Returns, which each ring & leave the Large Circles up, & the Undo at quit"""
+
+    skid_trip = "\033[A\033[B"  # a trip up and back, in front of each Write below Row 1
+    returns_text = (3 * (skid_trip + "\a")) + undo_text
+    return returns_text
+
+
+def _sqaxels_circles_wants_at_(
+    rows: tuple[str, ...], circle_rows: tuple[str, ...], at_x: int, at_y: int
+) -> tuple[str, str]:
+    """Spell the Writes of Large Circles into the Top Layer, & the Undo, with the Cursor moved"""
+
+    # Write a Space East and then the Large Circle West, over live Sqaxels only
+
+    skid_trip = "\033[A\033[B"  # a trip up and back, in front of each Write below Row 1
+
+    top_text = skid_trip + "\033[m"
+    cell_xys: list[tuple[int, int]] = list()
+    for row_index, circle_row in enumerate(circle_rows):
+        y = 5 + row_index
+        for column_index, circle in enumerate(circle_row):
+            x = 9 + (2 * column_index)
+            if circle != ".":
+                assert rows[row_index][column_index] == "X", (rows, circle_rows)
+                top_text += f"\033[{y};{x + 1}H \033[{y};{x}H{circle}"
+                cell_xys.append((x, y))
+                cell_xys.append((x + 1, y))
+
+    top_text += f"\033[{at_y};{at_x}H"
+
+    # Put back each Cell of the Base Layer, moving East or West and then South or North
+
+    # Write the Text Styles of the first Cell only, since they stay in force
+
+    cursor_y = at_y
+    cursor_x = at_x
+    undo_text = ""
+    for index, (cell_x, y) in enumerate(cell_xys):
+        undo_text += _sqaxels_move_want_(cell_x - cursor_x, step_y=y - cursor_y)
+        undo_text += "\033[m\033[7m " if (index < 1) else " "
+        cursor_y = y
+        cursor_x = cell_x + 1
+
+    undo_text += "\033[m"  # the Text Styles of the Base Layer
+    undo_text += _sqaxels_move_want_(at_x - cursor_x, step_y=at_y - cursor_y)
+
+    return (top_text, skid_trip + undo_text)
+
+
+def _try_sqaxels_gates_() -> None:
+    """Try sqaxels.py leaping a 🟠 or a 🔵 across an Or Gate and an And Gate, when decided"""
+
+    # Draw 2 Pins that each flow East along a Wire into an Input, of an Or Gate with no Core,
+    # and then of an And Gate with a dead Core, and an Output that flows East into a Pin, with
+    # a 1 beside that Pin, so a Gate sends its answer Out at the next ⇥
+
+    or_rows = ("{}......", "XXXXX.1", "...XXXX", "XXXXX..", "{}......")
+    and_rows = ("{}.......", "XXXXXX.1", "...X.XXX", "XXXXXX..", "{}.......")
+
+    # Draw the North Pin right beside its Input, so its Large Circle comes a ⇥ sooner
+
+    soon_rows = ("..{}....", ".XXXX.1", "...XXXX", "XXXXX..", "{}......")
+
+    # Draw 1 Pin that flows East along a Wire into the 1 Input of a Gate, at its corner, with
+    # no Core, and then with a dead Core, and an Output that flows East into a Pin
+
+    lone_or_rows = ("{}......", "XXXXX.1", "...XXXX", "...XX..", ".......")
+    lone_and_rows = ("{}.......", "XXXXXX.1", "...X.XXX", "...XXX..", "........")
+
+    hi = "🟠"
+    lo = "🔵"
+
+    gate_cases = (
+        # (the drawing, the 2 marks, the Large Circles after each ⇥, as Rows 6, 7, & 8)
+        (  # a Gate of 1 Input & no Core sends Out what comes In, as a Buffer does
+            lone_or_rows,
+            ("1", ""),
+            (
+                (hi, "", ""),
+                (2 * hi, "", ""),
+                (3 * hi, "", ""),
+                (3 * hi + "oo", "...oo" + hi, "...oo"),
+                (3 * hi + "oo", "...oo" + (2 * hi), "...oo"),
+            ),
+        ),
+        (  # a Gate of 1 Input & a dead Core sends Lo Out for Hi In, as an Inverter does
+            lone_and_rows,
+            ("1", ""),
+            (
+                (hi, "", ""),
+                (2 * hi, "", ""),
+                (3 * hi, "", ""),
+                (3 * hi + "bbb", "...b.b" + lo, "...bbb"),
+            ),
+        ),
+        (  # and Hi Out for Lo In
+            lone_and_rows,
+            ("0", ""),
+            (
+                (lo, "", ""),
+                (2 * lo, "", ""),
+                (3 * lo, "", ""),
+                (3 * lo + "ooo", "...o.o" + hi, "...ooo"),
+            ),
+        ),
+        (  # either Hi In makes an Or Gate send Hi Out
+            or_rows,
+            ("1", "0"),
+            (
+                (hi, "", lo),
+                (2 * hi, "", 2 * lo),
+                (3 * hi, "", 3 * lo),
+                (3 * hi + "oo", "...oo" + hi, 3 * lo + "oo"),  # Orange, since it sends Hi Out
+                (3 * hi + "oo", "...oo" + (2 * hi), 3 * lo + "oo"),
+            ),
+        ),
+        (  # all Lo In make an Or Gate send Lo Out
+            or_rows,
+            ("0", "0"),
+            (
+                (lo, "", lo),
+                (2 * lo, "", 2 * lo),
+                (3 * lo, "", 3 * lo),
+                (3 * lo + "bb", "...bb" + lo, 3 * lo + "bb"),  # Blue, since it sends Lo Out
+            ),
+        ),
+        (  # either Lo In makes an And Gate send Lo Out
+            and_rows,
+            ("1", "0"),
+            (
+                (hi, "", lo),
+                (2 * hi, "", 2 * lo),
+                (3 * hi, "", 3 * lo),
+                (3 * hi + "bbb", "...b.b" + lo, 3 * lo + "bbb"),
+            ),
+        ),
+        (  # all Hi In make an And Gate send Hi Out
+            and_rows,
+            ("1", "1"),
+            (
+                (hi, "", hi),
+                (2 * hi, "", 2 * hi),
+                (3 * hi, "", 3 * hi),
+                (3 * hi + "ooo", "...o.o" + hi, 3 * hi + "ooo"),
+            ),
+        ),
+        (  # a Hi In decides an Or Gate before its other In comes
+            soon_rows,
+            ("1", "0"),
+            (
+                ("." + hi, "", lo),
+                ("." + (2 * hi), "", 2 * lo),
+                ("." + (2 * hi) + "oo", "...oo" + hi, 3 * lo + "oo"),
+            ),
+        ),
+        (  # a Lo In does not decide an Or Gate before its other In comes
+            soon_rows,
+            ("0", "0"),
+            (
+                ("." + lo, "", lo),
+                ("." + (2 * lo), "", 2 * lo),
+                ("." + (2 * lo), "", 3 * lo),
+                ("." + (2 * lo) + "bb", "...bb" + lo, 3 * lo + "bb"),
+            ),
+        ),
+        (  # an X In feeds no Large Circle, so a Hi at its other In still decides an Or Gate
+            or_rows,
+            ("1", "x"),
+            (
+                (hi, "", ""),
+                (2 * hi, "", ""),
+                (3 * hi, "", ""),
+                (3 * hi + "oo", "...oo" + hi, "...oo"),
+                (3 * hi + "oo", "...oo" + (2 * hi), "...oo"),
+            ),
+        ),
+        (  # and a Lo at its other In leaves an Or Gate undecided, which sends nothing Out
+            or_rows,
+            ("χ", "0"),
+            (
+                ("", "", lo),
+                ("", "", 2 * lo),
+                ("", "", 3 * lo),
+                ("", "", 3 * lo),
+            ),
+        ),
+    )
+
+    tab = b"\t"
+    cases: list[tuple[tuple[str, ...], tuple[bytes, ...], str]] = list()
+    for mark_rows, marks, tab_circle_rows in gate_cases:
+        north_mark, south_mark = marks
+        north_row, *mid_rows, south_row = mark_rows
+        rows = (north_row.format(north_mark), *mid_rows, south_row.format(south_mark))
+
+        circle_rows_list = tuple(
+            ("", row_6, row_7, row_8, "") for (row_6, row_7, row_8) in tab_circle_rows
+        )
+
+        writes = "".join(_sqaxels_circles_over_wants_(rows, circle_rows_list=circle_rows_list))
+
+        _, undo_text = _sqaxels_circles_wants_(rows, circle_rows=circle_rows_list[-1])
+        writes += _sqaxels_returns_want_(undo_text)
+
+        gate_case = (rows, len(tab_circle_rows) * (tab,), writes)
+        cases.append(gate_case)
+
+    # Draw an And Gate whose Output touches the corner of an Or Gate, beside an Input of it,
+    # so the And Gate sends Lo Out, and then the Or Gate sends Lo Out, and neither sooner
+
+    chain_rows = (
+        "1..........",
+        "XXXXXX.....",
+        "...X.XXX...",
+        "XXXXXX.XX.1",
+        "0......XXXX",
+        ".......XX..",
+        ".......X...",
+        "......0X...",
+    )
+
+    south = "......." + lo
+    chain_tab_circle_rows = (
+        ("", hi, "", lo, "", "", "", south),
+        ("", 2 * hi, "", 2 * lo, "", "", south, south),
+        ("", 3 * hi, "", 3 * lo, "", "", south, south),
+        ("", 3 * hi + "bbb", "...b.b" + lo, 3 * lo + "bbb", "", "", south, south),
+        ("", 3 * hi + "bbb", "...b.b" + (2 * lo), 3 * lo + "bbb", "", "", south, south),
+        (
+            "",
+            3 * hi + "bbb",
+            "...b.b" + (2 * lo),
+            3 * lo + "bbb.bb",
+            ".......bb" + lo,
+            ".......bb",
+            south,
+            south,
+        ),
+    )
+
+    chain_writes = ""
+    chain_writes += "".join(
+        _sqaxels_circles_over_wants_(chain_rows, circle_rows_list=chain_tab_circle_rows)
+    )
+
+    chain_wants = _sqaxels_circles_wants_(chain_rows, circle_rows=chain_tab_circle_rows[-1])
+    _, chain_undo = chain_wants
+    chain_writes += _sqaxels_returns_want_(chain_undo)
+
+    chain_case = (chain_rows, len(chain_tab_circle_rows) * (tab,), chain_writes)
+    cases.append(chain_case)
+
+    # Mark the South Pin Hi, so the Or Gate sends Hi Out to its own Output before the And Gate
+    # decides, and sends nothing to the Output of the And Gate that touches its corner
+
+    soon_chain_rows = chain_rows[:-1] + ("......1X...",)
+
+    hi_south = "......." + hi
+    soon_chain_tab_circle_rows = (
+        ("", hi, "", lo, "", "", "", hi_south),
+        ("", 2 * hi, "", 2 * lo, "", "", hi_south, hi_south),
+        ("", 3 * hi, "", 3 * lo + "....oo", ".......oo" + hi, ".......oo", hi_south, hi_south),
+        (
+            "",
+            3 * hi + "bbb",
+            "...b.b" + lo,
+            3 * lo + "bbb.oo",
+            ".......oo" + (2 * hi),
+            ".......oo",
+            hi_south,
+            hi_south,
+        ),
+    )
+
+    soon_chain_writes = ""
+    soon_chain_writes += "".join(
+        _sqaxels_circles_over_wants_(soon_chain_rows, circle_rows_list=soon_chain_tab_circle_rows)
+    )
+
+    soon_wants = _sqaxels_circles_wants_(soon_chain_rows, circle_rows=soon_chain_tab_circle_rows[-1])
+    _, soon_undo = soon_wants
+    soon_chain_writes += _sqaxels_returns_want_(soon_undo)
+
+    soon_chain_case = (soon_chain_rows, len(soon_chain_tab_circle_rows) * (tab,), soon_chain_writes)
+    cases.append(soon_chain_case)
+
+    # Draw a Gate of 1 Input and 2 Outputs, so it sends the same Out at each
+
+    twin_out_rows = ("1......", "XXXXX.1", "...XXXX", "...XX..", "...XXXX", "...XX..", ".......")
+    twin_out_circle_rows_list = (
+        ("", hi, "", "", "", "", ""),
+        ("", 2 * hi, "", "", "", "", ""),
+        ("", 3 * hi, "", "", "", "", ""),
+        ("", 3 * hi + "oo", "...oo" + hi, "...oo", "...oo" + hi, "...oo", ""),
+        ("", 3 * hi + "oo", "...oo" + (2 * hi), "...oo", "...oo" + (2 * hi), "...oo", ""),
+    )
+
+    twin_out_writes = "".join(
+        _sqaxels_circles_over_wants_(twin_out_rows, circle_rows_list=twin_out_circle_rows_list)
+    )
+    _, twin_out_undo = _sqaxels_circles_wants_(
+        twin_out_rows, circle_rows=twin_out_circle_rows_list[-1]
+    )
+    twin_out_writes += _sqaxels_returns_want_(twin_out_undo)
+
+    twin_out_case = (twin_out_rows, len(twin_out_circle_rows_list) * (tab,), twin_out_writes)
+    cases.append(twin_out_case)
+
+    _try_sqaxels_whole_cases_(cases)
+
+
+def _try_sqaxels_hold_() -> None:
+    """Try sqaxels.py holding what a Buffer or Gate sends Out, till 4 ⇥ of another answer in a row"""
+
+    sw = sqaxels.SqaxelsWorker()
+
+    hi = "🟠"
+    lo = "🔵"
+    out_xys: tuple[tuple[int, int], ...] = ((19, 6),)
+
+    # Count each ⇥ of the same answer coming, and send it Out at the fourth, and start the count
+    # over when what is coming changes, and forget it when the Inputs decide what is sent again
+
+    decided_wants = (
+        (hi, ("", hi, 1)),
+        (hi, ("", hi, 2)),
+        (hi, ("", hi, 3)),
+        (hi, (hi, "", 0)),  # sent at the fourth ⇥
+        (lo, (hi, lo, 1)),
+        (lo, (hi, lo, 2)),
+        (lo, (hi, lo, 3)),
+        (hi, (hi, "", 0)),  # forgotten, after just 3 ⇥
+        (lo, (hi, lo, 1)),
+        ("", (hi, "", 1)),  # started over
+        (lo, (hi, lo, 1)),
+        (lo, (hi, lo, 2)),
+        (lo, (hi, lo, 3)),
+        (lo, (lo, "", 0)),
+        ("", (lo, "", 1)),  # nothing coming is an answer too
+        ("", (lo, "", 2)),
+        ("", (lo, "", 3)),
+        ("", ("", "", 0)),
+    )
+
+    hold_by_out_xys: dict[tuple[tuple[int, int], ...], tuple[str, str, int]] = dict()
+    for decided_circle, hold_want in decided_wants:
+        decided_by_out_xys = {out_xys: decided_circle}
+        hold_by_out_xys = sw.form_next_hold_by_out_xys(
+            decided_by_out_xys, hold_by_out_xys=hold_by_out_xys, hold_tabs=4
+        )
+        assert hold_by_out_xys == {out_xys: hold_want}, (hold_by_out_xys, decided_circle, hold_want)
+
+    # Show what is coming at a few more Edges at each ⇥, from the farthest from the Output first,
+    # and at the Edge beside the Output last, and show nothing where nothing is coming or sent
+
+    far_edge_xys = [(15, 5), (15, 7), (17, 5), (15, 6), (17, 7), (17, 6)]
+    area_quads = [("Buffer", [(13, 6)], [(19, 6)], sorted(far_edge_xys))]
+
+    hold_edges_wants = (
+        ((lo, "", 0), 6 * lo),
+        ((lo, hi, 1), hi + (5 * lo)),
+        ((lo, hi, 2), (3 * hi) + (3 * lo)),
+        ((lo, hi, 3), (4 * hi) + (2 * lo)),
+        ((hi, "", 0), 6 * hi),
+        ((hi, "", 2), "..." + (3 * hi)),
+        (("", lo, 3), (4 * lo) + ".."),
+        (("", "", 0), "......"),
+    )
+
+    for hold, edges_want in hold_edges_wants:
+        edge_circle_by_xy = sw.form_edge_circle_by_xy(
+            area_quads, hold_by_out_xys={out_xys: hold}, hold_tabs=4
+        )
+
+        edges_got = ""
+        for far_edge_xy in far_edge_xys:
+            edges_got += "."
+            if far_edge_xy in edge_circle_by_xy.keys():
+                edges_got = edges_got[:-1] + edge_circle_by_xy[far_edge_xy]
+
+        assert edges_got == edges_want, (hold, edges_got, edges_want)
+
+    # Run the real sqaxels.py, and look for a Buffer & an And Gate to change their Edges a few at
+    # each ⇥ after a 🟠 comes In, and to send their 🟠 Out at the fourth ⇥, with their last Edges
+
+    buffer_rows = ("1..XX.....", "XXXXXXXXXX", "...XX..X.X", ".......XXX")
+    buffer_circle_rows_list = (
+        ("", hi, "", ""),
+        ("", 2 * hi, "", ""),
+        ("", 3 * hi, "", ""),
+        ("...o", 3 * hi, "", ""),
+        ("...oo", 3 * hi, "...o", ""),
+        ("...oo", (3 * hi) + "o", "...o", ""),
+        ("...oo", (3 * hi) + "oo" + hi, "...oo", ""),
+        ("...oo", (3 * hi) + "oo" + (2 * hi), "...oo", ""),
+    )
+
+    and_rows = ("1.......", "XXXXXX..", "...X.XXX", "XXXXXX..", "1.......")
+    and_circle_rows_list = (
+        ("", hi, "", hi, ""),
+        ("", 2 * hi, "", 2 * hi, ""),
+        ("", 3 * hi, "", 3 * hi, ""),
+        ("", (3 * hi) + "o", "", (3 * hi) + "o", ""),
+        ("", (3 * hi) + "oo", "...o", (3 * hi) + "o", ""),
+        ("", (3 * hi) + "ooo", "...o", (3 * hi) + "oo", ""),
+        ("", (3 * hi) + "ooo", "...o.o" + hi, (3 * hi) + "ooo", ""),
+        ("", (3 * hi) + "ooo", "...o.o" + (2 * hi), (3 * hi) + "ooo", ""),
+    )
+
+    tab = b"\t"
+    cases: list[tuple[tuple[str, ...], tuple[bytes, ...], str]] = list()
+    for rows, circle_rows_list in (
+        (buffer_rows, buffer_circle_rows_list),
+        (and_rows, and_circle_rows_list),
+    ):
+        writes = "".join(_sqaxels_circles_over_wants_(rows, circle_rows_list=circle_rows_list))
+
+        _, undo_text = _sqaxels_circles_wants_(rows, circle_rows=circle_rows_list[-1])
+        writes += _sqaxels_returns_want_(undo_text)
+
+        case = (rows, len(circle_rows_list) * (tab,), writes)
+        cases.append(case)
+
+    _try_sqaxels_whole_cases_(cases)
+
+
+def _try_sqaxels_hold_digit_() -> None:
+    """Try sqaxels.py holding for as many ⇥ as a Digit past an Output Pin says, per specs.md § 11"""
+
+    sw = sqaxels.SqaxelsWorker()
+
+    hi = "🟠"
+    lo = "🔵"
+    out_xys: tuple[tuple[int, int], ...] = ((19, 6),)
+
+    # Send Out what was coming once it came for as many ⇥ as the hold of the moment says, which
+    # may change between one ⇥ and the next, as when a Digit is struck over, while counts carry on
+
+    hold_steps = (
+        # (the hold of ⇥, the answer decided, the Hold after)
+        (2, hi, ("", hi, 1)),
+        (2, hi, (hi, "", 0)),  # sent at the second ⇥
+        (1, lo, (lo, "", 0)),  # sent at the first ⇥
+        (9, hi, (lo, hi, 1)),
+        (9, hi, (lo, hi, 2)),
+        (9, hi, (lo, hi, 3)),
+        (2, hi, (hi, "", 0)),  # sent, since a count of 4 is past a hold that shrank to 2
+        (9, lo, (hi, lo, 1)),
+        (9, lo, (hi, lo, 2)),
+        (9, lo, (hi, lo, 3)),
+        (9, lo, (hi, lo, 4)),
+        (9, lo, (hi, lo, 5)),
+        (9, lo, (hi, lo, 6)),
+        (9, lo, (hi, lo, 7)),
+        (9, lo, (hi, lo, 8)),
+        (9, lo, (lo, "", 0)),  # sent at the ninth ⇥
+    )
+
+    hold_by_out_xys: dict[tuple[tuple[int, int], ...], tuple[str, str, int]] = dict()
+    for hold_tabs, decided_circle, hold_want in hold_steps:
+        decided_by_out_xys = {out_xys: decided_circle}
+        hold_by_out_xys = sw.form_next_hold_by_out_xys(
+            decided_by_out_xys, hold_by_out_xys=hold_by_out_xys, hold_tabs=hold_tabs
+        )
+        assert hold_by_out_xys == {out_xys: hold_want}, (hold_by_out_xys, hold_tabs, hold_want)
+
+    # Show what is coming at a few Edges more for each ⇥ of the count, over the hold, and never at
+    # the last Edge before it is sent, even when a count stands over a hold that shrank since
+
+    far_edge_xys = [(15, 5), (15, 7), (17, 5), (15, 6), (17, 7), (17, 6)]
+    area_quads = [("Buffer", [(13, 6)], [(19, 6)], sorted(far_edge_xys))]
+
+    hold_edges_wants = (
+        # (the hold of ⇥, the Hold, the Edges, from the farthest from the Output to the nearest)
+        (1, (lo, "", 0), 6 * lo),
+        (2, (lo, hi, 1), (3 * hi) + (3 * lo)),
+        (9, (lo, hi, 1), 6 * lo),
+        (9, (lo, hi, 2), hi + (5 * lo)),
+        (9, (lo, hi, 8), (5 * hi) + lo),
+        (2, (lo, hi, 8), (5 * hi) + lo),
+        (1, (lo, hi, 3), (5 * hi) + lo),
+    )
+
+    for hold_tabs, hold, edges_want in hold_edges_wants:
+        edge_circle_by_xy = sw.form_edge_circle_by_xy(
+            area_quads, hold_by_out_xys={out_xys: hold}, hold_tabs=hold_tabs
+        )
+
+        edges_got = ""
+        for far_edge_xy in far_edge_xys:
+            edges_got += "."
+            if far_edge_xy in edge_circle_by_xy.keys():
+                edges_got = edges_got[:-1] + edge_circle_by_xy[far_edge_xy]
+
+        assert edges_got == edges_want, (hold_tabs, hold, edges_got, edges_want)
+
+    # Read the hold from the Chars in the 8 Sqaxels around each Pin that does not flow into the
+    # drawing, else 4 when no Char is there, and fail for a Char that is not one same Digit 1..9
+
+    and_rows = ("1.......", "XXXXXX..", "...X.XXX", "XXXXXX..", "1.......")
+    twin_out_rows = ("1......", "XXXXX..", "...XXXX", "...XX..", "...XXXX", "...XX..", ".......")
+
+    hold_tabs_cases: list[tuple[tuple[str, ...], int | None]] = list()
+    no_char_case = (and_rows, 4)  # no Char past the Output Pin
+    hold_tabs_cases.append(no_char_case)
+    for digit in "123456789":
+        digit_rows = and_rows[:1] + (f"XXXXXX.{digit}",) + and_rows[2:]
+        digit_case = (digit_rows, int(digit))
+        hold_tabs_cases.append(digit_case)
+
+    hold_tabs_cases.extend(
+        [
+            (and_rows[:1] + ("XXXXXX.0",) + and_rows[2:], None),
+            (and_rows[:1] + ("XXXXXX.q",) + and_rows[2:], None),
+            (and_rows[:1] + ("XXXXXX.+",) + and_rows[2:], None),
+            (and_rows[:1] + ("XXXXXX.2",) + and_rows[2:3] + ("XXXXXX.2",) + and_rows[4:], 2),
+            (and_rows[:1] + ("XXXXXX.2",) + and_rows[2:3] + ("XXXXXX.3",) + and_rows[4:], None),
+            (and_rows[:1] + ("XXXXXX.2",) + and_rows[2:3] + ("XXXXXX.é",) + and_rows[4:], 2),
+            (and_rows[:1] + ("XXXXXX.x",) + and_rows[2:], 4),  # X says the same as no Char
+            (
+                and_rows[:1] + ("XXXXXX.χ",) + and_rows[2:],
+                4,
+            ),  # a Char X, since an X draws a live one
+            (and_rows[:1] + ("XXXXXX.χ",) + and_rows[2:3] + ("XXXXXX.x",) + and_rows[4:], 4),
+            (and_rows[:1] + ("XXXXXX.χ",) + and_rows[2:3] + ("XXXXXX.2",) + and_rows[4:], None),
+            (and_rows[:1] + ("XXXXXX.x",) + and_rows[2:3] + ("XXXXXX.q",) + and_rows[4:], None),
+            (("1......2",) + and_rows[1:], 2),  # 2 Rows North of the Output Pin, so within 2
+            (and_rows[:2] + ("...X.XXX3",) + and_rows[3:], 3),  # touching, to the East
+            (and_rows[:2] + ("...X.XXX.3",) + and_rows[3:], 3),  # 1 blank Sqaxel off, to the East
+            (and_rows[:2] + ("...X.XXX..3",) + and_rows[3:], 4),  # 2 blank Sqaxels off, not read
+            (and_rows[:2] + ("...X.XXX.3",) + and_rows[3:4] + ("XXXXXX.4",) + and_rows[5:], None),
+            (("17......",) + and_rows[1:], 4),  # beside the Pin that feeds in, not an Output Pin
+            (and_rows[:1] + ("XXXXXX.é",) + and_rows[2:], 4),  # no Char U+0021..U+007E
+            (twin_out_rows[:3] + ("...XX.3",) + twin_out_rows[4:], 3),  # beside 2 Output Pins
+            (twin_out_rows[:1] + ("XXXXX.2",) + twin_out_rows[2:], 2),
+            (
+                twin_out_rows[:1] + ("XXXXX.2",) + twin_out_rows[2:5] + ("...XX.3",) + (".......",),
+                None,
+            ),
+        ]
+    )
+
+    for rows, hold_tabs_want in hold_tabs_cases:
+        hold_tabs_got = _sqaxels_hold_tabs_got_else_(rows)
+        assert hold_tabs_got == hold_tabs_want, (rows, hold_tabs_got, hold_tabs_want)
+
+    # Run the real sqaxels.py, and look for an And Gate to show its Edges and send its 🟠 Out
+    # after 2 ⇥ of it, for a 2 past its Output Pin, and to ring the Bell and roll nothing for each
+    # Char there that is not one same Digit 1..9
+
+    hold_2_rows = and_rows[:2] + ("...X.XXX.2",) + and_rows[3:]  # 1 blank Sqaxel past the Pin
+    hold_2_circle_rows_list = (
+        ("", hi, "", hi, ""),
+        ("", 2 * hi, "", 2 * hi, ""),
+        ("", 3 * hi, "", 3 * hi, ""),
+        ("", (3 * hi) + "oo", "...o", (3 * hi) + "o", ""),
+        ("", (3 * hi) + "ooo", "...o.o" + hi, (3 * hi) + "ooo", ""),
+        ("", (3 * hi) + "ooo", "...o.o" + (2 * hi), (3 * hi) + "ooo", ""),
+    )
+
+    tab = b"\t"
+    hold_2_writes = "".join(
+        _sqaxels_circles_over_wants_(hold_2_rows, circle_rows_list=hold_2_circle_rows_list)
+    )
+    _, hold_2_undo = _sqaxels_circles_wants_(hold_2_rows, circle_rows=hold_2_circle_rows_list[-1])
+    hold_2_writes += _sqaxels_returns_want_(hold_2_undo)
+
+    cases: list[tuple[tuple[str, ...], tuple[bytes, ...], str]] = list()
+    hold_2_case = (hold_2_rows, len(hold_2_circle_rows_list) * (tab,), hold_2_writes)
+    cases.append(hold_2_case)
+
+    skid_trip = "\033[A\033[B"  # a trip up and back, in front of each Write below Row 1
+
+    for bad_rows in (
+        and_rows[:1] + ("XXXXXX.0",) + and_rows[2:],
+        and_rows[:1] + ("XXXXXX.q",) + and_rows[2:],
+        and_rows[:1] + ("XXXXXX.2",) + and_rows[2:3] + ("XXXXXX.3",) + and_rows[4:],
+        and_rows[:1] + ("XXXXXX.2",) + and_rows[2:3] + ("XXXXXX.χ",) + and_rows[4:],
+    ):
+        bad_case = (bad_rows, (tab, tab), (2 * (skid_trip + "\a")) + _sqaxels_returns_want_(""))
+        cases.append(bad_case)
+
+    _try_sqaxels_whole_cases_(cases)
+
+
+def _try_sqaxels_feed_marks_() -> None:
+    """Try sqaxels.py feeding a 🔵 at 0, a 🟠 at 1, & no Large Circle at X, as specs.md § 11 says"""
+
+    sw = sqaxels.SqaxelsWorker()
+
+    hi = "🟠"
+    lo = "🔵"
+    pin_xy = (9, 6)
+    south_pin_xy = (9, 8)
+
+    # Feed in at the one Pin of a Gate of 1 Input, by the mark beside it
+
+    mark_wants: list[tuple[str, dict[tuple[int, int], str] | None]] = [
+        ("0", {pin_xy: lo}),
+        ("1", {pin_xy: hi}),
+        ("x", dict()),  # X feeds none, and is no failure
+        ("χ", dict()),  # a Char X, since an X draws a live Sqaxel
+        ("+", None),  # no longer feeds
+        ("-", None),  # no longer feeds
+        ("q", None),
+        (".", None),  # no mark
+        ("11", {pin_xy: hi}),
+        ("x1", None),  # X mixed with 1
+        ("0x", None),  # X mixed with 0
+        ("xχ", dict()),
+        ("1.q", {pin_xy: hi}),  # a Char 2 Sqaxels from the Pin, which only touching Chars count
+    ]
+
+    mark_rows = ("1......", "XXXXX..", "...XXXX", "...XX..", ".......")
+    for mark, feed_want in mark_wants:
+        rows = (f"{mark:.<7}",) + mark_rows[1:]  # the mark, then dead Sqaxels
+        feed_got = _sqaxels_feed_got_else_(rows)
+        assert feed_got == feed_want, (mark, feed_got, feed_want)
+
+    # Feed in at each of 2 Pins by its own mark, and fail when either Pin fails
+
+    two_rows = ("1......", "XXXXX..", "...XXXX", "XXXXX..", "x......")
+    two_wants: list[tuple[str, str, dict[tuple[int, int], str] | None]] = [
+        ("1", "x", {pin_xy: hi}),
+        ("χ", "0", {south_pin_xy: lo}),
+        ("x", "χ", dict()),
+        ("x", "q", None),
+        ("q", "x", None),
+    ]
+    for north_mark, south_mark, feed_want in two_wants:
+        rows = (north_mark + two_rows[0][1:],) + two_rows[1:4] + (south_mark + two_rows[4][1:],)
+        feed_got = _sqaxels_feed_got_else_(rows)
+        assert feed_got == feed_want, (north_mark, south_mark, feed_got, feed_want)
+
+    # Hold for 4 ⇥ as X feeds nothing in, till the Output goes back to no Large Circle: a 🟠 fed
+    # in for 8 ⇥ sends a 🟠 Out at the 7th, and then X for 8 ⇥ lets the 🟠 roll off, the Output
+    # last, and never rings the Bell
+
+    out_xy = (19, 7)
+    out_xys: tuple[tuple[int, int], ...] = (out_xy,)
+
+    circle_by_xy: dict[tuple[int, int], str] = dict()
+    hold_by_out_xys: dict[tuple[tuple[int, int], ...], tuple[str, str, int]] = dict()
+    for tab_count in range(1, 8 + 1):
+        circles_holds = sw.form_next_circles_holds_else(
+            _sqaxels_rows_base_(mark_rows),
+            circle_by_xy=circle_by_xy,
+            hold_by_out_xys=hold_by_out_xys,
+        )
+        assert circles_holds is not None, (tab_count,)
+        circle_by_xy, hold_by_out_xys = circles_holds
+
+    assert hold_by_out_xys == {out_xys: (hi, "", 0)}, (hold_by_out_xys,)  # sent at the 7th
+    assert circle_by_xy[out_xy] == hi, (circle_by_xy,)
+
+    x_rows = ("x" + mark_rows[0][1:],) + mark_rows[1:]
+    x_wants = (
+        # (the Hold, the Large Circle at the Output), after each ⇥ with an X in place of the 1
+        ((hi, "", 0), hi),
+        ((hi, "", 0), hi),
+        ((hi, "", 0), hi),  # the Inputs decide nothing now
+        ((hi, "", 1), hi),
+        ((hi, "", 2), hi),
+        ((hi, "", 3), hi),
+        (("", "", 0), ""),  # the 4th ⇥ of nothing sends nothing Out
+        (("", "", 0), ""),
+    )
+    for tab_count, (hold_want, out_circle_want) in enumerate(x_wants, start=1):
+        circles_holds = sw.form_next_circles_holds_else(
+            _sqaxels_rows_base_(x_rows), circle_by_xy=circle_by_xy, hold_by_out_xys=hold_by_out_xys
+        )
+        assert circles_holds is not None, (tab_count,)  # no Bell
+        circle_by_xy, hold_by_out_xys = circles_holds
+
+        out_circle_got = circle_by_xy.get(out_xy, "")
+        assert hold_by_out_xys == {out_xys: hold_want}, (tab_count, hold_by_out_xys, hold_want)
+        assert out_circle_got == out_circle_want, (tab_count, out_circle_got, out_circle_want)
+
+    assert circle_by_xy == dict(), (circle_by_xy,)  # all rolled off
+
+
+def _sqaxels_feed_got_else_(rows: tuple[str, ...]) -> dict[tuple[int, int], str] | None:
+    """Replay a drawing into a Shadow, & read the Large Circles that sqaxels.py feeds in at it"""
+
+    base = _sqaxels_rows_base_(rows)
+
+    sw = sqaxels.SqaxelsWorker()
+    write_by_xy = dict(base.write_by_xy)  # clones
+    sr = sw.form_sqaxels_reading(write_by_xy, place=base.place)
+
+    feed_circle_by_xy = sw.form_feed_circle_by_xy_else(
+        write_by_xy, pin_xys=sr.pin_xys, flow_pairs=sr.flow_pairs
+    )
+    return feed_circle_by_xy
+
+
+def _sqaxels_hold_tabs_got_else_(rows: tuple[str, ...]) -> int | None:
+    """Replay a drawing into a Shadow, & read the hold of ⇥ that sqaxels.py reads out of it"""
+
+    base = _sqaxels_rows_base_(rows)
+
+    sw = sqaxels.SqaxelsWorker()
+    write_by_xy = dict(base.write_by_xy)  # clones
+    sr = sw.form_sqaxels_reading(write_by_xy, place=base.place)
+
+    hold_tabs = sw.form_hold_tabs_else(write_by_xy, pin_xys=sr.pin_xys, flow_pairs=sr.flow_pairs)
+    return hold_tabs
+
+
+def _sqaxels_rows_base_(rows: tuple[str, ...]) -> litpyglass.TerminalLayer:
+    """Replay a drawing into a Shadow, & give its Base Layer"""
+
+    _, ts = _sqaxels_rows_shadow_(rows)
+    return ts.base
+
+
+def _sqaxels_rows_shadow_(rows: tuple[str, ...]) -> tuple[FakeWriteBoss, litpyglass.TerminalShadow]:
+    """Replay a drawing into a Shadow, & give it with the Boss that notes what the Shadow writes"""
+
+    fake = FakeWriteBoss()
+    boss = typing.cast(litpyglass.TerminalBoss, fake)
+    ts = litpyglass.TerminalShadow(boss)
+    ts.shadow_read_data_else(b"\033[5;9R")  # Row 5 Column 9
+    ts.shadow_read_data_else(b"\033[8;24;80t")  # a Screen 24 high, 80 wide
+
+    ts.str_write_base_tb(_sqaxels_rows_drawing_(rows))
+
+    return (fake, ts)
+
+
+def _sqaxels_rows_drawing_(rows: tuple[str, ...]) -> str:
+    """Spell the Writes that draw Rows of Sqaxels from Row 5 Column 9, & leap back to there"""
+
+    drawing = "\033[5;9H\033[7m"
+    for row in rows:
+        for char in row:
+            if char == "X":
+                drawing += "  "  # a live Sqaxel
+            elif char == ".":
+                drawing += "\033[2C"  # a dead Sqaxel, never written
+            elif char == "χ":
+                drawing += "\033[mX \033[7m"  # a Char X & a Space as a Plain Pair, not a live Sqaxel
+            else:
+                drawing += f"\033[m{char} \033[7m"  # a Char & a Space as a Plain Pair
+        drawing += f"\033[{2 * len(row)}D\033[B"
+    drawing += f"\033[m\033[{len(rows)}A"
+
+    return drawing
+
+
+def _sqaxels_circles_over_wants_(
+    rows: tuple[str, ...], circle_rows_list: tuple[tuple[str, ...], ...]
+) -> list[str]:
+    """Spell the Writes of each ⇥ over the ⇥ before it, at only the Sqaxels that change"""
+
+    over_wants: list[str] = list()
+
+    was_circle_rows: tuple[str, ...] = len(rows) * ("",)
+    for circle_rows in circle_rows_list:
+        assert len(circle_rows) == len(was_circle_rows), (circle_rows, was_circle_rows)
+
+        # Mark with a '.' each Sqaxel that holds what it held, and leave none that held a mark
+
+        changed_rows: list[str] = list()
+        for was_row, circle_row in zip(was_circle_rows, circle_rows):
+            width = len(circle_row)
+            assert len(was_row) <= width, (was_row, circle_row)
+
+            changed_row = ""
+            for was, circle in zip(f"{was_row:.<{width}}", circle_row):
+                assert (was == ".") or (circle != "."), (was_row, circle_row)
+                changed_row += "." if (circle == was) else circle
+
+            changed_rows.append(changed_row)
+
+        # Write nothing when no Sqaxel changes
+
+        over_want = ""
+        if any(_.strip(".") for _ in changed_rows):
+            over_want, _ = _sqaxels_circles_wants_(rows, circle_rows=tuple(changed_rows))
+
+        over_wants.append(over_want)
+        was_circle_rows = circle_rows
+
+    return over_wants
+
+
+def _sqaxels_circles_wants_(rows: tuple[str, ...], circle_rows: tuple[str, ...]) -> tuple[str, str]:
+    """Spell the Writes of Large Circles into the Top Layer, and of the Undo after"""
+
+    # Write a Space East and then the Large Circle West, from Column 9 of each Row, from Row 5
+
+    # Paint each Edge marked 'b' Blue, and each marked 'o' Orange, ahead of the Large Circles
+
+    sgr_by_mark = {"b": "\033[48;5;62m", "o": "\033[48;5;173m"}
+
+    # Write the Text Styles of an Edge only when they change, and leap to it only when it is
+    # not the next Sqaxel East of the Edge before it
+
+    edges_text = ""
+    circles_text = ""
+    cell_rows: list[str] = list()
+
+    sgr_in_force = ""
+    next_edge_yx = (0, 0)
+    for row_index, circle_row in enumerate(circle_rows):
+        y = 5 + row_index
+        cell_row = ""
+        for column_index, circle in enumerate(circle_row):
+            x = 9 + (2 * column_index)
+            if circle in sgr_by_mark.keys():
+                sgr = sgr_by_mark[circle]
+                if sgr != sgr_in_force:
+                    edges_text += "\033[m" + sgr
+                    sgr_in_force = sgr
+                if (y, x) != next_edge_yx:
+                    edges_text += f"\033[{y};{x}H"
+
+                edges_text += "  "
+                next_edge_yx = (y, x + 2)
+            elif circle != ".":
+                circles_text += f"\033[{y};{x + 1}H \033[{y};{x}H{circle}"
+            cell_row += "." if (circle == ".") else "o"
+
+        cell_rows.append(cell_row + ((len(rows[row_index]) - len(circle_row)) * "."))
+
+    skid_trip = "\033[A\033[B"  # a trip up and back, in front of each Write below Row 1
+
+    top_text = skid_trip + edges_text + "\033[m" + circles_text + "\033[5;9H"
+
+    # Put back each Cell of the Base Layer, as after Letters over the same Sqaxels
+
+    _, undo_text = _sqaxels_letters_wants_(rows, letter_rows=tuple(cell_rows), was_by_xy=dict())
+
+    return (top_text, undo_text)
+
+
+def _try_sqaxels_quirks_() -> None:
+    """Try sqaxels.py reading a Gate's Output, a shared mark, & a hold, as specs.md § 11 says"""
+
+    sw = sqaxels.SqaxelsWorker()
+
+    # Read a wire at the middle of a side of a Buffer or a Gate as an Output, with or without a
+    # second wire at a corner, which reads as an Input, and read a wire at the middle of the
+    # side of a Core of 3 by 3 as an Output too
+
+    core_rows = ("....X...", "....X...", "...XXX..", "...XXX..", "...XXX..")
+    kind_cases: list[tuple[tuple[str, ...], tuple[int, int], str]] = [
+        # (the drawing, the Column & Row of a wire, from Column 9 Row 5, the kind it reads as)
+        (("..XX", "XXXX", "..XX"), (11, 6), "Output"),  # the middle of the West side, alone
+        (("..XX.", "XXXX.", "..XXX"), (11, 6), "Output"),  # still, with a wire at a corner
+        (("..XX.", "XXXX.", "..XXX"), (17, 7), "Input"),  # that wire at the Southeast corner
+        (("..XXX", "XXXX.", "..XX."), (11, 6), "Output"),
+        (("..XXX", "XXXX.", "..XX."), (17, 5), "Input"),  # a wire at the Northeast corner
+        (core_rows, (17, 6), "Output"),  # the middle of the North side
+    ]
+    for rows, wire_xy, kind_want in kind_cases:
+        base = _sqaxels_rows_base_(rows)
+        sr = sw.form_sqaxels_reading(dict(base.write_by_xy), place=base.place)
+
+        is_output = wire_xy in sr.gate_output_xys
+        is_input = wire_xy in sr.input_xys
+        kind_got = "Output" if is_output else ("Input" if is_input else "other")
+        assert kind_got == kind_want, (rows, wire_xy, kind_got, kind_want)
+
+    # Feed a Char that touches a Pin that flows into the drawing, and sits within 2 Sqaxels of a
+    # Pin that does not, which here is a lone live Sqaxel, as that Pin's mark and as the hold
+
+    shared_rows = ("........", "XXXXX...", "{}..XXXX.", "X..XX...", "........")
+    pin_xy = (9, 6)
+
+    shared_wants: list[tuple[str, dict[tuple[int, int], str] | None, int | None]] = [
+        # (the Char, the Large Circles fed in, the hold of ⇥)
+        ("1", {pin_xy: "🟠"}, 1),
+        ("0", {pin_xy: "🔵"}, None),  # no hold, so the Bell rings
+        ("x", dict(), 4),
+    ]
+    for char, feed_want, hold_want in shared_wants:
+        rows = tuple(_.format(char) for _ in shared_rows)
+        feed_got = _sqaxels_feed_got_else_(rows)
+        hold_got = _sqaxels_hold_tabs_got_else_(rows)
+        assert feed_got == feed_want, (rows, feed_got, feed_want)
+        assert hold_got == hold_want, (rows, hold_got, hold_want)
+
+        base = _sqaxels_rows_base_(rows)
+        circles_holds = sw.form_next_circles_holds_else(
+            base, circle_by_xy=dict(), hold_by_out_xys=dict()
+        )
+        assert (circles_holds is None) == (hold_want is None), (rows, circles_holds)
+
+    # Read the hold from each Pin that does not flow into the drawing, even a lone live Sqaxel or
+    # either end of a wire that nothing flows through, as from the Output Pin of a Gate
+
+    and_rows = ("1.......", "XXXXXX..", "...X.XXX", "XXXXXX..", "1.......")
+    out_wants = (
+        # (the Rows past the Gate, the hold of ⇥)
+        ((), 4),
+        (("X.3.....",), 3),  # a lone Sqaxel, with a 3 within 2 of it
+        (("XXXXXX.5",), 5),  # the East end of a wire, with a 5 past it
+        (("6XXXXXX.",), 6),  # the West end of a wire, with a 6 beside it
+    )
+    for more_rows, hold_want in out_wants:
+        rows = and_rows + (3 * ("........",)) + more_rows  # 3 Rows clear of the marks above
+        hold_got = _sqaxels_hold_tabs_got_else_(rows)
+        assert hold_got == hold_want, (rows, hold_got, hold_want)
+
+
+def _try_sqaxels_left_cells_() -> None:
+    """Try sqaxels.py putting the Base Layer back at each Cell that later Large Circles leave"""
+
+    fake = FakeWriteBoss()
+    boss = typing.cast(litpyglass.TerminalBoss, fake)
+    ts = litpyglass.TerminalShadow(boss)
+    ts.shadow_read_data_else(b"\033[5;9R")  # Row 5 Column 9
+    ts.shadow_read_data_else(b"\033[8;24;80t")  # a Screen 24 high, 80 wide
+
+    # Draw a wire of three live Sqaxels, and leave the Cursor on the West one
+
+    ts.str_write_base_tb("\033[7m" + (6 * " ") + "\033[m" + "\033[6D")
+
+    # Write a 🟠 over the West Sqaxel, then a 🟠 over the East Sqaxel in place of it, then the
+    # same again, which writes nothing, and then a 🔵 over the West Sqaxel beside it
+
+    sw = sqaxels.SqaxelsWorker()
+    sw.ts_write_circles_top_tb(ts, circle_by_xy={(9, 5): "🟠"}, hold_by_out_xys=dict())
+    sw.ts_write_circles_top_tb(ts, circle_by_xy={(13, 5): "🟠"}, hold_by_out_xys=dict())
+    sw.ts_write_circles_top_tb(ts, circle_by_xy={(13, 5): "🟠"}, hold_by_out_xys=dict())
+    sw.ts_write_circles_top_tb(
+        ts, circle_by_xy={(9, 5): "🔵", (13, 5): "🟠"}, hold_by_out_xys=dict()
+    )
+
+    west_want = "\033[m" + "\033[5;10H \033[5;9H🟠" + "\033[5;9H"
+    lefts_want = "\033[m\033[7m" + "\033[5;9H" + "  "  # one Text Style & one leap for the Pair
+    east_want = lefts_want + "\033[m" + "\033[5;14H \033[5;13H🟠" + "\033[5;9H"
+    both_want = "\033[m" + "\033[5;10H \033[5;9H🔵" + "\033[5;9H"  # and no 🟠 again
+
+    gots = list(_.decode() for _ in fake.writes[-3:])
+    assert gots == [west_want, east_want, both_want], (gots, west_want, east_want, both_want)
+
+    # Write the 🟠 again when the Top Layer holds its West Cell but not the Space to its East
+
+    ts.str_write_top_tb("\033[5;14Hx\033[5;9H")
+    sw.ts_write_circles_top_tb(
+        ts, circle_by_xy={(9, 5): "🔵", (13, 5): "🟠"}, hold_by_out_xys=dict()
+    )
+
+    again_want = "\033[m" + "\033[5;14H \033[5;13H🟠" + "\033[5;9H"
+    again_got = fake.writes[-1].decode()
+    assert again_got == again_want, (again_got, again_want)
+
+
+def _try_sqaxels_views_over_() -> None:
+    """Try sqaxels.py writing each ⇧⇥ over the Top Layer, only where it differs, per specs.md § 11"""
+
+    # Draw a ring of Sqaxels round a dead Core, with a wire out of it to the East, so that its
+    # Arrows come out of the Output and into the Pin, and leave the Cursor on the Northwest
+
+    rows = ("XXX...", "X.XXXX", "XXX...")
+    fake, ts = _sqaxels_rows_shadow_(rows)
+
+    # Leave a Char in the Top Layer at two Cells, as a Large Circle once rolled over them
+
+    ts.str_write_top_tb("\033[5;9Hx\033[5;13Hy\033[5;9H")
+
+    sw = sqaxels.SqaxelsWorker()
+
+    # Put the Base Layer back at the 2 Cells that the Arrows leave, in the same Write as the Arrows
+
+    sw.ts_write_letters_top_tb(ts, top_view="Arrows")
+
+    arrows_want = (
+        "\033[m\033[7m" + "\033[5;9H \033[5;13H " + "\033[m" + "\033[6;15H→→→→→→" + "\033[5;9H"
+    )
+    arrows_got = fake.writes[-1].decode()
+    assert arrows_got == arrows_want, (arrows_got, arrows_want)
+
+    # Write the Letters over the Arrows, but not over the last 2 Arrows of the wire, which
+    # the Letters hold the same, and hold a plain Space in the Base Layer for the dead Core,
+    # since the Letters write over it, and write that Space nowhere
+
+    writes_before = len(fake.writes)
+    for core_xy in [(11, 6), (12, 6)]:
+        assert core_xy not in ts.base.write_by_xy.keys(), (core_xy, ts.base.write_by_xy)
+
+    sw.ts_write_letters_top_tb(ts, top_view="Letters")
+
+    letters_want = "\033[m" + "\033[5;9HEEEEEE" + "\033[6;9HEECCEEOO" + "\033[6;19HPP"
+    letters_want += "\033[7;9HEEEEEE" + "\033[5;9H"
+    letters_got = fake.writes[-1].decode()
+    assert len(fake.writes) == (writes_before + 1), (len(fake.writes), writes_before)
+    assert letters_got == letters_want, (letters_got, letters_want)
+
+    for core_xy in [(11, 6), (12, 6)]:
+        assert ts.base.write_by_xy.get(core_xy) == ((), " "), (core_xy, ts.base.write_by_xy)
+
+    # Write nothing for Letters over the same Letters
+
+    sw.ts_write_letters_top_tb(ts, top_view="Letters")
+    assert len(fake.writes) == (writes_before + 1), (len(fake.writes), writes_before)
+
+    # Leap back to where an Arrow moved the Cursor in the Top Layer, & not to where the Base Layer
+    # left it, as the Letters write over the Arrows
+
+    sw.ts_close_top_tb(ts)
+    assert not ts.top, (ts.top.place,)
+
+    sw.ts_write_letters_top_tb(ts, top_view="Arrows")
+    ts.str_write_top_tb("\033[C\033[C")  # an → in the Top Layer
+    sw.ts_write_letters_top_tb(ts, top_view="Letters")
+
+    moved_want = "\033[m" + "\033[5;9HEEEEEE" + "\033[6;9HEECCEEOO" + "\033[6;19HPP"
+    moved_want += "\033[7;9HEEEEEE" + "\033[5;11H"  # the Cursor moved East one Sqaxel
+    moved_got = fake.writes[-1].decode()
+    assert moved_got == moved_want, (moved_got, moved_want)
+
+
+def _try_sqaxels_tab_over_() -> None:
+    """Try sqaxels.py writing each ⇥ over the Arrows or Letters, with no close, per specs.md § 11"""
+
+    # Draw a Pin, a Wire, a Buffer, and the Input of a gate, which flow East, so a ⇥ feeds a 🟠 in
+    # at the Pin, and leave the Cursor on the mark at the Northwest of the Pin
+
+    hi_rows = ("1..XX.....", "XXXXXXXXXX", "...XX..X.X", "X1.....XXX")
+    sw = sqaxels.SqaxelsWorker()
+
+    # Write the 🟠 over the Arrows, & put the Base Layer back at the Arrows it leaves, in one Write
+    # that starts with the Text Styles of the first Cell put back, and so with no Undo ahead of it
+
+    fake, ts = _sqaxels_rows_shadow_(hi_rows)
+    sw.ts_write_letters_top_tb(ts, top_view="Arrows")
+
+    writes_before = len(fake.writes)
+    view_circles_holds = sw.ts_take_tab_tb(
+        ts, top_view="Arrows", circle_by_xy=dict(), hold_by_out_xys=dict()
+    )
+    top_view, circle_by_xy, _ = view_circles_holds
+    assert (top_view, circle_by_xy) == ("", {(9, 6): "🟠"}), (top_view, circle_by_xy)
+    assert len(fake.writes) == (writes_before + 1), (len(fake.writes), writes_before)
+
+    arrows_want = "\033[m\033[7m" + "\033[6;11H    \033[6;19H    \033[8;9H  "
+    arrows_want += "\033[m" + "\033[6;10H \033[6;9H🟠" + "\033[5;9H"
+    arrows_got = fake.writes[-1].decode()
+    assert arrows_got == arrows_want, (arrows_got, arrows_want)
+
+    # Write the 🟠 over the Letters likewise, and put back each Cell of a live Sqaxel in Reverse,
+    # and each Cell of a dead Core in Plain, the plain Space that the Letters held for it
+
+    fake2, ts2 = _sqaxels_rows_shadow_(hi_rows)
+    sw.ts_write_letters_top_tb(ts2, top_view="Arrows")
+    sw.ts_write_letters_top_tb(ts2, top_view="Letters")
+
+    writes_before2 = len(fake2.writes)
+    view_circles_holds2 = sw.ts_take_tab_tb(
+        ts2, top_view="Letters", circle_by_xy=dict(), hold_by_out_xys=dict()
+    )
+    top_view2, circle_by_xy2, _ = view_circles_holds2
+    assert (top_view2, circle_by_xy2) == ("", {(9, 6): "🟠"}), (top_view2, circle_by_xy2)
+    assert len(fake2.writes) == (writes_before2 + 1), (len(fake2.writes), writes_before2)
+
+    letters_want = "\033[m\033[7m" + "\033[5;15H    " + "\033[6;11H" + (9 * "  ")
+    letters_want += "\033[7;15H    \033[7;23H  " + "\033[m  " + "\033[m\033[7m  "
+    letters_want += "\033[8;9H  \033[8;23H      "
+    letters_want += "\033[m" + "\033[6;10H \033[6;9H🟠" + "\033[5;9H"
+    letters_got = fake2.writes[-1].decode()
+    assert letters_got == letters_want, (letters_got, letters_want)
+
+    # Hold the 🟠 in the Top Layer at its Cell, over the Arrow or the Letter that was there
+
+    for write_by_xy in (ts.top.write_by_xy, ts2.top.write_by_xy):
+        _, circle_text = write_by_xy[(9, 6)]
+        assert circle_text == "🟠", (circle_text, write_by_xy)
+
+
+def _try_sqaxels_text_once_() -> None:
+    """Try sqaxels.py writing each Char & Space once under the Top Layer, per specs.md § 11"""
+
+    sw = sqaxels.SqaxelsWorker()
+
+    # Step over each Cell of a Pair that the Screen shows the same already, and write the rest
+
+    fake, ts = _sqaxels_rows_shadow_(("XXX", "b.."))
+    ts.str_write_base_tb("\033[6;9H")  # onto the Plain Pair 'b ', which a Char struck rewrites
+    sw.ts_take_chars_tb(ts, chars="a")
+    assert fake.writes[-1] == b"\033[ma\033[C", (fake.writes[-1],)
+
+    sw.ts_take_chars_tb(ts, chars="c")  # onto a Pair never written, so with a Space, which may
+    assert fake.writes[-1] == b"\033[mc ", (fake.writes[-1],)  # cover old Text
+
+    ts.str_write_base_tb("\033[5;9H")  # onto a live Sqaxel, where the Space East is in Reverse
+    sw.ts_take_chars_tb(ts, chars="x")
+    assert fake.writes[-1] == b"\033[mx ", (fake.writes[-1],)
+
+    # Write the Space East of a Char over a Letter, though the Base Layer holds that Space in
+    # Plain, since the Top Layer holds a C there, and the Screen shows that instead
+
+    fake, ts = _sqaxels_rows_shadow_(("XXX", "X.X", "XXX"))
+    sw.ts_write_letters_top_tb(ts, top_view="Letters")
+    ts.str_write_top_tb("\033[B\033[2C")  # ↓ → in the Top Layer, onto the dead Core
+    writes_before = len(fake.writes)
+
+    sw.ts_take_chars_tb(ts, chars="a")
+    letter_wants = [b"\033[6;11H", b"\033[ma ", b"\033[6;13H"]
+    assert fake.writes[writes_before:] == letter_wants, (fake.writes[writes_before:],)
+
+    # Write a Char under a Large Circle once, with the Space East of it, since a Large Circle is
+    # 2 Columns wide, and leave no Cell for the next Write over the Top Layer to write again
+
+    circle_by_xy = {(9, 5): "🟠", (11, 5): "🔵"}
+
+    fake, ts = _sqaxels_rows_shadow_(("XXX", "..."))
+    sw.ts_write_circles_top_tb(ts, circle_by_xy=circle_by_xy, hold_by_out_xys=dict())
+    writes_before = len(fake.writes)
+
+    sw.ts_take_chars_tb(ts, chars="a")
+    assert fake.writes[writes_before:] == [b"\033[ma ", b"\033[5;11H"], (fake.writes,)
+    assert sorted(ts.top.write_by_xy.keys()) == [(11, 5), (12, 5)], (ts.top.write_by_xy,)
+
+    sw.ts_rewrite_live_circles_top_tb(ts, circle_by_xy=circle_by_xy, hold_by_out_xys=dict())
+    assert len(fake.writes) == (writes_before + 2), (fake.writes[writes_before:],)
+
+    # Write a Space under a Large Circle once likewise, and write no Cell when the Circles go
+
+    fake, ts = _sqaxels_rows_shadow_(("XXX", "..."))
+    sw.ts_write_circles_top_tb(ts, circle_by_xy=circle_by_xy, hold_by_out_xys=dict())
+    writes_before = len(fake.writes)
+
+    sw.ts_take_chars_tb(ts, chars=" ")
+    assert fake.writes[writes_before:] == [b"\033[m  \b\b"], (fake.writes,)
+    assert sorted(ts.top.write_by_xy.keys()) == [(11, 5), (12, 5)], (ts.top.write_by_xy,)
+
+    sw.ts_rewrite_live_circles_top_tb(ts, circle_by_xy={(11, 5): "🔵"}, hold_by_out_xys=dict())
+    assert len(fake.writes) == (writes_before + 1), (fake.writes[writes_before:],)
+
+    # Close the Top Layer after the Space with only the 2 Cells it still holds, not the Pair
+
+    live_circle_by_xy = sw.ts_rewrite_live_circles_top_tb(
+        ts, circle_by_xy={(9, 5): "🟠"}, hold_by_out_xys=dict()
+    )
+    assert live_circle_by_xy == dict(), (live_circle_by_xy,)
+    assert not ts.top, (ts.top.place,)
+
+    close_want = "\033[2C" + "\033[m\033[7m  " + "\033[m" + "\033[4D"
+    close_got = fake.writes[-1].decode()
+    assert close_got == close_want, (close_got, close_want)
+
+
+def _try_sqaxels_writes_text_() -> None:
+    """Try sqaxels.py spelling Writes with a leap & Text Styles only where they are needed"""
+
+    sw = sqaxels.SqaxelsWorker()
+
+    # Leap once to a run of neighbors, and again to a Write apart from them, and to a new Row
+
+    blue = "\033[48;5;62m"
+    write_quads = [
+        (5, 9, "", "ab"),  # (Row, Column, Text Styles, Chars)
+        (5, 11, "", "c"),
+        (5, 14, blue, "  "),
+        (5, 16, blue, "  "),
+        (6, 9, "\033[7m", " "),
+    ]
+
+    writes_want = "\033[m" + "\033[5;9H" + "abc"
+    writes_want += "\033[m" + blue + "\033[5;14H" + "    "
+    writes_want += "\033[m\033[7m" + "\033[6;9H" + " " + "\033[m"  # Plain in force at the end
+
+    writes_got = sw.form_writes_text(write_quads)
+    assert writes_got == writes_want, (writes_got, writes_want)
+
+    # Leap after each Large Circle, even to the Column to its East, since it is 2 Columns wide
+
+    circle_quads = [(5, 9, "", "🟠"), (5, 10, "", " "), (5, 11, "", "🔵"), (5, 12, "", "x")]
+    circles_want = "\033[m" + "\033[5;9H🟠" + "\033[5;10H " + "🔵" + "\033[5;12Hx"
+
+    circles_got = sw.form_writes_text(circle_quads)
+    assert circles_got == circles_want, (circles_got, circles_want)
+
+    assert sw.form_writes_text(list()) == "", (sw.form_writes_text(list()),)
+
+
+def _try_sqaxels_split_tab_() -> None:
+    """Try sqaxels.py writing its Letters at a second ⇧⇥ whose Bytes come in two pieces"""
+
+    replies = b"\033[5;9R\033[8;24;80t"  # Row 5 Column 9, on a Screen 24 high, 80 wide
+    hail = _SKATER_HAIL_.encode()
+
+    # Draw three Rows of three live Sqaxels, and leave the Cursor on the Northwest Sqaxel
+
+    drawing = "\033[5;9H\033[7m" + (3 * "      \033[6D\033[B") + "\033[m\033[3A"
+    park = "\033[9;1H"
+
+    with tempfile.TemporaryDirectory() as cwd:
+        with open(os.path.join(cwd, "io.typescript"), "wb") as f:
+            f.write((drawing + park).encode())
+
+        master_fileno, slave_fileno = pty.openpty()
+        path = os.path.join(os.path.dirname(litpyglass.__file__), "sqaxels.py")
+        argv = [sys.executable, path, "--"]
+        process = subprocess.Popen(
+            argv, stdin=slave_fileno, stdout=slave_fileno, stderr=slave_fileno, cwd=cwd
+        )
+        os.close(slave_fileno)
+
+        terminal_output = bytearray()
+
+        _pty_read_till_marker_(master_fileno, terminal_output, b"\033[6n\033[18t")
+        os.write(master_fileno, replies)
+        _pty_read_till_marker_(master_fileno, terminal_output, hail)
+        _pty_read_for_seconds_(master_fileno, terminal_output, 0.15)
+
+        # Strike ⇧⇥ whole, and then again as ⎋ and [ ⇧Z, 5ms apart, as a slow Terminal may send it
+
+        os.write(master_fileno, b"\033[Z")
+        _pty_read_for_seconds_(master_fileno, terminal_output, 0.15)
+
+        os.write(master_fileno, b"\033")
+        _pty_read_for_seconds_(master_fileno, terminal_output, 0.005)
+        os.write(master_fileno, b"[Z")
+        _pty_read_for_seconds_(master_fileno, terminal_output, 0.15)
+
+        _pty_strike_returns_(master_fileno, terminal_output)
+
+        quit = _pty_quit_after_read_(master_fileno, terminal_output, process=process)
+        os.close(master_fileno)
+
+    screen_decode = terminal_output.decode(errors="replace")
+    assert quit, (screen_decode,)
+
+    # Write the Letters just once, since the ⎋ of the second ⇧⇥ must not start the views over
+
+    letters_count = screen_decode.count("\033[6;9HEECCEE")
+    assert letters_count == 1, (letters_count, screen_decode)
+
+    bells_count = screen_decode.count("\a")
+    assert bells_count == 3, (bells_count, screen_decode)  # the 3 Returns, and no ⎋ taken alone
+
+
+def _try_sqaxels_pty_quit_() -> None:
+    """Try the Pty Tests waiting for a slow Child to exit, not for a fixed time, & seeing it close"""
+
+    # Wait for a Child that writes late & then exits, which a fixed wait of 500ms would call
+    # still running, as a Child slowed by a busy machine does
+
+    child_code = "import sys, time; time.sleep(1.0); sys.stdout.write('late'); sys.stdout.flush()"
+
+    master_fileno, slave_fileno = pty.openpty()
+    argv = [sys.executable, "-c", child_code]
+    process = subprocess.Popen(argv, stdin=slave_fileno, stdout=slave_fileno, stderr=slave_fileno)
+    os.close(slave_fileno)
+
+    terminal_output = bytearray()
+    quit = _pty_quit_after_read_(master_fileno, terminal_output, process=process)
+    os.close(master_fileno)
+
+    assert quit, (quit, bytes(terminal_output))
+    assert bytes(terminal_output) == b"late", (bytes(terminal_output),)
+
+    # Wait for the Bell of a Child that rings late and then stays up, which a fixed wait of
+    # 150ms would miss, and leave the Child running
+
+    child_code = "import sys, time; time.sleep(0.6); sys.stdout.write('\\a'); sys.stdout.flush()"
+    child_code += "; time.sleep(0.6)"
+
+    master_fileno, slave_fileno = pty.openpty()
+    argv = [sys.executable, "-c", child_code]
+    process = subprocess.Popen(argv, stdin=slave_fileno, stdout=slave_fileno, stderr=slave_fileno)
+    os.close(slave_fileno)
+
+    terminal_output = bytearray()
+    _pty_read_till_bells_(master_fileno, terminal_output, bell_count=1)
+    is_running = process.poll() is None
+
+    process.kill()
+    process.wait()
+    os.close(master_fileno)
+
+    assert bytes(terminal_output) == b"\a", (bytes(terminal_output),)
+    assert is_running, (is_running,)
+
+    # Strike the 3 Returns one at a time, each after the Bell for the one before, so that a Child
+    # slow to read them still reads each alone, and never 2 at once, which would be too close
+    # together to count toward a quit
+
+    child_code = "import os, sys, time, tty\n"
+    child_code += "tty.setraw(0); os.write(1, b'R'); time.sleep(0.5); ok = True\n"
+    child_code += "for _ in range(3):\n"
+    child_code += "    ok = ok and (os.read(0, 4096) == b'\\r'); os.write(1, b'\\a')\n"
+    child_code += "os.write(1, b'ok' if ok else b'bunched')\n"
+
+    master_fileno, slave_fileno = pty.openpty()
+    argv = [sys.executable, "-c", child_code]
+    process = subprocess.Popen(argv, stdin=slave_fileno, stdout=slave_fileno, stderr=slave_fileno)
+    os.close(slave_fileno)
+
+    terminal_output = bytearray()
+    _pty_read_till_marker_(master_fileno, terminal_output, b"R")  # raw, so a Return stays \r
+    _pty_strike_returns_(master_fileno, terminal_output)
+    quit = _pty_quit_after_read_(master_fileno, terminal_output, process=process)
+    os.close(master_fileno)
+
+    assert quit, (quit, bytes(terminal_output))
+    assert bytes(terminal_output) == b"R\a\a\aok", (bytes(terminal_output),)
+
+    # Say the Pty is closed once the Child has exited & its last Bytes are taken, as macOS does
+    # with an end of file and Linux does with an error
+
+    master_fileno, slave_fileno = pty.openpty()
+    argv = [sys.executable, "-c", "print('bye')"]
+    process = subprocess.Popen(argv, stdin=slave_fileno, stdout=slave_fileno, stderr=slave_fileno)
+    os.close(slave_fileno)
+
+    terminal_output = bytearray()
+    is_closed = _pty_read_till_closed_(master_fileno, terminal_output)
+
+    process.wait()
+    os.close(master_fileno)
+
+    assert is_closed, (is_closed, bytes(terminal_output))
+    assert bytes(terminal_output) == b"bye\r\n", (bytes(terminal_output),)
+
+
+def _try_sqaxels_cases_(cases: list[tuple[tuple[str, ...], tuple[bytes, ...], str]]) -> None:
+    """Replay each drawing into sqaxels.py on a Pty, strike its Keys, and look for its Writes"""
+
+    # Each Return rings too, since sqaxels.py does nothing else with it
+
+    skid_trip = "\033[A\033[B"  # a trip up and back, in front of each Write below Row 1
+    bell = skid_trip + "\a"
+    whole_cases = list(
+        (rows, steps, writes_want + (3 * bell)) for (rows, steps, writes_want) in cases
+    )
+    _try_sqaxels_whole_cases_(whole_cases)
+
+
+def _try_sqaxels_whole_cases_(cases: list[tuple[tuple[str, ...], tuple[bytes, ...], str]]) -> None:
+    """Replay each drawing into sqaxels.py on a Pty, and look for its Writes, Returns and all"""
+
+    path = os.path.join(os.path.dirname(litpyglass.__file__), "sqaxels.py")
+    _try_sqaxels_path_whole_cases_(path, cases=cases)
+
+
+def _try_sqaxels_path_whole_cases_(
+    path: str, cases: list[tuple[tuple[str, ...], tuple[bytes, ...], str]]
+) -> None:
+    """Replay each drawing into this copy of sqaxels.py on a Pty, and look for its Writes"""
+
+    run_cases = list((rows, strike_steps) for (rows, strike_steps, _) in cases)
+    gots = _sqaxels_path_cases_gots_(path, cases=run_cases)
+
+    for (rows, strike_steps, whole_want), got in zip(cases, gots):
+        assert got == whole_want, (rows, strike_steps, got, whole_want)
+
+
+def _sqaxels_cases_gots_(cases: list[tuple[tuple[str, ...], tuple[bytes, ...]]]) -> list[str]:
+    """Replay each drawing into sqaxels.py on a Pty, strike its Keys, and list what each wrote"""
+
+    path = os.path.join(os.path.dirname(litpyglass.__file__), "sqaxels.py")
+    gots = _sqaxels_path_cases_gots_(path, cases=cases)
+    return gots
+
+
+def _sqaxels_path_cases_gots_(
+    path: str, cases: list[tuple[tuple[str, ...], tuple[bytes, ...]]]
+) -> list[str]:
+    """Replay each drawing into this copy of sqaxels.py on a Pty, and list what each wrote"""
+
+    replies = b"\033[5;9R\033[8;24;80t"  # Row 5 Column 9, on a Screen 24 high, 80 wide
+    hail = _SKATER_HAIL_
+    park = "\033[9;1H"
+
+    def run_case(case: tuple[tuple[str, ...], tuple[bytes, ...]]) -> tuple[bool, str, str, str]:
+        rows, strike_steps = case
+
+        drawing = _sqaxels_rows_drawing_(rows)
+
+        with tempfile.TemporaryDirectory() as cwd:
+            with open(os.path.join(cwd, "io.typescript"), "wb") as f:
+                f.write((drawing + park).encode())
+            quit, terminal_bytes = _try_sqaxels_path_pty_in_(
+                path, strike_steps=strike_steps, replies=replies, cwd=cwd
+            )
+            with open(os.path.join(cwd, "io.typescript"), "rb") as f:
+                typescript = f.read().decode()
+
+        return (quit, drawing, terminal_bytes.decode(errors="replace"), typescript)
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=len(cases)) as executor:
+        results = tuple(executor.map(run_case, cases))
+
+    skid_trip = "\033[A\033[B"  # a trip up and back, in front of each Write below Row 1
+
+    gots: list[str] = list()
+    for (rows, strike_steps), result in zip(cases, results):
+        quit, drawing, screen_decode, typescript = result
+        assert quit, (rows, screen_decode)  # the 3 Returns quit it
+
+        replay_at = screen_decode.index(hail + skid_trip + drawing) + len(hail + skid_trip + drawing)
+        park_found = re.search(
+            re.escape(skid_trip) + "\033\\[[0-9]+;1H" + "\r" + re.escape(hail), screen_decode
+        )  # the trip is the park's own, and not one the Return leaves
+        assert park_found, (rows, screen_decode)
+        farewell_at = park_found.start()
+
+        # The first Return undoes the Top Layer before it rings, and no Letter reaches io.typescript
+
+        got = screen_decode[replay_at:farewell_at]
+        gots.append(got)
+
+        for pair in ("CC", "EE", "FF", "PP", "OO", "II", "WW", "→→", "↑↑", "←←", "↓↓"):
+            assert pair not in typescript, (pair, rows, typescript)
+
+    return gots
+
+
+def _sqaxels_arrows_held_(rows: tuple[str, ...]) -> tuple[str, dict[tuple[int, int], str]]:
+    """Replay a drawing into a Shadow, write its Arrows, & give the Writes & what the Top holds"""
+
+    fake, ts = _sqaxels_rows_shadow_(rows)
+
+    writes_before = len(fake.writes)
+    sw = sqaxels.SqaxelsWorker()
+    sw.ts_write_letters_top_tb(ts, top_view="Arrows")
+    top_text = "".join(_.decode() for _ in fake.writes[writes_before:])
+    if top_text:
+        top_text = "\033[A\033[B" + top_text  # a trip up and back, in front of the Write
+
+    char_by_xy = dict((xy, char) for (xy, (_, char)) in ts.top.write_by_xy.items())
+    return (top_text, char_by_xy)  # ({(15, 6): '→', (16, 6): '→'}
+
+
+def _sqaxels_letters_wants_(
+    rows: tuple[str, ...], letter_rows: tuple[str, ...], was_by_xy: dict[tuple[int, int], str]
+) -> tuple[str, str]:
+    """Spell the Writes of a Tab into the Top Layer over what it holds, and of the Undo after"""
+
+    assert len(letter_rows) == len(rows), (letter_rows, rows)
+
+    # Find each Letter, by Row and then by Column, from Row 5 Column 9
+
+    quads = list()
+    for row_index, letter_row in enumerate(letter_rows):
+        assert len(letter_row) == len(rows[row_index]), (letter_row, rows)
+        for column_index, letter in enumerate(letter_row):
+            if letter != ".":
+                is_live = rows[row_index][column_index] == "X"
+                quad = (5 + row_index, 9 + (2 * column_index), letter, is_live)
+                quads.append(quad)
+
+    if not quads:
+        assert not was_by_xy, (was_by_xy, rows)
+        return ("", "")
+
+    # Write nothing at a dead Core never written, since the Base Layer holds its Plain Pair already
+
+    for y, x, letter, is_live in quads:
+        assert is_live or (letter == "C"), (letter, rows, letter_rows)  # only a Core may be dead
+
+    # Write each pair of Letters into the Top Layer, but not one it holds already, leaping to it
+    # only when it is not the next Sqaxel East of the pair before it, and leap back to the Cursor
+
+    quad_xys: list[tuple[int, int]] = list()
+    for y, x, _, _ in quads:
+        quad_xys += [(x, y), (x + 1, y)]
+
+    for was_xy in was_by_xy.keys():
+        assert was_xy in quad_xys, (was_xy, rows, letter_rows)  # no Cell for the Undo to leave
+
+    top_text = ""
+    next_top_yx = (0, 0)
+    for y, x, letter, is_live in quads:
+        west_xy = (x, y)
+        east_xy = (x + 1, y)
+
+        is_west_held = was_by_xy.get(west_xy) == letter
+        is_east_held = was_by_xy.get(east_xy) == letter
+        if is_west_held and is_east_held:
+            continue
+
+        if (y, x) != next_top_yx:
+            top_text += f"\033[{y};{x}H"
+
+        top_text += 2 * letter
+        next_top_yx = (y, x + 2)
+
+    skid_trip = "\033[A\033[B"  # a trip up and back, in front of each Write below Row 1
+
+    if top_text:
+        top_text = skid_trip + "\033[m" + top_text + "\033[5;9H"
+
+    # Put back each Cell of the Base Layer, moving East or West and then South or North
+
+    # Write the Text Styles of a Cell only when they change, from Plain at first
+
+    cursor_y = 5
+    cursor_x = 9
+    styles_in_force = ""
+    styles_text_by_styles = {"": "\033[m", "\033[m\033[7m": "\033[m\033[7m"}  # from Plain
+    styles_end_by_styles = {"": "", "\033[m\033[7m": "\033[m"}  # back to the Plain of the Base
+    undo_text = ""
+    for y, x, letter, is_live in quads:
+        for cell_x in (x, x + 1):
+            undo_text += _sqaxels_move_want_(cell_x - cursor_x, step_y=y - cursor_y)
+
+            cell_styles = "\033[m\033[7m" if is_live else ""  # a dead Core holds no Text Styles
+            if cell_styles != styles_in_force:
+                undo_text += styles_text_by_styles[cell_styles]
+                styles_in_force = cell_styles
+
+            undo_text += " "
+            cursor_y = y
+            cursor_x = cell_x + 1
+
+    undo_text += styles_end_by_styles[styles_in_force]
+    undo_text += _sqaxels_move_want_(9 - cursor_x, step_y=5 - cursor_y)
+
+    return (top_text, skid_trip + undo_text)
+
+
+def _sqaxels_moved_undo_want_(
+    undo_text: str, first_x: int, first_y: int, moved_x: int, moved_y: int
+) -> str:
+    """Respell an Undo for a Cursor that Arrows moved in the Top Layer, & the leap back to there"""
+
+    # Start from where the Arrows left the Cursor, not from Row 5 Column 9, to reach the first Cell
+
+    home_move = _sqaxels_move_want_(first_x - 9, step_y=first_y - 5)
+    moved_move = _sqaxels_move_want_(first_x - moved_x, step_y=first_y - moved_y)
+    skid_trip = "\033[A\033[B"  # a trip up and back, in front of each Write below Row 1
+    assert undo_text.startswith(skid_trip + home_move), (undo_text, home_move)
+
+    # Leap back to there, after the Undo leaps to Row 5 Column 9
+
+    moved_undo_text = skid_trip + moved_move
+    moved_undo_text += undo_text.removeprefix(skid_trip + home_move)
+    moved_undo_text += skid_trip + f"\033[{moved_y};{moved_x}H"
+    return moved_undo_text
+
+
+def _sqaxels_move_want_(step_x: int, step_y: int) -> str:
+    """Spell the Move by Columns East or West, and then by Rows South or North"""
+
+    text = ""
+    if step_x > 0:
+        text += f"\033[{step_x}C"
+    if step_x < 0:
+        text += f"\033[{-step_x}D"
+    if step_y > 0:
+        text += f"\033[{step_y}B"
+    if step_y < 0:
+        text += f"\033[{-step_y}A"
+
+    return text
 
 
 def _try_sqaxels_pty_(strike_steps: tuple[bytes, ...], replies: bytes) -> tuple[bool, str]:
@@ -2024,8 +4569,17 @@ def _try_sqaxels_pty_in_(
 ) -> tuple[bool, bytes]:
     """Run sqaxels.py on a Pty in a directory, strike each step and 3 Returns, and say if it quit"""
 
-    master_fileno, slave_fileno = pty.openpty()
     path = os.path.join(os.path.dirname(litpyglass.__file__), "sqaxels.py")
+    quit_bytes = _try_sqaxels_path_pty_in_(path, strike_steps=strike_steps, replies=replies, cwd=cwd)
+    return quit_bytes
+
+
+def _try_sqaxels_path_pty_in_(
+    path: str, strike_steps: tuple[bytes, ...], replies: bytes, cwd: str
+) -> tuple[bool, bytes]:
+    """Run this copy of sqaxels.py on a Pty in a directory, strike each step and 3 Returns"""
+
+    master_fileno, slave_fileno = pty.openpty()
     argv = [sys.executable, path, "--"]  # no -I, since it imports litpyglass from beside itself
     process = subprocess.Popen(
         argv, stdin=slave_fileno, stdout=slave_fileno, stderr=slave_fileno, cwd=cwd
@@ -2041,21 +4595,57 @@ def _try_sqaxels_pty_in_(
 
     _pty_read_for_seconds_(master_fileno, terminal_output, 0.15)  # the Replies count as Frames
 
-    for data in strike_steps + (b"\r", b"\r", b"\r"):
+    for data in strike_steps:
         try:
             os.write(master_fileno, data)
         except OSError:
             break  # the Child has already exited, so the Pty is closed
         _pty_read_for_seconds_(master_fileno, terminal_output, 0.15)  # over the 100ms gap
 
-    _pty_read_for_seconds_(master_fileno, terminal_output, 0.5)  # long enough for a quit to show
-    quit = process.poll() is not None
-    if not quit:
-        process.kill()
-    process.wait()
+    _pty_strike_returns_(master_fileno, terminal_output)
+
+    quit = _pty_quit_after_read_(master_fileno, terminal_output, process=process)
     os.close(master_fileno)
 
     return (quit, bytes(terminal_output))
+
+
+def _pty_strike_returns_(master_fileno: int, terminal_output: bytearray) -> None:
+    """Strike 3 Returns, each after the Child rings for the one before, and 150ms apart"""
+
+    # Wait for each Bell, not just 150ms, since a Child slowed by a busy machine reads Returns
+    # that came 150ms apart all at once, so too close together to count toward a quit
+
+    for data in (b"\r", b"\r", b"\r"):
+        bell_count = terminal_output.count(b"\a") + 1
+        try:
+            os.write(master_fileno, data)
+        except OSError:
+            break  # the Child has already exited, so the Pty is closed
+
+        _pty_read_till_bells_(master_fileno, terminal_output, bell_count=bell_count)
+        _pty_read_for_seconds_(master_fileno, terminal_output, 0.15)  # over the 100ms gap
+
+
+def _pty_quit_after_read_(
+    master_fileno: int, terminal_output: bytearray, process: subprocess.Popen[bytes]
+) -> bool:
+    """Take the Bytes till the Pty closes, as it does when the Child exits, & say if it quit"""
+
+    # Wait for the Child itself too, since it closes its Pty a moment before it exits, and
+    # since a Child that never closes its Pty is one that did not quit
+
+    _pty_read_till_closed_(master_fileno, terminal_output)
+
+    try:
+        process.wait(timeout=10)
+        quit = True
+    except subprocess.TimeoutExpired:
+        quit = False
+        process.kill()
+        process.wait()
+
+    return quit
 
 
 def _try_input_file_() -> None:
@@ -6184,6 +8774,45 @@ def _pty_read_till_marker_(master_fileno: int, terminal_output: bytearray, marke
     while (time.monotonic() < deadline) and (marker not in terminal_output):
         if not _pty_read_once_(master_fileno, terminal_output):
             return
+
+
+def _pty_read_till_bells_(master_fileno: int, terminal_output: bytearray, bell_count: int) -> None:
+    """Take the Bytes arriving from the Pty till it holds this many Bells, else till closed or 10s"""
+
+    deadline = time.monotonic() + 10
+    while (time.monotonic() < deadline) and (terminal_output.count(b"\a") < bell_count):
+        if _pty_read_once_closed_(master_fileno, terminal_output):
+            return
+
+
+def _pty_read_till_closed_(master_fileno: int, terminal_output: bytearray) -> bool:
+    """Take the Bytes arriving from the Pty till it closes, else till 10s, & say if it closed"""
+
+    deadline = time.monotonic() + 10
+    while time.monotonic() < deadline:
+        if _pty_read_once_closed_(master_fileno, terminal_output):
+            return True
+
+    return False
+
+
+def _pty_read_once_closed_(master_fileno: int, terminal_output: bytearray) -> bool:
+    """Take the Bytes waiting, and say if the Pty is closed, as an end of file or an error says"""
+
+    if select.select([master_fileno], [], [], 0.02)[0]:
+        try:
+            data = os.read(master_fileno, 4096)
+        except OSError:
+            return True  # as Linux says when the Child has exited
+
+        # Say closed for an end of file, as macOS does, which select reports again & again
+
+        if not data:
+            return True
+
+        terminal_output.extend(data)
+
+    return False
 
 
 def _pty_read_for_seconds_(master_fileno: int, terminal_output: bytearray, seconds: float) -> None:

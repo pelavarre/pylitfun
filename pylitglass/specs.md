@@ -746,11 +746,11 @@ _try_shadow_delete_chars_, _try_shadow_forget_hold_, and _try_shadow_drop_:
        write the Bytes to the Terminal. Fail an assert before any Byte goes out on a Write that
        cannot be made, and leave the Shadow as it was.
 
-    5. In is_writable_place_after_strs, take the Write through a new Layer, drop that Layer, and say
-       yes only when the Write moves in full, with no chop counted, and the Cursor ends inside the
-       Writable Area. Say no to a Move or a Leap that an edge cuts short, and yes to the same one a
-       step from the edge. Say no to a Char into the last Column with nothing after it, and yes to a
-       Backspace or a Return after it.
+    5. In is_writable_place_after_strs, take the Write through a new Layer, made from the Top Layer
+       while that is on, else from .base, drop that Layer, and say yes only when the Write moves in
+       full, with no chop counted, and the Cursor ends inside the Writable Area. Say no to a Move or
+       a Leap that an edge cuts short, and yes to the same one a step from the edge. Say no to a
+       Char into the last Column with nothing after it, and yes to a Backspace or a Return after it.
 
     6. Call .top off when its Place is 1 by 1, as at the start, and on once str_write_top_tb has
        written through it. In str_write_top_tb, take each Write through a new Layer made from .top
@@ -831,3 +831,137 @@ _try_shadow_delete_chars_, _try_shadow_forget_hold_, and _try_shadow_drop_:
         wait stays. Leave to the Farewell the last rest of the Cursor before quit, and leave undone
         each write that passes no Shadow, such as the four print Eggs.
 ```
+
+## § 11 SqaxelsWorker
+
+⚠️ ↓↓↓ Below written by Claude·Ai, reviewed by almost no living people
+
+```
+Spec of the ⇥ Tab of sqaxels.py, in form_next_circles_holds_else, form_feed_circle_by_xy_else,
+form_hold_tabs_else, and form_next_hold_by_out_xys, and of the Fans, Outputs, and Inputs that
+form_sqaxels_reading reads.
+
+We meet spec as tested by _try_sqaxels_circles_, _try_sqaxels_gates_, _try_sqaxels_hold_,
+_try_sqaxels_hold_digit_, _try_sqaxels_feed_marks_, _try_sqaxels_tied_fan_, and _try_sqaxels_quirks_:
+
+    1. Hold what each Buffer and each Gate sends Out till its Inputs have decided otherwise for as
+       many ⇥ in a row as the hold says, and then send the answer Out.
+
+    2. Read the hold from the Chars U+0021..U+007E in the 24 Sqaxels within 2 Sqaxels of each
+       Output Pin, the 5 by 5 block of Sqaxels around it less itself, so a Digit may touch the Pin
+       or stand one blank Sqaxel off, and a Digit 2 blank Sqaxels off is not read. An Output Pin is
+       a Pin that does not flow into the drawing.
+
+    3. Take a hold of 4 when no Char is there, and when each Char there is X or x.
+
+    4. Take a hold of 1..9 when each Char there is one same Digit 1..9, so a 2 means 2 ⇥ in a row.
+
+    5. Ring the Bell and roll nothing at a ⇥ when any Char there is a 0, a Letter other than X or
+       x, a Mark, two different Digits, or a Digit with an X.
+
+    6. Read the hold again at each ⇥, so a Digit struck over another changes the hold, and let
+       the count of ⇥ carry on: send the answer Out once the count reaches the new hold.
+
+    7. Paint a few more Edges for each ⇥ of the count, over the hold, and never the last Edge
+       before the answer is sent, even for a count that stands over a hold that shrank.
+
+    8. Feed a lo 🔵 in at each Pin that flows into the drawing when each Char U+0021..U+007E in
+       the 8 Sqaxels touching it is 0, and a hi 🟠 when each is 1.
+
+    9. Feed no Large Circle in at such a Pin when each Char there is X or x, so what flows on
+       from the Pin goes undecided as the earlier Large Circles roll on and off. Ring no Bell
+       when each such Pin says X, and roll the earlier Large Circles along as ever.
+
+    10. Ring the Bell and roll nothing at a ⇥ when any such Pin has no Char there, or a Char other
+        than 0, 1, X, and x, such as + or -, or a mix of 0, 1, and X.
+
+    11. Let X at each Pin that flows into the drawing take back what a hold of 4 ⇥ sent Out: after
+        4 ⇥ of nothing decided, the Output goes back to no Large Circle.
+
+    12. Take each Fan that flows in at 2 or more sides as having no single clear Input, as when 2
+        Gates send Out into one Fan, and flow nothing out of it, nor back into any of those wires.
+
+    13. Flow each such wire from its Output toward the Fan as ever, since its Gate decides that
+        direction, so it keeps its Arrows, and a Large Circle rolls along it to the last Sqaxel
+        before the Fan, and rolls off the end of the wire there, never into the Fan, which a Buffer
+        leaps none into either.
+
+    14. Show each such Fan as F F with no Arrow, in the Arrows and in the Letters, even with a dead
+        Sqaxel at each of its four corners, and show a wire or a Pin past it as W W or P P with no
+        Arrow when no Gate says which way it flows, where no Large Circle rolls.
+
+    15. Ring no Bell for such a Fan, and roll the rest of the drawing as ever.
+
+    16. Flow out of each Fan that flows in at just 1 side, as ever, so the same drawing with one
+        of its 2 Gates left out flows from that Gate through the Fan to both its other sides.
+
+    17. Read each wire Sqaxel that has 3 or more Edges around it as an Output, so a wire that meets
+        a Buffer or a Gate at the middle of a side always reads as an Output there, never an Input.
+
+    18. Read a wire Sqaxel as an Input only when it has 2 or fewer Edges around it, so only a wire
+        at a corner reads as an Input, and no 1 Input at the middle of a side can be drawn.
+
+    19. Read a Char that touches a Pin that flows into the drawing, and sits within 2 Sqaxels of an
+        Output Pin, both ways, as the mark of the first Pin and as the hold, so a 1 there feeds a
+        hi 🟠 and holds for 1 ⇥, and a 0 there feeds a lo 🔵 and rings the Bell for the hold.
+
+    20. Count each Pin that does not flow into the drawing as an Output Pin for the hold, a lone
+        live Sqaxel with nothing around it included.
+```
+
+```
+Spec of the ⇧⇥ Shift Tab of sqaxels.py, in take_strikes_tb and ts_write_letters_top_tb.
+
+We meet spec as tested by _try_sqaxels_letters_, _try_sqaxels_directions_, _try_sqaxels_circles_,
+and _try_sqaxels_views_over_:
+
+    21. Write the Arrows at the first ⇧⇥ and the Letters at the second over what the Top Layer
+        holds, and clear the Top Layer first only at the third ⇧⇥.
+
+    22. Write each Cell of the Arrows or the Letters once, and only where the Top Layer holds
+        something else.
+
+    23. Put the Base Layer back, in the same Write, at each Cell that the Top Layer holds and the
+        Arrows or the Letters leave.
+
+    24. Hold a plain Space in the Base Layer at each Cell of a dead Core never written, and write
+        that Space nowhere, since the Letters write over it.
+
+    25. Leap the Cursor back after the Write to where it was in the Top Layer.
+```
+
+```
+Spec of each Char and each Space struck in sqaxels.py, in take_strikes_tb, ts_take_chars_tb, and
+ts_write_char_base_tb.
+
+We meet spec as tested by _try_sqaxels_text_once_, _try_sqaxels_letters_, and
+_try_sqaxels_circles_:
+
+    26. Write each Cell of the Pair of a Char or a Space once, under the Arrows, the Letters, and
+        the Large Circles, and then clear the Arrows or the Letters.
+
+    27. Forget what the Top Layer held at the Pair, so that neither the Write of the Large Circles
+        that follows nor the Undo writes the Pair again.
+
+    28. Step East over the West Cell or the East Cell of the Pair of a Char, instead of writing
+        it, when the Base Layer holds that Cell as the same Char in Plain and the Top Layer holds
+        nothing there, and the Pair fits.
+
+    29. Write the Space into the East Cell of the Pair of a Char when the Base Layer never held
+        that Cell, since the Terminal may show old Text there, and when the Top Layer holds it,
+        since a Large Circle is 2 Columns wide.
+```
+
+```
+Spec of the ⇥ Tab of sqaxels.py over the Arrows or the Letters, in ts_take_tab_tb.
+
+We meet spec as tested by _try_sqaxels_tab_over_ and _try_sqaxels_circles_:
+
+    30. Write each Large Circle and each painted Edge at a ⇥ over what the Top Layer holds, the
+        Arrows or the Letters included, and never clear the Top Layer first. Write each Cell once,
+        and only where the Top Layer holds something else, and put the Base Layer back, in the
+        same Write, at each Cell of the Arrows or the Letters that the ⇥ leaves, as items 22 and
+        23 say for a ⇧⇥.
+```
+
+⚠️ ↑↑↑ Above written by Claude·Ai, reviewed by almost no living people
