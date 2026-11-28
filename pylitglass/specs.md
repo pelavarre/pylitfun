@@ -728,7 +728,7 @@ _try_shadow_dump_:
 Spec of TerminalShadow.
 
 We meet spec as tested by _try_shadow_layer_, _try_shadow_writes_, _try_shadow_top_layer_,
-_try_shadow_insert_row_, _try_shadow_delete_row_, _try_shadow_insert_chars_,
+_try_shadow_duck_, _try_shadow_insert_row_, _try_shadow_delete_row_, _try_shadow_insert_chars_,
 _try_shadow_delete_chars_, _try_shadow_forget_hold_, and _try_shadow_drop_:
 
     1. Hold a Terminal, a Base Layer named .base, and a Top Layer named .top. Read everything
@@ -760,10 +760,11 @@ _try_shadow_delete_chars_, _try_shadow_forget_hold_, and _try_shadow_drop_:
 
     7. In undo_top_tb, write nothing while .top is off. Else walk the Terminal Cursor from where
        .top has it over each Cell of .top, row by row, assert that .base wrote that Cell, and write
-       the Base Layer's Char there, and guess nothing. Write the Text Styles of a Cell ahead of
-       its Char only when they differ from the Text Styles in force, apart from each ⎋[m. Then
-       put the Terminal Cursor and the Text Styles where .base has them, even when .top holds no
-       Cell, and turn .top off by clear_layer.
+       the Base Layer's Char there, and guess nothing. Write the Text Styles of a Cell ahead of its
+       Char only when they differ from the Text Styles in force, apart from each ⎋[m. Then put the
+       Terminal Cursor and the Text Styles where .base has them, even when .top holds no Cell, again
+       writing the Text Styles only when they differ from the Text Styles in force, and turn .top
+       off by clear_layer.
 
     8. In clear_layer, forget the Layer's Writes and Text Styles, set .xy_chops back to 0, and
        shrink its Place to 1 by 1.
@@ -813,4 +814,20 @@ _try_shadow_delete_chars_, _try_shadow_forget_hold_, and _try_shadow_drop_:
     17. In base_space_hold, hold a Space with no Text Styles in .base at the (Column, Row) given,
         and write no Byte. Fail an assert when .base holds a Write there already, so it adds and
         never replaces, and leave .top as it was.
+
+    18. Duck each Pixel Skid, the 1 Pixel line that a shown Cursor below Row 1 can leave in the
+        picture of the Row above, in a Terminal window not in front. Start each Write to the
+        Terminal with a trip, ⎋[⇧A ⎋[⇧B, the Cursor up one Row and back down, when the Cursor stands
+        below Row 1. Take a Write of the Base Layer, a Write of the Top Layer, and an undo of the
+        Top Layer alike, and judge the Row by where .top has the Cursor while .top is on, else by
+        where .base has it. Write the trip to the Terminal only, and shadow it in no Layer, since it
+        leaves the Cursor and every Cell as they were. Start no trip on Row 1. Write no Byte at all
+        for a Write of nothing, nor for an undo with nothing to put back, and so no trip. Leave the
+        Place, the Cells, and the Text Styles in force of each Layer as the Write alone would leave
+        them. Since the trip ends the wait of a Cursor waiting to wrap, write the Cell of the last
+        Column again after the trip, in its own Text Styles, and then put the Text Styles in force
+        back, so the Cursor waits to wrap again and no Cell on the Screen changes. Take that Cell
+        from .top when it holds it, else from .base. Start no trip when neither holds it, so the
+        wait stays. Leave to the Farewell the last rest of the Cursor before quit, and leave undone
+        each write that passes no Shadow, such as the four print Eggs.
 ```

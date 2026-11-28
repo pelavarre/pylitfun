@@ -1899,47 +1899,58 @@ class TerminalShadow:
     def str_write_base_tb(self, text: str) -> None:
         """Write the Text and shadow the Write"""
 
+        duck_text = self._form_duck_pixel_skid_if_()
+
         tb = self.tb
         base = self.base
         top = self.top
 
-        # Require a Write that we can shadow in full
-
-        assert base, (base.place, text)
+        # Require a Layer that can cast a Shadow of this Write
 
         assert IL_Y.format("") == "\033[" "L"
         assert DL_Y.format("") == "\033[" "M"
         assert ICH_X.format("") == "\033[" "@"
         assert DCH_X.format("") == "\033[" "P"
+
+        assert base, (base.place, text)
+
         row_or_char_edit = re.search(r"\033\[[0-9]*[@LMP]", text)  # ⎋[⇧L or ⎋[3⇧@, not ⎋[1;2⇧L
         if row_or_char_edit:
             assert not top, (top.place, text)
 
             # todo: insert or delete Rows or Chars while the Top Layer is on
 
+        # Require a Write that we can shadow in full
+
         fork_layer = base.fork_layer()
         fork_written = fork_layer._write_some_or_all_strs_(text)
         assert fork_written, (text, base.place)
 
-        # Shadow in full
+        # Do shadow in full, into the Base Layer
 
         again = base._write_some_or_all_strs_(text)
         assert again is fork_written, (again, fork_written)
 
-        # Write in full, for real
+        # Write in full, for real, after first ducking out of Delays writing Pixel Skids
 
-        tb.bytes_write_flush(text.encode())
+        if text:
+            tb.bytes_write_flush((duck_text + text).encode())
+
+        # todo: develop Writes to the sum of the Top & Base Layers, so that a Write to the Base
+        #   Layer comes through to the Terminal only at the Cells not taken by the Top Layer
 
     def str_write_top_tb(self, text: str) -> None:
         """Write the Text and shadow the Write in the Top Layer only, to undo it later"""
+
+        duck_text = self._form_duck_pixel_skid_if_()
 
         tb = self.tb
         base = self.base
         top = self.top
 
-        # Require a Write that we can shadow
+        # Require a Layer that can cast a Shadow of this Write
 
-        assert base, (base.place, text)
+        assert base or top, (base.place, top.place, text)
 
         assert IL_Y.format("") == "\033[" "L"
         assert DL_Y.format("") == "\033[" "M"
@@ -1949,6 +1960,8 @@ class TerminalShadow:
         row_or_char_edit = re.search(r"\033\[[0-9]*[@LMP]", text)  # ⎋[⇧L or ⎋[3⇧@, not ⎋[1;2⇧L
         assert not row_or_char_edit, (row_or_char_edit, text)
 
+        # Require a Write that we can shadow in full
+
         area_layer = top if top else base
         fork_layer = area_layer.fork_layer()
         assert fork_layer, (fork_layer.place,)
@@ -1956,27 +1969,34 @@ class TerminalShadow:
         fork_written = fork_layer._write_some_or_all_strs_(text)
         assert fork_written, (text, area_layer.place)
 
-        # Turn the Top Layer on where the Base Layer is, when it was off
+        # Add on a Top Layer if missing
 
         if not top:
             top.place = dataclasses.replace(base.place)  # clones
             top.text_styles = base.text_styles  # immutable
+            assert not top.write_by_xy, (top.write_by_xy,)
+            # todo: top.xy_chops unchanged
 
-        # Shadow in full, in the Top Layer only, leaving the Base Layer as it was
+        # Do shadow in full, into the Top Layer
 
         again = top._write_some_or_all_strs_(text)
         assert again is fork_written, (again, fork_written)
 
-        # Write in full, for real
+        # Write in full, for real, after first ducking out of Delays writing Pixel Skids
 
-        tb.bytes_write_flush(text.encode())
+        if text:
+            tb.bytes_write_flush((duck_text + text).encode())
 
     def undo_top_tb(self) -> None:
-        """Write the Base Layer's Cells back over each Cell of the Top Layer, and turn the Top off"""
+        """Write Base Layer Cells back over each written by the Top, & turn off the Top"""
+
+        duck_text = self._form_duck_pixel_skid_if_()
 
         tb = self.tb
         base = self.base
         top = self.top
+
+        # Require a Layer that can cast a Shadow of this Write
 
         assert base, (base.place,)
 
@@ -1990,57 +2010,105 @@ class TerminalShadow:
 
         # Plan for a Write to rewrite every Cell written via the Top Layer
 
-        hope_layer = top.fork_layer()  # starts where the Terminal Cursor is, which is in the Top
+        fork_layer = top.fork_layer()  # starts where the Terminal Cursor is, which is in the Top
 
-        hope_text = ""
+        text = ""
         yx_sorted = sorted((y, x) for (x, y) in top.write_by_xy.keys())
         for y, x in yx_sorted:  # from North to South, from West to East
 
             assert SP == " "
-            assert NO_SGR_PS == "\033[" "m"
 
             assert (x, y) in base.write_by_xy.keys(), (x, y, base_place)
 
-            leap = hope_layer._form_move_text_(x, y)  # to any Row, West or East
+            leap = fork_layer._form_move_text_if_(x, y)  # to any Row, West or East
             cell_styles, cell_text = base.write_by_xy[(x, y)]
 
             # Write the Text Styles of the Cell, but not again while they stay in force
 
-            hope_styles = tuple(_ for _ in hope_layer.text_styles if _ != NO_SGR_PS)
-            less_styles = tuple(_ for _ in cell_styles if _ != NO_SGR_PS)
-
-            styles_text = ""
-            if hope_styles != less_styles:
-                styles_text = NO_SGR_PS + "".join(cell_styles)
+            styles_text = fork_layer._form_styles_text_if_(cell_styles)
 
             cell_write = leap + styles_text + cell_text
-            hope_written = hope_layer._write_some_or_all_strs_(cell_write)
-            assert hope_written, (cell_write, hope_layer.place)
+            fork_written = fork_layer._write_some_or_all_strs_(cell_write)
+            assert fork_written, (cell_write, fork_layer.place)
 
-            hope_text += cell_write
+            text += cell_write
 
         # Plan to put the Terminal Cursor & Text Styles back to where they were
 
-        assert NO_SGR_PS == "\033[" "m"
+        base_styles_text = fork_layer._form_styles_text_if_(base_styles)
+        leap = fork_layer._form_move_text_if_(base_place.column_x, base_place.row_y)
+        end_text = base_styles_text + leap
 
-        leap = hope_layer._form_move_text_(base_place.column_x, base_place.row_y)
-        end_text = NO_SGR_PS + "".join(base_styles) + leap
+        fork_written = fork_layer._write_some_or_all_strs_(end_text)
+        assert fork_written, (end_text, fork_layer.place)
+        assert fork_layer.place == base_place, (fork_layer.place, base_place)
 
-        hope_written = hope_layer._write_some_or_all_strs_(end_text)
-        assert hope_written, (end_text, hope_layer.place)
-        assert hope_layer.place == base_place, (hope_layer.place, base_place)
+        text += end_text
 
-        hope_text += end_text
-
-        # Turn off the Top
+        # Do turn off the Top Layer
 
         top.clear_layer()
 
-        # Write it for real
+        # Write in full, for real, after first ducking out of Delays writing Pixel Skids
 
-        tb.bytes_write_flush(hope_text.encode())
+        if text:
+            tb.bytes_write_flush((duck_text + text).encode())
 
         # todo: cope with a pasted ⎋[1;4R that comes while the Top Layer is on
+
+    def _form_duck_pixel_skid_if_(self) -> str:
+        """Choose what to write to stop the delay up till now from writing a Pixel Skid above"""
+
+        base = self.base
+        top = self.top
+
+        area_layer = top if top else base  # the Top while it is on, else the Base
+        area_place = area_layer.place
+        area_styles = area_layer.text_styles
+
+        # Duck nothing on the first Row, since no Row above it shows a Pixel Skid
+
+        assert _1_ROW_ == 1
+
+        if area_place.row_y <= _1_ROW_:
+            return ""  # writes nothing into the first Row
+
+        # Duck by sending ↑ ↓ that cancel out, while Cursor fully on Screen
+
+        assert CUU_Y.format("") == "\033[" "A"
+        assert CUD_Y.format("") == "\033[" "B"
+
+        trip_text = "\033[" "A" "\033[" "B"  # Cursor up one Row and back down
+
+        if area_place.column_x <= area_place.x_width:
+            return trip_text  # writes ↑ ↓ that cancel out
+
+        # Rewrite the Cell that showed the Cursor while waiting to wrap or not
+
+        assert NO_SGR_PS == "\033[" "m"
+
+        last_xy = (area_place.x_width, area_place.row_y)
+        if last_xy in top.write_by_xy.keys():
+            cell_styles, cell_text = top.write_by_xy[last_xy]
+        elif last_xy in base.write_by_xy.keys():
+            cell_styles, cell_text = base.write_by_xy[last_xy]
+        else:
+            return ""  # lets the Delay till now write a Pixel Skid, above an unwritten Cell
+
+        end_text = ""
+        styles_text = area_layer._form_styles_text_if_(cell_styles)
+        if styles_text:
+            end_text = NO_SGR_PS + "".join(area_styles)
+
+        # Succeed
+
+        duck_text = trip_text + styles_text + cell_text + end_text
+        return duck_text  # writes ↑ ↓ that cancel out and then rewrites last Cell to wait for wrap
+
+        # todo: stop ducking each Char of a pasted word after the first, as no Delay comes between
+        # todo: stop ducking a Bell, as it draws nothing
+        # todo: only a problem at macOS Terminal?
+        # such as | Oct/2025 Tahoe macOS 26.7.3 | Terminal Version 2.15 (470.2) |
 
     def is_writable_place_after_strs(self, text: str) -> bool:
         """Say if the Str moves in full, with no chop at an edge, and ends in the Writable Area"""
@@ -2247,14 +2315,14 @@ class TerminalLayer:
             write_styles, char = write_by_xy[(x, y)]
             assert len(char) == 1 and char.isprintable(), (x, y, char)
 
-            texts.append(trial._write_piece_(trial._form_move_text_(x, y)))
-            texts.append(trial._write_piece_(trial._form_styles_text_(write_styles)))
+            texts.append(trial._write_piece_(trial._form_move_text_if_(x, y)))
+            texts.append(trial._write_piece_(trial._form_styles_text_if_(write_styles)))
             texts.append(trial._write_piece_(char))
 
         # Leave the Text Styles in force and the Cursor as this Layer has them, by relative Moves
 
-        texts.append(trial._write_piece_(trial._form_styles_text_(self.text_styles)))
-        texts.append(trial._write_piece_(trial._form_move_text_(column_x, row_y)))
+        texts.append(trial._write_piece_(trial._form_styles_text_if_(self.text_styles)))
+        texts.append(trial._write_piece_(trial._form_move_text_if_(column_x, row_y)))
 
         # Prove the round trip, before saying a word
 
@@ -2315,7 +2383,7 @@ class TerminalLayer:
 
         return text
 
-    def _form_move_text_(self, x: int, y: int) -> str:
+    def _form_move_text_if_(self, x: int, y: int) -> str:
         """Spell the relative Moves from the Cursor to a Column and a Row, the Column first"""
 
         place = self.place
@@ -2344,7 +2412,7 @@ class TerminalLayer:
 
         return text
 
-    def _form_styles_text_(self, styles: tuple[str, ...]) -> str:
+    def _form_styles_text_if_(self, styles: tuple[str, ...]) -> str:
         """Spell the Text Styles, from ⎋[M, when they differ from the Text Styles in force"""
 
         want_styles = TerminalLayer.text_styles_in_force(styles)

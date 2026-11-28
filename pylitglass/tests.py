@@ -96,6 +96,7 @@ def main() -> None:
     _try_shadow_layer_()  # ~1ms
     _try_shadow_top_layer_()  # ~1ms
     _try_shadow_undo_styles_()  # ~1ms
+    _try_shadow_duck_()  # ~1ms
     _try_shadow_forget_hold_()  # ~1ms
     _try_shadow_chops_()  # ~1ms
     _try_shadow_row_leap_()  # ~1ms
@@ -1531,12 +1532,13 @@ def _try_skater_edge_() -> None:
 
     north_east = b"\033[A\033[C"  # ↑ and → struck at once join as ↗
     south = b"\033[B"
+    skid_trip = "\033[A\033[B"  # a trip up and back, in front of each Write below Row 1
     pair = "\033[7m  \033[m"  # a Reverse Pair
     edge_cases = (  # (replies, the Bytes struck, the Bytes written to leave the Pair and move)
         (  # ↗ at the East edge moves as ↑
             b"\033[3;19R\033[8;5;20t",
             north_east,
-            pair + "\b" + "\033[A",
+            skid_trip + pair + "\b" + "\033[A",
         ),
         (  # ↗ bounces to ↙ in the top East corner
             b"\033[1;19R\033[8;5;20t",
@@ -1546,7 +1548,7 @@ def _try_skater_edge_() -> None:
         (  # ↓ at the South edge bounces to ↑
             b"\033[5;1R\033[8;5;20t",
             south,
-            pair + "\b\b" + "\033[A",
+            skid_trip + pair + "\b\b" + "\033[A",
         ),
     )
 
@@ -1773,13 +1775,17 @@ def _skater_settle_(
 
 
 class FakeWriteBoss:
-    """Pretend to be a TerminalBoss that keeps the Bytes written"""
+    """Pretend to be a TerminalBoss that keeps the Bytes written, and each Write less its trip"""
 
     def __init__(self) -> None:
-        self.writes: list[bytes] = list()
+        self.raw_writes: list[bytes] = list()  # as the Terminal gets them, trip and all
+        self.writes: list[bytes] = list()  # without the trip a Write starts with below Row 1
 
     def bytes_write_flush(self, data: bytes) -> None:
-        self.writes.append(data)
+        self.raw_writes.append(data)
+
+        skid_trip = b"\033[A\033[B"  # up one Row and back down
+        self.writes.append(data.removeprefix(skid_trip))
 
 
 class FakeReadBoss:
@@ -1938,6 +1944,7 @@ def _try_sqaxels_grid_() -> None:
 
     columns_edit = "".join(f"\033[{y}d\033[2@" for y in range(1, 25)) + "\033[5d"
     pair_toggle = "\033[7m  \033[m\b\b"  # a Space leaves a Reverse Pair, and steps back
+    skid_trip = "\033[A\033[B"  # a trip up and back, in front of each Write below Row 1
 
     cases = (  # (the Bytes struck, the Bytes written, from Row 5 Column 9)
         (b"\033[2@", "\033[2@"),
@@ -1977,7 +1984,8 @@ def _try_sqaxels_grid_() -> None:
         (b"\033[C", "\033[C\033[C"),  # the → Key, a step of one Pixel
         (b" ", pair_toggle),  # a Space, with no Bell
         (b"q", bell),
-        (b"a b", pair_toggle + bell),  # a pasted Text of a Space and two other Chars, one Strike
+        # a pasted Text of a Space and two other Chars, one Strike, as two Writes
+        (b"a b", pair_toggle + skid_trip + bell),
         (b"\033[g", bell),  # a lowercase g, not the ⎋[⇧G that leaps to a Column
     )
 
@@ -1994,7 +2002,9 @@ def _try_sqaxels_grid_() -> None:
 
         # Each Return rings too, since sqaxels.py does nothing else with it
 
-        want = want_text + (bell * 3)
+        want = (
+            skid_trip + want_text + (bell * 3 if (struck == b"\033[;H") else (skid_trip + bell) * 3)
+        )
         got = screen_decode[hail_at:farewell_at]
         assert got == want, (struck, got, want)
 
@@ -3884,7 +3894,7 @@ def _try_shadow_insert_chars_() -> None:
     fake = FakeWriteBoss()
     ts = _shadow_chars_row_(fake, screen_width=20, cursor_x=20)
     ts.str_write_base_tb("w")  # lands in the last Column, and then the Cursor waits
-    assert ts.base_place.column_x == 21, ts.base_place
+    assert ts.base_place.column_x > 20, ts.base_place
 
     ts.str_write_base_tb(insert_chars)
     write_by_xy = ts.base.write_by_xy
@@ -4059,7 +4069,7 @@ def _try_shadow_delete_chars_() -> None:
     fake = FakeWriteBoss()
     ts = _shadow_chars_row_(fake, screen_width=20, cursor_x=20)
     ts.str_write_base_tb("w")  # lands in the last Column, and then the Cursor waits
-    assert ts.base_place.column_x == 21, ts.base_place
+    assert ts.base_place.column_x > 20, ts.base_place
 
     ts.str_write_base_tb("\033[3P")  # deletes only the one Column that lies at or East
     write_by_xy = ts.base.write_by_xy
@@ -4428,7 +4438,7 @@ def _try_shadow_top_layer_() -> None:
     def screen_after_writes() -> tuple[dict[tuple[int, int], tuple[str, bool]], tuple[int, int]]:
         """Replay every Write the Terminal has been given, and say the Cells marked and the Cursor"""
 
-        decode = to_start + "".join(_.decode() for _ in fake.writes)
+        decode = to_start + "".join(_.decode() for _ in fake.raw_writes)
         mark_by_yx, cursor_yx, _ = _skater_state_(decode, screen_width=20, screen_height=5)
         return (mark_by_yx, cursor_yx)
 
@@ -4546,7 +4556,8 @@ def _try_shadow_top_layer_() -> None:
 
     ts.undo_top_tb()  # writes the Base Style and the Base Cursor, though no Cell was written
     assert not ts.top, ts.top.place
-    stay_put = (no_sgr_csi + "".join(base_styles)).encode()  # no move, the Cursor never left
+    base_in_force = litpyglass.TerminalLayer.text_styles_in_force(base_styles)
+    stay_put = (no_sgr_csi + "".join(base_in_force)).encode()  # no move, the Cursor never left
     assert fake.writes[-1] == stay_put, fake.writes[-1]
 
     ts.str_write_top_tb(reverse)
@@ -4607,7 +4618,7 @@ def _try_shadow_top_layer_() -> None:
 
     ts4.undo_top_tb()
     undo_decode = fake4.writes[-1].decode()
-    undo_want = "\033[1Da" + "\033[1Bd" + "\033[m\033[2D\033[1A"  # Plain stays in force
+    undo_want = "\033[1Da" + "\033[1Bd" + "\033[2D\033[1A"  # Plain stays in force, so no ⎋[M
     assert undo_decode == undo_want, (undo_decode, undo_want)  # no Move of 0 Columns to the d
     assert (ts4.base_place.row_y, ts4.base_place.column_x) == (2, 3), ts4.base_place
 
@@ -4707,9 +4718,184 @@ def _try_shadow_undo_styles_() -> None:
 
     # Look for the Reverse once, ahead of its 4 Spaces, and the Plain once, ahead of its 2
 
-    undo_want = "\033[m\033[7m" + "    " + "\033[m\033[m" + "  " + "\033[m\033[m" + "\033[6D"
+    undo_want = "\033[m\033[7m" + "    " + "\033[m" + "  " + "\033[6D"  # Plain stays in force
     undo_got = fake.writes[-1].decode()
     assert undo_got == undo_want, (undo_got, undo_want)
+
+
+def _try_shadow_duck_() -> None:
+    """Try each Write below Row 1 starting with a trip up & back, as specs.md § 10 says"""
+
+    skid_trip = "\033[A\033[B"  # a trip up and back
+    show = "\033[?25h"  # a Control that leaves the Cursor and the Text Styles as they were
+
+    def shadow_at(row_y: int, column_x: int) -> tuple[litpyglass.TerminalShadow, FakeWriteBoss]:
+        """Start a Shadow of a Screen 5 high, 20 wide, with the Cursor at the Row and Column"""
+
+        fake = FakeWriteBoss()
+        boss = typing.cast(litpyglass.TerminalBoss, fake)
+        ts = litpyglass.TerminalShadow(boss)
+        ts.shadow_read_data_else(f"\033[{row_y};{column_x}R".encode())
+        ts.shadow_read_data_else(b"\033[8;5;20t")
+        return (ts, fake)
+
+    def keeps_of(layer: litpyglass.TerminalLayer) -> tuple[object, ...]:
+        """Say the Place, the Cells, and the Text Styles in force that a Layer keeps"""
+
+        styles = litpyglass.TerminalLayer.text_styles_in_force(layer.text_styles)
+        keeps = (dataclasses.astuple(layer.place), dict(layer.write_by_xy), styles)
+        return keeps
+
+    # Row 1 ducks nothing, for a Write of the Base Layer, of the Top Layer, and an undo
+
+    ts, fake = shadow_at(1, 1)
+    ts.str_write_base_tb("ab\b\b")
+    ts.str_write_top_tb("X\b")
+    assert fake.raw_writes == [b"ab\b\b", b"X\b"], fake.raw_writes
+
+    ts.undo_top_tb()
+    assert fake.raw_writes[-1] == b"a\033[1D", fake.raw_writes  # no trip
+
+    # Rows 2, 3, and 5, the last, each duck: a Write of the Base Layer, of the Top Layer, and an undo
+
+    for row_y in (2, 3, 5):
+        ts, fake = shadow_at(row_y, 1)
+        ts.str_write_base_tb("ab\b\b")
+        ts.str_write_top_tb("X\b")
+        ts.undo_top_tb()
+
+        rows_occasion = (row_y, fake.raw_writes)
+        want_texts = [skid_trip + "ab\b\b", skid_trip + "X\b", skid_trip + "a\033[1D"]
+        assert fake.raw_writes == list(_.encode() for _ in want_texts), rows_occasion
+
+        ts.undo_top_tb()  # does nothing, with the Top Layer off
+        assert len(fake.raw_writes) == 3, rows_occasion
+
+        base_xy = (ts.base_place.column_x, ts.base_place.row_y)
+        assert base_xy == (1, row_y), (base_xy, row_y)  # the trip came back down
+
+    # A Write of nothing writes no Bytes at all, and so ducks nothing
+
+    ts, fake = shadow_at(3, 1)
+    ts.str_write_base_tb("")
+    assert fake.raw_writes == [], fake.raw_writes
+
+    # An undo of nothing writes no Bytes at all, and so ducks nothing, yet turns off the Top Layer
+
+    ts, fake = shadow_at(3, 1)
+    ts.str_write_top_tb("\033[C\033[D")  # turns on the Top Layer, and writes no Cell
+    assert ts.top, (ts.top.place,)
+    assert len(fake.raw_writes) == 1, fake.raw_writes
+
+    ts.undo_top_tb()
+    undo_occasion = (ts.top.place, fake.raw_writes)
+    assert len(fake.raw_writes) == 1, undo_occasion
+    assert not ts.top, undo_occasion
+
+    # A Write of the Base Layer, while the Top Layer has the Cursor on a lower Row, ducks by where
+    # the Top Layer has it, and no Layer walks the trip, so the Base Layer on Row 1 chops nothing
+
+    ts, fake = shadow_at(1, 1)
+    ts.str_write_top_tb("\033[3B")  # the Top Layer on Row 4, the Base Layer still on Row 1
+    ts.str_write_base_tb("\033[4;1H")  # as when a Char goes into the Base Layer under the Top Layer
+
+    mixed_occasion = (ts.base_place, ts.base.xy_chops, fake.raw_writes)
+    assert fake.raw_writes[-1] == (skid_trip + "\033[4;1H").encode(), mixed_occasion
+    assert (ts.base_place.column_x, ts.base_place.row_y) == (1, 4), mixed_occasion
+    assert ts.base.xy_chops == 0, mixed_occasion
+
+    # A Write keeps the same Place, Cells, and Text Styles as it did without the trip, at each Row
+
+    for row_y in (1, 2, 5):
+        for text in ("ab", "\033[7mab\033[m", "\033[B\033[Dz", "\033[18C" + "ab" + "\033[?25h"):
+            ts, fake = shadow_at(row_y, 1)
+            if row_y == 5 and "\033[B" in text:
+                continue  # chops at the South edge
+
+            ref_layer = ts.base.fork_layer()
+            assert ref_layer._write_some_or_all_strs_(text)
+
+            ts.str_write_base_tb(text)
+            same_occasion = (row_y, text, ts.base, ref_layer)
+            assert keeps_of(ts.base) == keeps_of(ref_layer), same_occasion
+            assert ts.base.xy_chops == ref_layer.xy_chops, same_occasion
+
+    # A Cursor that waits to wrap still waits after a Write that keeps it so, and a Char after
+    # that Write still wraps, on the Shadow and in the Bytes
+
+    ts, fake = shadow_at(2, 19)
+    ts.str_write_base_tb("ab")
+    assert ts.base_place.column_x > 20, ts.base_place  # waits to wrap
+
+    keeps_before = keeps_of(ts.base)
+    ts.str_write_base_tb(show)
+    assert keeps_of(ts.base) == keeps_before, (keeps_of(ts.base), keeps_before)
+    assert ts.base_place.column_x > 20, ts.base_place  # waits still
+
+    assert fake.raw_writes[-1] == (skid_trip + "b" + show).encode(), fake.raw_writes  # b again
+
+    try:
+        ts.str_write_base_tb("c")  # the Shadow takes no Char into Column 21
+        asserted = False
+    except AssertionError:
+        asserted = True
+    assert asserted, ts.base_place
+
+    to_start = "\033[B\033[18C"  # from Row 1 Column 1 to Row 2 Column 19, where the Shadow began
+    decode = to_start + "".join(_.decode() for _ in fake.raw_writes) + "c"
+    cells, row_y, column_x, wrap_pending = _screen_of_(decode, screen_width=20, screen_height=5)
+    occasion = (row_y, column_x, wrap_pending, decode)
+    assert cells[1][18:20] == [("a", False), ("b", False)], occasion  # Row 2, Columns 19 and 20
+    assert cells[2][0] == ("c", False), occasion  # wrapped to Row 3 Column 1, as it would unducked
+
+    # The Cell that the trip writes again comes back in its own Text Styles, and puts back
+    # the Text Styles in force
+
+    ts, fake = shadow_at(2, 19)
+    ts.str_write_base_tb("\033[m\033[7mab\033[m")  # a b in Reverse, then Plain in force
+    keeps_before = keeps_of(ts.base)
+    ts.str_write_base_tb(show)
+    assert keeps_of(ts.base) == keeps_before, (keeps_of(ts.base), keeps_before)
+    assert ts.base_place.column_x > 20, ts.base_place
+
+    want = skid_trip + "\033[m\033[7m" + "b" + "\033[m\033[m" + show
+    assert fake.raw_writes[-1] == want.encode(), (fake.raw_writes[-1], want)
+
+    # A Cursor that waits where neither Layer holds the Cell ducks nothing, and still waits
+
+    ts, fake = shadow_at(2, 21)
+    assert ts._form_duck_pixel_skid_if_() == "", ts.base_place
+    ts.str_write_base_tb(show)
+    assert fake.raw_writes == [show.encode()], fake.raw_writes
+    assert ts.base_place.column_x > 20, ts.base_place
+
+    # A Cursor that waits in the Top Layer, which holds the Cell, rewrites the Cell of the Top
+    # Layer, and the undo after it rewrites the Cells of the Base Layer
+
+    ts, fake = shadow_at(2, 1)
+    ts.str_write_base_tb("\033[18Cab\b\b")  # Base Layer holds a and b, in Columns 19 and 20
+    ts.str_write_top_tb("\033[CXY")  # Top Layer holds X and Y there, and waits to wrap
+    assert ts.top.place.column_x > 20, ts.top.place
+
+    ts.undo_top_tb()
+    want = skid_trip + "Y" + "\033[2D" + "a" + "b" + "\033[3D"
+    assert fake.raw_writes[-1] == want.encode(), (fake.raw_writes[-1], want)
+    assert not ts.top, ts.top.place
+
+    decode = "\033[B" + "".join(_.decode() for _ in fake.raw_writes)
+    cells, row_y, column_x, wrap_pending = _screen_of_(decode, screen_width=20, screen_height=5)
+    occasion = (row_y, column_x, wrap_pending, decode)
+    assert cells[1][18:20] == [("a", False), ("b", False)], occasion  # undone
+    assert (row_y, column_x) == (2, 18), occasion
+
+    # A Cursor that waits in the Base Layer while the Top Layer turns on rewrites the Cell of the
+    # Base Layer
+
+    ts, fake = shadow_at(2, 19)
+    ts.str_write_base_tb("ab")
+    ts.str_write_top_tb(show)
+    assert fake.raw_writes[-1] == (skid_trip + "b" + show).encode(), fake.raw_writes
+    assert ts.top.place.column_x > 20, ts.top.place
 
 
 def _try_shadow_forget_hold_() -> None:
