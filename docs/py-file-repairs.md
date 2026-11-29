@@ -1,12 +1,10 @@
-⚠️ ↓↓↓ Below written by Claude·Ai, reviewed by almost no living people
-
 # Py File Repairs
 
-*On styling the Python so you judge it well without scrolling*
+On styling Python so that you judge it well without scrolling
 
-### Contents
+**Contents**
 
-- [Before we start](#before-we-start)
+- [Welcome](#welcome)
 - [Part 1: What the eye sees](#part-1-what-the-eye-sees)
 - [Part 2: Asserts, early and often](#part-2-asserts-early-and-often)
 - [Part 3: One line at a time](#part-3-one-line-at-a-time)
@@ -16,46 +14,93 @@
 - [The glance, as a checklist](#the-glance-as-a-checklist)
 
 
-## Before we start
+## Welcome
+
+
+### We wrote this for you
 
 You have a Py File open, and someone asks you: is it right?
 
 This book is about that moment.
 You are the judge, and we are the people who wrote the file.
-Our job is to make your verdict quick, and to make it accurate.
+Our job is to make your verdict quick, sure, and correct.
 
-The best code is the most correct at a glance.
-That means the most simple to review accurately,
-while it meets a spec near our first guess of the spec.
+We respect how small your glance is.
+We try to never give you the feeling
+that you must flip back and forth to make sense of a screen.
 
-So we measure one thing: your time to an accurate verdict.
-We do not measure our time to write the code, nor the line count, nor how clever the code is.
+Our work does go better when you put up a portrait screen in place of a landscape screen.
+For example, we can review 70 lines of code at a time, in place of 35.
+Bigger displays and younger eyes can take in more lines at once.
+But 2X taller means 2X more lines, however many lines that is for you.
+
+
+### Why you give us work for hire
+
+We succeed at listening.
+We hear you so very well that we come out delivering early, under budget, and beyond spec.
+We take quick sure correct verdicts from you, one after another.
+Together with you, we walk on out, step by step: quick quick to get to where you're going.
+
+Even when you're not in the room,
+we're still chasing after our one measure that matters most:
+your time to an accurate verdict.
+
+To raise your accuracy, to save you time,
+we will accept difficulties.
+We can spend more time writing the code,
+we can add more lines of code,
+and we can even resort to writing clever code.
+Whatever it takes to keep your verdict quick, sure, and correct.
 
 A glance has a size.
 It is one screen, read once, with no scrolling and no jump to another file.
 Each time you must leave the lines in front of you, the glance is over.
 
-**What we mean by a repair.**
-A repair is a small change to how a Py File is written.
-Most repairs leave the results the same, and make the page quicker to judge.
-A few turn a quiet wrong answer into a loud stop.
-Nothing need be broken first, since code that runs well can still be slow to judge.
+<!-- todo: give this text a home
 
-Each section shows one repair, as a Before and an After, and then says what your glance gains.
-Some of the repairs will look odd beside the Python you know.
-These are the choices of a small shop, where a few people read, edit, and call the code.
-Weigh each one by its gain, and keep the ones that earn their place with you.
+We notice three tradeoffs come up time and again, in such work:
 
-Three trades come up again and again.
+1. We bend the spec a little,
+when a small bend buys a quicker, surer, or more correct review.
 
-- We bend the spec a little, when a small bend buys a much quicker review.
-- We count churn in tests as free, when we weigh two designs.
-- We choose the concrete over the abstract.
-  We name the five letters we mean, in the file, over a library call that answers for all of Unicode.
+2. We count churn in tests as free, when we weigh two designs.
+We change enough to look as if we knew where we were going before we started.
+This choice makes our work easier to read.
+Better still if you read this book early, so you have less to rework.
 
-The book climbs from the simplest points to the least simple.
-Inside each part, the most obvious point comes first.
-Names come last, because names are the hardest sell.
+3. We choose the concrete over the abstract.
+For example, we'll say when we're counting "aeiouwy" as vowels,
+rather than writing out the complete correct Unicode formula
+to pick those seven Letters out of the English Alphabet.
+The more abstract form could be correct, and might not be correct,
+so then we don't demand that you make the time up front now to judge it well.
+
+-->
+
+
+### What a Py File Repair is & how this book was built
+
+We say a "repair" is a small change to how a Py File was written.
+
+Most of our repairs leave the results the same, and make the page quicker to judge.
+Some of our repairs turn a quiet wrong answer into a loud stop.
+
+Code can still need repairs today,
+even while it's not producing wrong or late answers,
+just because we do hold strong reasons to fear it will turn out bad tomorrow.
+
+Each section of this book shows one change as a repair, from Python Before to Python After,
+and then spells out what good this change does.
+Some of our repairs will look odd when placed beside more conventional Python.
+We run a small shop,
+where only a few people read, edit, and judge the code.
+We're inviting you to weigh each repair by its gain,
+to keep only our repairs that earn their place with you.
+
+This book climbs up, from the simplest points to the least simple.
+Inside each part, the most obvious point comes first, and the least obvious point comes last.
+Names come last of all, because good style in names is the hardest sell.
 
 | Part | Scale | Question you ask |
 |---|---|---|
@@ -69,6 +114,7 @@ Names come last, because names are the hardest sell.
 
 # Part 1: What the eye sees
 
+
 ## 1.1 A word survives a blur
 
 **Before**
@@ -76,6 +122,7 @@ Names come last, because names are the hardest sell.
 ```python
 names = []
 ages = {}
+kinfolk = ()
 ```
 
 **After**
@@ -83,31 +130,43 @@ ages = {}
 ```python
 names = list()
 ages = dict()
+kinfolk = tuple()
 ```
 
-'[', '(', and '{' differ by a few pixels.
-A word has a shape, and the shape survives tired eyes, a small font, and a quick scroll.
-So where a word can replace a glyph, we use the word.
+The '(', '[', and '{' marks differ by a few pixels.
+
+A word has a more distinct shape than a single punctuation mark.
+The shape of a word survives tired eyes, a small font, or a quick scroll.
+When a word can replace a glyph, we write the word.
+
 A literal that holds something, '[1, 2, 3]', stays as it is.
+
 
 ## 1.2 The same word, when we build a list from a loop
 
 **Before**
 
 ```python
-squares = [n * n for n in numbers]
+winners = [_ for _ in results if _]
 ```
 
 **After**
 
 ```python
-squares = list(n * n for n in numbers)
+winners = list(_ for _ in results if _)
 ```
 
-The word names what we build.
-It is the same grammar as 'any(', 'sum(', and '"".join('.
-'[' already means a literal, a subscript, and a slice, and that is enough work for one glyph.
-We write 'set(', 'tuple(', and 'dict(' the same way.
+The '[' mark can mean a literal, a subscript, a slice, or a comprehension to form a list.
+That's lots many meanings to force a reviewer to choose from.
+
+We might be saying 'all(' or 'any(' or 'sum(' or '"".join(',
+but to say just 'list(' we do say just 'list(', and not '['.
+We write out 'dict(', 'list(', 'set(', and 'tuple(', in this same way.
+When a word can replace a glyph, we write the word.
+
+We never just write the blurrier '{:,' and '[,' and '{,' and '(,' marks
+that we could write instead.
+
 
 ## 1.3 Say which part of the dict we mean
 
@@ -125,35 +184,42 @@ if key in ages.keys():
 
 A dict has three memberships: keys, values, and items.
 A bare 'in' picks one of them in silence.
-The After line also tells you that 'ages' is a dict, without a scroll up to where we built it.
-A list, a tuple, or a set stays bare.
+The After line also tells you that 'ages' is dict-like,
+without the scroll up to where we built it.
+
+A list, a tuple, or a set stays bare, because they define only one kind of 'in'.
+
 
 ## 1.4 Stay with lists when we can
 
 **Before**
 
 ```python
-vowels = {"a", "e", "i", "o", "u"}
+vowels = {"a", "e", "i", "o", "u", "w", "y"}
 
 if letter in vowels:
+    print(sorted(vowels))
 ```
 
 **After**
 
 ```python
-vowels = ["a", "e", "i", "o", "u"]
+vowels = ["a", "e", "i", "o", "u", "w", "y"]
 
 if letter in vowels:
+    print(vowels)
 ```
 
 A list prints in the order we wrote it, today and tomorrow.
 A set prints in an order nobody chose.
-You compare today's print against yesterday's, and a reorder is noise that hides a real change.
+You compare today's print against yesterday's, and
+a reorder is noise that hides a real change.
 
 We reach for a set only to drop duplicates, to do set algebra,
 or to test membership at a size that matters.
 We sort a set before we print it.
 Each list keeps one order, chosen once, with its reason.
+
 
 ## 1.5 Name the short list you can see
 
@@ -173,13 +239,15 @@ The Before line asks a library to decide.
 You must recall what the library says for every character there is.
 The After line names 52 letters, and you can go and count them.
 
-One library test of ours, 'unicodedata.combining', said yes to 934 characters where we meant five.
+One library test of ours, 'unicodedata.combining',
+said yes to 934 characters where we meant 5 vowels.
 Nobody saw that at a glance.
 Before we swap a wide test for a narrow one, we prove the results are the same, and we say the count.
 
-Mind one corner.
-'in' on a str also finds an empty str, and a run of letters such as '"ba"'.
-So 'after' here holds one character, and Part 2 shows how we say so in the code.
+However, we'd have to write this repair as 'if after in tuple(string.ascii_letters):',
+unless we can persuade you that 'after' is a single letter, not more letters or zero letters.
+A declared and checked datatype would persuade you.
+
 
 ## 1.6 Spell a byte so the eye can read it
 
@@ -198,9 +266,23 @@ e_acute = "é".encode()
 ```
 
 Lowercase hex digits blur into each other.
-Our formatter lowercases hex in every string escape, so uppercase hex is not on offer.
-Three-digit octal is our compromise for a control byte.
-For a printable character, we write the character and let Python encode it.
+Since the 1960s,
+we've known that studies of working with hex show that uppercase hex works best
+for a naive reviewer.
+But we can't choose uppercase hex,
+because our PyPi Black formatter lowercases hex in every string escape,
+as its way of chasing after the traditions of the C Programming Language,
+hostile to the Shift Key of a touch typist.
+
+So we fall back to choose three-digit octal when we're talking about 8-bit bytes and smaller.
+
+And for a printable character of a Code Point out above 0x7E,
+we write the character and let Python encode it.
+But only when it's more clear that way, like when it is a Latin Small Letter E With Acute.
+Not so much when it is technically printable
+but harder to see well, such as a U+0301 'Combining Acute Accent'
+before combining that accent into a vowel.
+
 
 ## 1.7 Pad with a format spec
 
@@ -221,6 +303,7 @@ You see two digits, a colon, and two digits, in that order.
 
 When we split an f-string across lines, each piece earns its own 'f' by holding a brace.
 A piece with no brace is a plain string.
+
 
 ## 1.8 Paragraphs
 
@@ -252,12 +335,13 @@ print(mean)
 
 A blank line separates one step from the next, as a paragraph break does in prose.
 You see three steps before you read a word.
-We put a blank line after the accumulators above all, so the setup stands apart from the loop.
+We especially make a point of putting a blank line after first assigning the accumulators,
+so the setup stands apart from the loop.
 
-Two smaller habits ride along.
-We leave no trailing whitespace on any line.
+We haven't reduced paragraph splitting to an exact science.
 We copy the shape of the nearest sibling in the same file:
 its blank lines, its argument order, its comment position.
+
 
 ## 1.9 Wrap the halves of an 'and' or an 'or'
 
@@ -273,9 +357,11 @@ if x < 0 or x >= x_width and wrapping:
 if (x < 0) or ((x >= x_width) and wrapping):
 ```
 
-The Before line makes you recall which of 'and' and 'or' binds tighter.
+The Before line makes you recall which of 'and' and 'or' binds tighter in Python.
 The After line shows the answer.
-We wrap each compound half, and we wrap both when both are compound.
+We wrap on the left, we wrap on the right, we wrap on the left and the right,
+as needed to avoid making you memorize more Python operator precedence rules correctly.
+
 
 ## 1.10 Comments
 
@@ -296,7 +382,7 @@ A trailing comment says what its line does, led by the verb: "keeps the order".
 
 Our window is 101 columns.
 When a trailing comment will not fit, it drops to the line below, at the same indent.
-We do not shorten a name to make room for a comment.
+We don't abbreviate the names in the comment, just to make it fit.
 
 **A comment shows an instance.**
 
@@ -318,7 +404,7 @@ The After comment shows one real entry, and now you know what a key cap looks li
 **A comment says only what the code cannot.**
 We comment the why, a surprise, a constraint, or a reference.
 We write what is true now.
-We make no claim about a future we cannot yet measure, so "a later change will" comes out.
+We make no claim about a future we cannot yet measure.
 We spell out an initialism at its first mention, 'Time-To-Live (TTL)'.
 We join the two ends of a range with two dots: '1..4', 'F1..F12', '0x80..0xFF'.
 
@@ -330,7 +416,8 @@ You read it and stop wondering.
 Python checks it on every run, so the sentence stays true or the program stops.
 
 We lean on asserts in every part of this book that follows.
-So we begin with the two lines that protect them.
+So we begin with the two lines that keep them running.
+
 
 ## 2.1 The first two lines of the file
 
@@ -339,31 +426,40 @@ if not __debug__:
     raise NotImplementedError([__debug__])  # 'better python3 without -O than with -O'
 ```
 
-Let us walk through it slowly.
+This is almost too clever.
+It is compact, dense, compressed, and tricky.
 
-**What '-O' does.**
+**a) What '-O' does.**
 Python has a switch, 'python3 -O'.
 Under '-O', Python deletes every 'assert' before it runs the file.
 The program still runs, and it runs on past every point where it used to stop.
 
-**What '\_\_debug\_\_' is.**
+**b) What '\_\_debug\_\_' is.**
 It is a constant that Python sets for us.
 It is 'True' in a plain run and 'False' under '-O'.
 So 'if not \_\_debug\_\_:' asks one question: did someone switch our asserts off?
 
-**Why the check is not itself an assert.**
+**c) Why the check is not itself an assert.**
 We could have written 'assert \_\_debug\_\_'.
 But '-O' would delete that line together with all the others.
 This is the one check in the file that cannot be an assert, so it is an 'if' and a 'raise'.
 
-**Why 'NotImplementedError'.**
+**d) Why 'NotImplementedError'.**
 The name tells the truth.
 We built a program that runs with its asserts.
 We never built the program that runs without them.
+And you never reviewed it.
 
-**Why '[\_\_debug\_\_]'.**
-The square brackets hold what we observed.
-The traceback then shows the value, and not only our opinion of it.
+**e) Why '[\_\_debug\_\_]'.**
+Python defaults to write the Str you raise to your Terminal, raw.
+It writes the Repr instead, if you raise a List or Tuple of the Str.
+Writing the Repr instead of the Str blocks a failing Assert
+from writing a raw copy of 'str(\_\_debug\_\_)'.
+A raw write can do many wrong things.
+It can clear your Screen or your Scrollback.
+It can change a truth printed on Screen into a lie.
+
+An example of this Code at work is:
 
 ```
 $ python3 -O demo.py
@@ -374,19 +470,24 @@ Traceback (most recent call last):
 NotImplementedError: [False]
 ```
 
-Hold on to that habit of showing the observed value.
-Section 2.3 makes it a rule for every assert.
 
-**Why the trailing comment, and why its quotes.**
+### The trailing comment, and why it is in quotes
+
 The comment is a saying, in the cadence of the Tao of Python: "Beautiful is better than ugly."
-Read the Tao with "python3 -c 'import this' |tail -n +3".
-The quotes mark it as a proverb, and not as a description of the line.
-The comment also rides inside the traceback, as you see above.
-So the person who meets this stop reads the saying on the same screen, and runs without '-O'.
+You can read the start of the Tao with "python3 -c 'import this' |tail -n +3".
+The quotes mark the comment as an oft spoken proverb, and
+not as a description of only this particular line.
+The comment also does ride inside the traceback, as you see above.
+So the person who meets this hard stop reads the saying on the same screen, and
+knows to rerun without '-O'.
 
-**What your glance gains.**
+
+### What your glance gains
+
 Every assert below these two lines is now part of the program.
-You may trust each one as a fact about every run, not about some runs.
+You can trust each assert as a fact about every run,
+not read it more weakly as an unchecked hope for 'python3 -O' runs.
+
 
 ## 2.2 Hope and occasion
 
@@ -398,7 +499,8 @@ assert hope, occasion
 ```
 
 The hope is what we believe is true.
-The occasion is what we want to see on the day the hope fails.
+The occasion is what we want to see on the day when the hope fails.
+
 
 ## 2.3 The occasion names every name in the hope
 
@@ -417,10 +519,12 @@ assert count <= limit, (count, limit)
 On the day the Before line fails, it prints nothing but its own text.
 Someone must run the program again to learn the two numbers.
 The After line prints both numbers the first time.
+The names in the hope come first, in the order the hope names them.
 
 A container goes into the occasion as its length, 'len(rows)'.
-Near a secret, the occasion holds a pathname or a length, and not the text.
-'assert x is not None' stays bare, since the failed value could only be 'None'.
+Near a secret, the occasion holds a pathname or a length, and not the secret text.
+An 'assert x is not None' stays bare, without occasion, since the failing hope can only be 'None'.
+
 
 ## 2.4 The occasion is a tuple, even a tuple of one
 
@@ -448,11 +552,13 @@ AssertionError: ('a\nb\nc',)
 
 A string prints raw.
 Its line breaks land in the log where people read them, and its edges vanish.
-A tuple prints each item as Python would spell it, quotes and escapes included.
+It can clear your Screen or your Scrollback.
+It can change a truth printed on Screen into a lie.
 
-Inside a 'raise', the occasion is a list, as in section 2.1, and section 3.3 says why.
+A tuple prints its every item as Python Repr spells it, quotes and escapes included.
 
-## 2.5 Assert only where Python will not catch it
+
+## 2.5 Don't duplicate the Asserts of Python
 
 **Before**
 
@@ -467,12 +573,9 @@ age = ages[key]
 age = ages[key]
 ```
 
-The subscript already raises 'KeyError', and the error already names the key.
-The extra line cost you a line to read, and told you nothing new.
+The subscript already raises 'KeyError', and its error message already does show the key.
+The extra line before cost you another line to read, and did us no good.
 
-Two kinds of failure get two kinds of exception.
-Bad input from a caller raises 'ValueError'.
-A broken belief of our own raises 'AssertionError'.
 
 ## 2.6 Derive, then check, then extend the occasion
 
@@ -481,33 +584,49 @@ A broken belief of our own raises 'AssertionError'.
 ```python
 width = len(text)
 height = area // width
-assert width > 0, (width, height)
+assert width >= 1, (width, height)
 ```
 
 **After**
 
 ```python
 width = len(text)
-assert width > 0, (width,)
 
+assert width >= 1, (width,)
 height = area // width
-assert height > 0, (width, height)
+
+assert height >= 1, (height, width)
 ```
 
-Each assert follows the value it guards.
-Its occasion holds only what exists by then.
-The Before code divides by the width before it checks the width, so the assert never gets to speak.
+The Before code divides by the width before it checks the width,
+so Python raises 'ZeroDivisionError' first,
+and its assert never gets a chance to speak.
+The After code requires the width be nonzero, before dividing by it.
+Each After assert precedes the work it guards.
+Each one narrows an 'int' to a positive 'int', for all the work below it.
+
+The first occasion holds only 'width', because 'height' does not exist yet.
+The last occasion leads with 'height', the name in its hope,
+and then extends with 'width', so that failure delivers more context.
+
 
 ## 2.7 A def keeps its own assert
 
 Suppose a helper far below checks the same fact.
 We keep our assert all the same.
+The helper below checks 'width >= 1' too, and our def still keeps its own:
+
+```python
+assert width >= 1, (width,)
+ratio = divide(area, width)  # 'divide' asserts 'width >= 1' too
+```
 
 Correct at a glance is local.
 When you judge this def, you see this def.
 An assert buried in another def is out of sight today, and a later edit may remove it.
 
-## 2.8 Say whether we add or update
+
+## 2.8 Say whether we're adding or updating
 
 **Before**
 
@@ -522,21 +641,26 @@ assert decode not in echo_by_decode.keys(), (decode, len(echo_by_decode))
 echo_by_decode[decode] = echo
 ```
 
-One line of Python means two different things: add a new key, or change an old one.
-From the Before line, you cannot tell which we meant.
-The After line says "add", and it stops the run when a key comes twice.
+One line of Python writing into a Dict means two different things:
+add a new key, or update the value stored with an old key.
+In the Before code, you cannot tell which we meant.
+The After code says "add" with its shape.
+It stops the run as soon as any key comes twice.
 
-A count after the loop is weaker.
-It tells us that some key collided, and never which.
-
-The same care goes to any field whose old value means "not yet set".
+Similarly, when we have reserved a value to mean "not yet assigned",
+we assert that value is still in place just before we first replace it, and
+that the new value is not the reserved value.
 
 ```python
 assert frame.stamp is None, (frame,)
+assert stamp is not None
 frame.stamp = stamp
 ```
 
-## 2.9 The canary: a number restated beside its use
+
+## 2.9 The diff canary: a number restated beside its use
+
+⚠️ ↓↓↓ Below written by Claude·Ai, reviewed by almost no living people
 
 A coal miner's canary falls over when the air goes bad.
 A diff canary is an assert that falls over when someone changes a number far away.
@@ -567,9 +691,11 @@ When someone changes the constant, every def that restates it stops, and each wa
 
 Four habits follow.
 
-- The canary is a bare assert. Its text already holds both sides.
+- The canary is a bare assert.
+  Its text already holds both sides.
 - Nearly every constant number gets this treatment, even one with a single use far below.
-- A new constant costs nothing. A second fact gets its own name, its own comment, and its own canary.
+- A new constant costs nothing.
+  A second fact gets its own name, its own comment, and its own canary.
 - We do not derive one constant from another. '\_2\_COLUMNS\_ = \_3\_COLUMNS\_ - 1' hides a number.
 
 The same shape holds for a string constant.
@@ -581,6 +707,7 @@ write = "\033[" "A"
 
 The canary and the line it guards are spelled alike, piece for piece.
 When you ask "where did that 'A' come from", you find the answer one line up.
+
 
 ## 2.10 Do not lean on a quiet corner of Python
 
@@ -606,6 +733,7 @@ But you may well believe that Python raises there, and judge the code on that be
 The After code says what happens below zero.
 The same goes for a slice past the end and for a negative index.
 
+
 ## 2.11 No guard against a branch nobody has seen
 
 An assert states a fact we rely on.
@@ -615,8 +743,14 @@ It adds lines to read and a path that no test walks.
 We leave such a branch out, together with its comment.
 Before we call a guard that kind, we search the code and the docs for the case it catches.
 
+⚠️ ↑↑↑ Above written by Claude·Ai, reviewed by almost no living people
+
+
 
 # Part 3: One line at a time
+
+⚠️ ↓↓↓ Below written by Claude·Ai, reviewed by almost no living people
+
 
 ## 3.1 One thing that can fail, per line
 
@@ -638,6 +772,7 @@ The Before line can raise 'KeyError' in three places.
 Before Python 3.11, the traceback names only the line, and all three places share it.
 In the After code, every Python names the one subscript that failed.
 Each step also has a name, for you to say and for a debugger to show.
+
 
 ## 3.2 Give a breakpoint somewhere to land
 
@@ -670,6 +805,7 @@ yield strike
 
 The name also tells you what the def hands out.
 We write a named inner 'def' in place of a 'lambda', again for the breakpoint.
+
 
 ## 3.3 Name a thing before we pass it on
 
@@ -705,6 +841,7 @@ A pair that sits apart, as in 'print((a, b), end="")', troubles the eye far less
 Even so, '[a, b]' is the easier read there, when the def we call is content with a list.
 A def that asks for a tuple has its reasons, such as never sharing a list that someone may change.
 
+
 ## 3.4 Unpack a small tuple into names
 
 **Before**
@@ -724,6 +861,7 @@ _, ext = splitext
 The Before line makes you ask: why 1, and not 0, or -1?
 You must leave the def to learn what slot 1 holds.
 The After line shows two slots, and names the one we read.
+
 
 ## 3.5 First argument by position, the rest by keyword
 
@@ -755,6 +893,7 @@ A newer parameter goes last, so the change that adds it only appends.
 A wrapper lists first what it forwards, in the order of the call it forwards into.
 What the wrapper adds for itself comes after.
 
+
 ## 3.6 Say which side of a coordinate we mean
 
 **Before**
@@ -780,6 +919,7 @@ if x_width < x <= (x_width + 1):
 ```
 
 A compare of two whole positions, 'free_xy != fitted_xy', asks "the same place?", and stays.
+
 
 ## 3.7 Default, then override
 
@@ -818,6 +958,7 @@ We do not nest one conditional expression inside another.
 When a chain of 'if' and 'elif' loses a branch, we choose its shape afresh.
 Three lines may now be one.
 
+
 ## 3.8 An 'else' that says what it expects
 
 **Before**
@@ -852,6 +993,7 @@ When the tags are many, a dict that raises on a stray tag reads better than a ch
 ask = ask_by_tag[tag]  # raises KeyError on a stray tag
 ```
 
+
 ## 3.9 Arms that cannot overlap stand apart
 
 **Before**
@@ -883,6 +1025,7 @@ Each paragraph reads alone, under its own comment.
 
 We put the arms in the order the cases arrive.
 
+
 ## 3.10 A list we grow only to sort it
 
 ```python
@@ -902,6 +1045,7 @@ for when, title, href in sortables:
 The sort keys go first in each tuple, and the payload goes last.
 Then a plain '.sort()' does the work, with no 'key=lambda' to hide which fields it sorts by.
 One example value rides as a trailing comment on the line that builds it.
+
 
 ## 3.11 Look for the value already in hand
 
@@ -927,8 +1071,13 @@ The After line is one line to review, and 'default=' says the empty case in the 
 
 Before we walk a whole list, we ask whether a first, a last, or a field already held would do.
 
+⚠️ ↑↑↑ Above written by Claude·Ai, reviewed by almost no living people
+
 
 # Part 4: One def at a time
+
+⚠️ ↓↓↓ Below written by Claude·Ai, reviewed by almost no living people
+
 
 ## 4.1 A docstring is one line
 
@@ -955,6 +1104,7 @@ Lots of people read only the first line.
 We write for those people.
 A second thought goes into a comment beside the code it explains.
 
+
 ## 4.2 A docstring leads with the effect
 
 **Before**
@@ -979,6 +1129,7 @@ and what it returns follows "and".
 The After line also fixes the tense.
 The caller does the writing, later, so the stamp is a promise.
 
+
 ## 4.3 Fewest parameters
 
 **Before**
@@ -999,6 +1150,7 @@ A quick recalculation at the point of use removes the question.
 
 We ask the same thing in reverse of a def we already have.
 A parameter that takes one value at every call is a constant with extra steps.
+
 
 ## 4.4 No default arguments
 
@@ -1030,6 +1182,7 @@ This rule fits code that a few people read, edit, and call.
 An API that strangers call is the exception, and so is a mirror of a library's own signature.
 Each exception wants its reason in a trailing comment.
 
+
 ## 4.5 Anything but a raw boolean to flip a path
 
 **Before**
@@ -1051,6 +1204,7 @@ The After call names the one failure it will forgive.
 A bool is fine as a result.
 As a parameter, it says yes or no, and never says to what.
 A tuple that holds zero items or one item still says more than 'False' or 'True'.
+
 
 ## 4.6 An absent callable is 'None'
 
@@ -1078,6 +1232,7 @@ The After code says it in Python's own idiom: falsey when the def is absent, its
 This is for an absent def only.
 An absent list is still an empty list, 'list()', and not 'None'.
 
+
 ## 4.7 Inputs, then 'self', then effects
 
 ```python
@@ -1104,6 +1259,7 @@ We compute before we cause a side effect.
 A clock read or an environment lookup is a parameter the signature did not declare.
 We bind it near the top, beside the argument asserts, where parameters live.
 
+
 ## 4.8 A field sampled at entry keeps its name
 
 ```python
@@ -1121,6 +1277,7 @@ In such a def we say 'self.place' for the live one, or we clone the entry state.
 One exception: a container that we fill through its local.
 'held_strikes = self.held_strikes', then 'held_strikes.append(strike)', keeps the field's name.
 A container has an identity, and no entry state to speak of.
+
 
 ## 4.9 No recursion, unless the def is tiny
 
@@ -1155,6 +1312,7 @@ The After code keeps the helper that returns what is left over, and loops in the
 It gives a plain answer for empty 'data' too: no frames.
 Its assert names the bound that the recursion was hiding.
 
+
 ## 4.10 A def goes right below its first caller
 
 ```
@@ -1170,6 +1328,7 @@ The file reads top down, like a story.
 A helper with several callers follows the same idea.
 When its callers sit close together, it goes below the last of them.
 When its callers sit in different sections, it goes below the lowest section that uses it.
+
 
 ## 4.11 A def that is right by itself
 
@@ -1198,6 +1357,7 @@ The After code is right for any input, and you can stay where you are.
 When we cannot make a def immune, we assert the trust at its top.
 We put the value in the occasion, and we write a test that sends the bad input.
 
+
 ## 4.12 When the fact lives in another class, loop and limit
 
 Sometimes a loop ends only because of a fact about some other class.
@@ -1206,6 +1366,7 @@ No amount of reading here can confirm that fact.
 So we write the code for the case we call impossible.
 We bound the loop with an assert whose number you can check.
 The def is then correct at a glance, whatever the other class does.
+
 
 ## 4.13 Tolerate one named failure
 
@@ -1231,6 +1392,7 @@ The caller printed the healthy line for all of them, and the failure escaped rev
 
 The After code forgives one failure, by name, and lets every other one raise.
 Its test then sends a different failure through, and watches that one surface.
+
 
 ## 4.14 A generator does not drop an item in silence
 
@@ -1258,6 +1420,7 @@ So the loop yields first, or the docstring says what it swallows.
 "No caller of today is hurt" means harmless.
 It does not mean correct.
 
+
 ## 4.15 Let a step diagnose itself
 
 ```python
@@ -1270,6 +1433,7 @@ Then 'kept 0 of 9 rows' explains itself, with no second run.
 When a script exists to tell us about timing, each important step prints two stamps.
 One is absolute, the time on the wall.
 One is relative, the time since the step before.
+
 
 ## 4.16 Four questions for a def that waits on input
 
@@ -1284,8 +1448,13 @@ So we ask four questions of it, and we test each one against the real program.
 When a timeout makes such a test too slow to run, we copy the source with a smaller constant.
 The canary of section 2.9 shows each place to change in the copy.
 
+⚠️ ↑↑↑ Above written by Claude·Ai, reviewed by almost no living people
+
 
 # Part 5: Classes, and the whole program
+
+⚠️ ↓↓↓ Below written by Claude·Ai, reviewed by almost no living people
+
 
 ## 5.1 Say frozen or not, each time
 
@@ -1306,6 +1475,7 @@ Every dataclass spells 'order=' and 'frozen='.
 A frozen object is the same at every line that mentions it, so one glance covers them all.
 A class that cannot be frozen says so, and says why, on the field that changes.
 
+
 ## 5.2 A stored mutable must earn its place
 
 Each stored value that changes is one more thing to keep true.
@@ -1313,6 +1483,7 @@ You must ask, at every line: is it up to date here?
 
 So when we can measure a value from the record, we measure it.
 We keep a mutable only when it is the data itself, or a mark of how far someone has read.
+
 
 ## 5.3 Wrap, rather than inherit
 
@@ -1347,6 +1518,7 @@ What it does is all on the page.
 
 We inherit only when the subclass keeps the contract of every public def.
 
+
 ## 5.4 An object means what its class says
 
 Suppose a class holds one frame, and we need to hold two.
@@ -1356,6 +1528,7 @@ A comment then explains: "holds a whole frame here, not a header".
 That comment is the tell that the type is wrong.
 In any other def, you trust the class to mean what it says.
 We give the holder an honest shape instead, such as a tuple of frames.
+
 
 ## 5.5 Build one object, and route everyone through it
 
@@ -1381,6 +1554,7 @@ The answer sits in one line, far away, that changed a global.
 
 In the After code, each call names the object it writes through.
 
+
 ## 5.6 Call syntax is a contract
 
 'thing.width' promises cheap.
@@ -1389,6 +1563,7 @@ We spend the '()' where real cost is spent, and we do not hide a fetch behind an
 
 Likewise, 'self.' claims that a call depends on the instance.
 So a static method is called as 'Class.method(...)'.
+
 
 ## 5.7 A cache keys on spelling
 
@@ -1409,6 +1584,7 @@ A cache keys on how we spell the call, and not on what the call means.
 So a cached def gets exactly one legal spelling.
 A thin wrapper in front, with no cache, takes the loose spellings and passes on the one.
 
+
 ## 5.8 No hidden knobs
 
 **Before**
@@ -1427,6 +1603,7 @@ A switch in the environment is a secret user interface.
 Nothing on the page shows which way it is set.
 The After line is flipped by an edit, and the history of the file records each flip.
 
+
 ## 5.9 Fail fast when we load, not softly as we go
 
 **Before**
@@ -1438,6 +1615,7 @@ port = config.get("hosts", dict()).get(name, dict()).get("port", 80)
 The Before line reads a missing key as a quiet empty.
 It blends "absent" with "present and empty", and a typo in the config becomes port 80.
 We check the shape of a config once, at load, with asserts, and then use plain subscripts.
+
 
 ## 5.10 A new dependency climbs a ladder
 
@@ -1453,17 +1631,23 @@ The rungs, cheapest first:
 Each rung wants a reason the rung below could not give.
 Every import is a place you may have to go.
 
+
 ## 5.11 Small matters of the whole program
 
 - We order columns and fields by what you judge a row by, with the noise last.
 - We prefer the oldest spelling that works on every Python we run on.
-- We write no '# type: ignore'. A line the type checker rejects is a line to reshape.
+- We write no '# type: ignore'.
+  A line the type checker rejects is a line to reshape.
 - A 'breakpoint()' we ship on purpose is an invitation: halt, and let a person look.
 - We write a '.json' file of ours with one fixed set of 'json.dumps' options.
   Each change then shows as a small diff.
 
+⚠️ ↑↑↑ Above written by Claude·Ai, reviewed by almost no living people
+
 
 # Part 6: Names
+
+⚠️ ↓↓↓ Below written by Claude·Ai, reviewed by almost no living people
 
 This part is the hardest sell, and we know it.
 Our names run long.
@@ -1474,6 +1658,7 @@ Here is the case in one line.
 A name is the only part of the code that you say aloud.
 Every rule below serves three acts:
 to say the name, to search for the name, and to tell it from its neighbors.
+
 
 ## 6.1 An aspect is a search
 
@@ -1494,6 +1679,7 @@ That one shows each thing we made and passed on without a name, as in section 3.
 
 When you work this way, you find only what a search can find.
 So the rest of this part asks one thing of each name: does it search well?
+
 
 ## 6.2 Two words
 
@@ -1520,6 +1706,7 @@ A longer word keeps its shape under a blur, as 'tag' does beside 't'.
 The pressure to shorten is real, and line length is never the reason to give in.
 One limit: a local that lives in a few neighboring lines may keep a short name.
 
+
 ## 6.3 Name a result after the call that made it
 
 **Before**
@@ -1542,6 +1729,7 @@ When you see 'encode' twenty lines down, you know where it came from, without sc
 And nobody had to invent a word, so nobody has to learn one.
 
 A derived value is its source plus the smallest qualifier, as in 'query_names_set'.
+
 
 ## 6.4 One name, one meaning
 
@@ -1576,6 +1764,7 @@ A suffix can keep two kinds of work apart in one file.
 Our defs that speak of a place on screen end in '_place' or '_area',
 as in 'is_writable_place' and 'has_much_area'.
 
+
 ## 6.5 The wrap: when the good name is already spent
 
 ```python
@@ -1603,6 +1792,7 @@ The wrap does not travel.
 It lives in the one scope that holds the collision.
 A caller that receives the value names it fresh, for what it holds there.
 
+
 ## 6.6 '_' for the one item of a comprehension
 
 **We like**
@@ -1623,6 +1813,7 @@ It keeps a short name such as 't' away from a neighbor such as 'tag'.
 In a tuple slot, '\_' means "thrown away".
 To read it afterward makes the code say one thing and do another.
 And '\_' stays inside its own line.
+
 
 ## 6.7 Plurals, and the type that pays in its name
 
@@ -1651,6 +1842,7 @@ We spell 'length', not 'len', in a name.
 We keep the name 'lines' for a list of strings, the rows of a text.
 A list of anything else takes a noun of its own, such as 'records'.
 
+
 ## 6.8 Object first, verb last
 
 **Before**
@@ -1667,6 +1859,7 @@ def names_by_key_append(names_by_key, key, name):
 
 The After name sorts beside the value it works on.
 A search for 'names_by_key' finds the dict and every helper for it, together.
+
 
 ## 6.9 '_if' and '_else'
 
@@ -1688,6 +1881,7 @@ and writes the 'if' or the 'else', without a visit to the def.
 '_if' is a convention and no law.
 It marks a promise kept only under some conditions.
 
+
 ## 6.10 Name the parts by their role, in tuple order
 
 **Before**
@@ -1705,6 +1899,7 @@ title_href_pairs.append(title_href_pair)
 
 The name of the pair lists its fields, in the order the tuple holds them.
 When you meet 'title_href_pairs' far below, you can unpack one without looking back.
+
 
 ## 6.11 A flag names every fact it tests
 
@@ -1728,6 +1923,7 @@ This is a judgment for each name, and not a rule to pile up facts.
 We keep a fact that still tells this name from its neighbors.
 We drop a fact that no longer does.
 
+
 ## 6.12 A new name is drafted, then chosen
 
 A name that follows a pattern already in the file needs no debate.
@@ -1739,8 +1935,12 @@ Then we set two or three candidate names side by side, and pick one aloud.
 
 A name chosen after the thing works is a name for what the thing turned out to be.
 
+⚠️ ↑↑↑ Above written by Claude·Ai, reviewed by almost no living people
+
 
 # The glance, as a checklist
+
+⚠️ ↓↓↓ Below written by Claude·Ai, reviewed by almost no living people
 
 Before we hand you a Py File, we read it as you will.
 Each search below shows one aspect to check by eye.
@@ -1759,6 +1959,8 @@ And one question, asked of every def.
 Can you judge it right, on one screen, without leaving it?
 
 ⚠️ ↑↑↑ Above written by Claude·Ai, reviewed by almost no living people
+
+
 
 <!--
 
