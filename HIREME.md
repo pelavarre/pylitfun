@@ -2,7 +2,7 @@
 <!-- omit in toc -->
 # pylitfun > HIRE ME
 
-8 pages of 34 headings of 150 paragraphs of 271 sentences of 4000 words, here. But 80% of this pops out the same from **[HIREME-2.md](HIREME-2.md)**, despite cut down out there to 3 Pages of 8 Headings of 29 Paragraphs of 59 Sentences of less than 900 words.
+8 pages of 32 headings of 132 paragraphs of 291 sentences of less than 4000 words, here. But 80% of this pops out the same from **[HIREME-2.md](HIREME-2.md)**, despite cut down out there to 3 Pages of 8 Headings of 26 Paragraphs of 68 Sentences of less than 900 words.
 
 
 Contents
