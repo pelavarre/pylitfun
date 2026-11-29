@@ -89,9 +89,11 @@ def main() -> None:
     _try_skater_fuzz_()  # ~3500ms, 24 Ptys at once, the slowest 10 steps at 150ms apart + 500ms
     _try_skater_edge_()  # ~3500ms, 4 Ptys at once, the slowest 10 → at 150ms apart + 500ms, then 3
     _try_skater_launch_edge_()  # 10 Ptys at once
-    _try_sqaxels_park_()  # ~17000ms, 12 Ptys one after another
+    _try_sqaxels_park_()  # ~20000ms, 14 Ptys one after another
+    _try_sqaxels_launch_()  # ~2500ms, 2 Ptys at once
     _try_sqaxels_chars_()  # ~3700ms, 2 Ptys one after another, the first of 8 strikes and 3 ⏎
     _try_sqaxels_grid_()  # ~3500ms, 48 Ptys at once, and then 1 of 3 ⇥
+    _try_sqaxels_return_()  # ~1500ms, 2 Ptys at once, of 3 ⏎ at 300ms apart
     _try_sqaxels_letters_()  # ~4300ms, 66 Ptys at once, then 70, the slowest 5 ⇧⇥, a Space, and 3 ⏎
     _try_sqaxels_circles_()  # ~2300ms, 24 Ptys at once, the slowest 6 ⇥ and 3 ⏎
     _try_sqaxels_hold_()  # ~2000ms, 2 Ptys at once, of 8 ⇥ and 3 ⏎
@@ -1306,6 +1308,7 @@ def _try_is_quitting_frames_() -> None:
 
 _SKATER_HAIL_ = "\033[m\033[?25h"  # reverts Text Styles, shows the Real Cursor
 _SKATER_FAREWELL_ = "\r" + _SKATER_HAIL_ + "\033[32100B\033[A"  # the same, then parks the Cursor
+_SQAXELS_HAIL_ = _SKATER_HAIL_ + "\033[1;1H"  # the same, then leaps to the upper left of the Screen
 
 
 def _skater_move_(warp: str) -> str:
@@ -1966,6 +1969,8 @@ def _try_sqaxels_grid_() -> None:
     pair_toggle = "\033[7m  \033[m\b\b"  # a Space leaves a Reverse Pair, and steps back
     skid_trip = "\033[A\033[B"  # a trip up and back, in front of each Write below Row 1
 
+    leap_5_9 = "\033[5;9H"  # the first Strike of each case, since each launch starts at Row 1
+
     cases = (  # (the Bytes struck, the Bytes written, from Row 5 Column 9)
         (b"\033[2@", "\033[2@"),
         (b"\033[@", bell),  # an odd count of one
@@ -2030,75 +2035,141 @@ def _try_sqaxels_grid_() -> None:
     )
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=len(cases)) as executor:
-        results = tuple(executor.map(lambda case: _try_sqaxels_pty_((case[0],), replies), cases))
+        results = tuple(
+            executor.map(
+                lambda case: _try_sqaxels_pty_((leap_5_9.encode(), case[0]), replies), cases
+            )
+        )
 
     for (struck, want_text), (quit, screen_decode) in zip(cases, results):
         assert quit, (struck, screen_decode)  # the 3 Returns quit it
 
-        hail = _SKATER_HAIL_  # reverts Text Styles, shows the Real Cursor
+        hail = _SQAXELS_HAIL_  # reverts Text Styles, shows the Real Cursor, leaps to the upper left
         hail_at = screen_decode.index(hail) + len(hail)
-        park_found = re.search("\033\\[[0-9]+;1H" + "\r" + re.escape(hail), screen_decode)
+        park_found = re.search(
+            "\r(\033\\[[0-9]+[AB])?" + "\r" + re.escape(_SKATER_HAIL_), screen_decode
+        )
         assert park_found, (struck, screen_decode)
         farewell_at = park_found.start()
 
-        # Each Return rings too, since sqaxels.py does nothing else with it
+        # Each Return rings no Bell, since sqaxels.py does nothing else with it, so only the
+        # Write that parks the Cursor, below the grid, follows a trip
 
-        # The Write that parks the Cursor, below the grid, also follows a trip
-
-        rings = bell * 3 if (struck == b"\033[;H") else (skid_trip + bell) * 3 + skid_trip
-        want = skid_trip + want_text + rings
+        park_trip = "" if (struck == b"\033[;H") else skid_trip
+        want = leap_5_9 + skid_trip + want_text + park_trip
         got = screen_decode[hail_at:farewell_at]
         assert got == want, (struck, got, want)
 
-    # Three ⇥ Tabs don't quit it, since a ⇥ Tab is a Stalwart, so the three Returns ring too
+    # Three ⇥ Tabs don't quit it, since a ⇥ Tab is a Stalwart, so only the three ⇥ ring
 
     quit, screen_decode = _try_sqaxels_pty_((b"\t", b"\t", b"\t"), replies)
     assert quit, (screen_decode,)
-    assert screen_decode.count(bell) == 6, (screen_decode.count(bell), screen_decode)
+    assert screen_decode.count(bell) == 3, (screen_decode.count(bell), screen_decode)
+
+
+def _try_sqaxels_return_() -> None:
+    """Try sqaxels.py quitting at ⏎ ⏎ ⏎ with no Bell, while an é rings one, as specs.md § 11 says"""
+
+    replies = b"\033[5;9R\033[8;24;80t"  # Row 5 Column 9, on a Screen 24 high, 80 wide
+
+    cases = (  # (the Bytes struck before the 3 Returns, the Bells written in all)
+        ((), 0),
+        (("é".encode(),), 1),
+    )
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=len(cases)) as executor:
+        results = tuple(executor.map(lambda case: _try_sqaxels_pty_(case[0], replies), cases))
+
+    for (steps, bells_want), (quit, screen_decode) in zip(cases, results):
+        assert quit, (steps, screen_decode)  # the 3 Returns quit it
+
+        bells_count = screen_decode.count("\a")
+        assert bells_count == bells_want, (steps, bells_count, bells_want, screen_decode)
 
 
 def _try_sqaxels_park_() -> None:
-    """Try sqaxels.py leaping at quit to Column 1 of 2 Rows below the last Row drawn, else 1, else 0"""
+    """Try sqaxels.py moving at quit to Column 1 of 2 Rows below the last Row drawn, else 1, else 0"""
 
     replies = b"\033[5;9R\033[8;24;80t"  # Row 5 Column 9, on a Screen 24 high, 80 wide
     hail = _SKATER_HAIL_
+    leap_5_9 = b"\033[5;9H"  # the first Strike of each case, since each launch starts at Row 1
 
-    cases = (  # (the Bytes struck, the Row of the farewell and of the end of io.typescript)
-        ((b" ",), 7),  # a Pixel in Row 5
-        ((b"\033[17B", b" "), 24),  # a Pixel in Row 22 leaves room for 2 Rows
-        ((b"\033[18B", b" "), 24),  # a Pixel in Row 23 leaves room for 1
-        ((b"\033[19B", b" "), 24),  # a Pixel in Row 24 leaves room for none
-        ((b" ", b"\033[3B", b" "), 10),  # the South Pixel counts, not the last one struck
-        ((b"\033[3B", b" ", b"\033[3A", b" "), 10),
+    cases = (  # (the Bytes struck, the Return and the Move of the park, which end io.typescript)
+        ((b" ",), "\r\033[2B"),  # a Pixel in Row 5, from Row 5
+        ((b"\033[17B", b" "), "\r\033[2B"),  # a Pixel in Row 22 leaves room for 2 Rows
+        ((b"\033[18B", b" "), "\r\033[1B"),  # a Pixel in Row 23 leaves room for 1
+        ((b"\033[19B", b" "), "\r"),  # a Pixel in Row 24 leaves room for none, so no Move
+        ((b" ", b"\033[3B", b" "), "\r\033[2B"),  # the South Pixel counts, not the last one struck
+        ((b"\033[3B", b" ", b"\033[3A", b" "), "\r\033[5B"),  # from Row 5 to Row 10
+        ((b" ", b"\033[15B"), "\r\033[13A"),  # from Row 20 up to Row 7
     )
 
-    for steps, row_y in cases:
+    for steps, park in cases:
         with tempfile.TemporaryDirectory() as cwd:
-            quit, terminal_bytes = _try_sqaxels_pty_in_(steps, replies, cwd)
+            quit, terminal_bytes = _try_sqaxels_pty_in_((leap_5_9,) + steps, replies, cwd)
             with open(os.path.join(cwd, "io.typescript"), "rb") as f:
                 typescript = f.read().decode()
 
         screen_decode = terminal_bytes.decode(errors="replace")
-        park = f"\033[{row_y};1H"
         assert quit, (steps, screen_decode)
         assert screen_decode.endswith(park + "\r" + hail + "\r\n"), (
             steps,
-            row_y,
+            park,
             screen_decode[-40:],
         )
-        assert typescript.endswith(park), (steps, row_y, typescript[-40:])
+        assert typescript.endswith(park), (steps, park, typescript[-40:])
 
-        # A relaunch replays the file and leaves the Cursor where the quit left it
+        # Keep no Leap, only Moves, from the Row 1 Column 1 where each launch starts
+
+        leaps = re.findall("\033\\[[0-9;]*H", typescript)
+        assert not leaps, (steps, leaps, typescript)
+
+        # A relaunch replays the file, from another launch place, & saves the same file again
+
+        again_replies = b"\033[20;1R\033[8;24;80t"  # Row 20 Column 1, on the same Screen
 
         with tempfile.TemporaryDirectory() as cwd:
             with open(os.path.join(cwd, "io.typescript"), "wb") as f:
                 f.write(typescript.encode())
-            quit, terminal_bytes = _try_sqaxels_pty_in_((), replies, cwd)
+            quit, terminal_bytes = _try_sqaxels_pty_in_((), again_replies, cwd)
             with open(os.path.join(cwd, "io.typescript"), "rb") as f:
                 again = f.read().decode()
         assert quit, (steps,)
         assert terminal_bytes.decode(errors="replace").endswith(park + "\r" + hail + "\r\n")
         assert again == typescript, (steps, again[-40:], typescript[-40:])  # the same Cursor
+
+
+def _try_sqaxels_launch_() -> None:
+    """Try sqaxels.py saving the same io.typescript from each launch place, as specs.md § 11 says"""
+
+    steps = (b" ", b"\033[C", b"Twin", b"\033[B", b"-")  # a Pixel, a Twin, & a Pixel below them
+    launch_replies = (
+        b"\033[5;9R\033[8;24;80t",  # Row 5 Column 9, on a Screen 24 high, 80 wide
+        b"\033[20;1R\033[8;24;80t",  # Row 20 Column 1, on the same Screen
+    )
+
+    def run_launch(replies: bytes) -> tuple[bool, bytes, str]:
+        with tempfile.TemporaryDirectory() as cwd:
+            quit, terminal_bytes = _try_sqaxels_pty_in_(steps, replies, cwd)
+            with open(os.path.join(cwd, "io.typescript"), "rb") as f:
+                typescript = f.read().decode()
+
+        return (quit, terminal_bytes, typescript)
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=len(launch_replies)) as executor:
+        results = tuple(executor.map(run_launch, launch_replies))
+
+    (quit_5_9, bytes_5_9, typescript_5_9), (quit_20_1, bytes_20_1, typescript_20_1) = results
+    assert quit_5_9 and quit_20_1, (quit_5_9, quit_20_1)
+
+    # Leap to the upper left at each launch, and save the same Bytes from both
+
+    encode = _SQAXELS_HAIL_.encode()
+    assert encode in bytes_5_9, (bytes_5_9,)
+    assert encode in bytes_20_1, (bytes_20_1,)
+
+    assert typescript_5_9 == typescript_20_1, (typescript_5_9, typescript_20_1)
+    assert not re.search("\033\\[[0-9;]*H", typescript_5_9), (typescript_5_9,)  # no Leap
 
 
 def _try_sqaxels_chars_() -> None:
@@ -2108,7 +2179,7 @@ def _try_sqaxels_chars_() -> None:
 
     # Draw a live Sqaxel, a 'Twin' to its East, and a '_' and a '-' in the Row below them
 
-    steps = (b" ", b"\033[C", b"Twin", b"\033[B", b"-", b"\033[D", b"\033[D", b"_")
+    steps = (b"\033[5;9H", b" ", b"\033[C", b"Twin", b"\033[B", b"-", b"\033[D", b"\033[D", b"_")
 
     with tempfile.TemporaryDirectory() as cwd:
         quit, terminal_bytes = _try_sqaxels_pty_in_(steps, replies, cwd)
@@ -2120,14 +2191,17 @@ def _try_sqaxels_chars_() -> None:
         # Keep each Char Plain in the West Column of its Sqaxel, with a Plain Space to its East,
         # but keep no Plain Space at the East end of a Row
 
+        # Keep every Move relative, from Row 1 Column 1 to the Pixel at Row 5 Column 9, and so on,
+        # then park with a Return and a Move down 2 Rows, from Row 6 to Row 8
+
         want = (
-            "\033[5;9H"
+            "\033[8C\033[4B"
             "\033[m"
             "\033[7m  \033[m"
             "T w i n"
             "\033[1D\033[1B"
             "_ -"
-            "\033[1D\033[8;1H"
+            "\033[1D\r\033[2B"
         )
         assert typescript == want, (typescript, want)
 
@@ -2138,7 +2212,7 @@ def _try_sqaxels_chars_() -> None:
             again = f.read().decode()
 
     assert quit, (terminal_bytes,)
-    assert typescript[: -len("\033[8;1H")].encode() in terminal_bytes, (terminal_bytes,)
+    assert typescript[: -len("\r\033[2B")].encode() in terminal_bytes, (terminal_bytes,)
     assert again == typescript, (again, typescript)
 
 
@@ -2843,7 +2917,6 @@ def _try_sqaxels_circles_() -> None:
 
     returns_1 = _sqaxels_returns_want_(undo_1)
     bell = skid_trip + "\a"
-    bells = 3 * bell  # the 3 Returns, with no Large Circles to undo at quit
 
     tab = b"\t"
     cases: list[tuple[tuple[str, ...], tuple[bytes, ...], str]] = [
@@ -2865,7 +2938,7 @@ def _try_sqaxels_circles_() -> None:
             # the Cursor there, and so does the Undo at quit
             hi_rows,
             (tab, b"\033[C", tab),
-            top_1 + skid_trip + "\033[C\033[C" + east_over_2 + bells + moved_east_undo_2,
+            top_1 + skid_trip + "\033[C\033[C" + east_over_2 + moved_east_undo_2,
         ),
         (  # a fifth ← bounces East off the West edge, as measured from the Cursor it moved,
             # and the Undo at quit leaves the Cursor there
@@ -2874,7 +2947,6 @@ def _try_sqaxels_circles_() -> None:
             top_1
             + (4 * (skid_trip + "\033[D\033[D"))
             + (skid_trip + "\033[C\033[C")
-            + bells
             + moved_west_undo_1,
         ),
         (  # a ⎋[2⇧C moves the Cursor East from where a ↓ moved it, under no 🟠, and then
@@ -2888,7 +2960,6 @@ def _try_sqaxels_circles_() -> None:
             + skid_trip
             + "\033[2C"
             + southeast_top_1
-            + bells
             + southeast_undo_1,
         ),
         (  # a ⎋[6D leaps the Cursor to Row 6 from where a → moved it, likewise
@@ -2901,7 +2972,6 @@ def _try_sqaxels_circles_() -> None:
             + skid_trip
             + "\033[6d"
             + southeast_top_1
-            + bells
             + southeast_undo_1,
         ),
         (  # a ⎋[9⇧G leaps the Cursor to Column 9 from where a → moved it, likewise
@@ -2925,17 +2995,17 @@ def _try_sqaxels_circles_() -> None:
             # from under the 🟠, which drops it
             hi_rows,
             (tab, b"\033[2'}"),
-            (top_1 + undo_1) + columns_edit + bells,
+            (top_1 + undo_1) + columns_edit,
         ),
         (  # a ⎋[3⇧@ only rings the Bell, and so leaves the 🟠 up, where a → moved the Cursor
             hi_rows,
             (tab, b"\033[C", b"\033[3@"),
-            top_1 + skid_trip + "\033[C\033[C" + bell + bells + moved_east_undo_1,
+            top_1 + skid_trip + "\033[C\033[C" + bell + moved_east_undo_1,
         ),
         (  # a ⎋[3'⇧} only rings the Bell, likewise
             hi_rows,
             (tab, b"\033[C", b"\033[3'}"),
-            top_1 + skid_trip + "\033[C\033[C" + bell + bells + moved_east_undo_1,
+            top_1 + skid_trip + "\033[C\033[C" + bell + moved_east_undo_1,
         ),
         (  # a '0' struck over the '1' goes under the 🟠 & steps the Cursor East, over the Space
             # that the Screen shows already, and the 🟠 stays as it is, and the next ⇥ rolls it,
@@ -2948,7 +3018,6 @@ def _try_sqaxels_circles_() -> None:
             + skid_trip
             + "\033[5;11H"
             + east_lo_hi_top_2
-            + bells
             + east_undo_2,
         ),
         (  # a 'q' struck over the Pin, after an Arrow moves the Cursor there in the Top Layer,
@@ -2962,8 +3031,7 @@ def _try_sqaxels_circles_() -> None:
             + (skid_trip + "\033[mq ")
             + (skid_trip + "\033[6;11H")
             + q_undo
-            + bell
-            + bells,
+            + bell,
         ),
         (  # a ⇧⇥ forgets the 🟠, and writes the Arrows over it with no Undo, so the ⇥ after it
             # feeds one in over them and rolls none, and puts back the Cells the Arrows leave
@@ -2975,35 +3043,34 @@ def _try_sqaxels_circles_() -> None:
             # over the 🟠 and over the Cells put back
             hi_rows,
             (b"\033[Z", tab, b"\033[Z"),
-            arrow_top + over_arrows + arrow_top + arrow_undo + bells,
+            arrow_top + over_arrows + arrow_top + arrow_undo,
         ),
-        (no_rows, (tab,), bell + bells),
+        (no_rows, (tab,), bell),
         (  # a ⇥ that rings leaves the Arrows up
             no_rows,
             (b"\033[Z", tab),
-            arrow_top + bell + arrow_undo + bells,
+            arrow_top + bell + arrow_undo,
         ),
-        (q_rows, (tab,), bell + bells),
-        (hi_q_rows, (tab,), bell + bells),
-        (hi_lo_rows, (tab,), bell + bells),
-        (plus_rows, (tab,), bell + bells),
-        (minus_rows, (tab,), bell + bells),
-        (x_hi_rows, (tab,), bell + bells),
-        (x_lo_rows, (tab,), bell + bells),
-        (x_rows, (tab, tab), bells),  # rolls nothing, & rings no Bell, for 2 ⇥ in a row
-        (chi_rows, (tab,), bells),
-        (x_x_rows, (tab,), bells),
-        (lone_rows, (tab,), bell + bells),
+        (q_rows, (tab,), bell),
+        (hi_q_rows, (tab,), bell),
+        (hi_lo_rows, (tab,), bell),
+        (plus_rows, (tab,), bell),
+        (minus_rows, (tab,), bell),
+        (x_hi_rows, (tab,), bell),
+        (x_lo_rows, (tab,), bell),
+        (x_rows, (tab, tab), ""),  # rolls nothing, & rings no Bell, for 2 ⇥ in a row
+        (chi_rows, (tab,), ""),
+        (x_x_rows, (tab,), ""),
+        (lone_rows, (tab,), bell),
     ]
 
     _try_sqaxels_whole_cases_(cases)
 
 
 def _sqaxels_returns_want_(undo_text: str) -> str:
-    """Spell the 3 Returns, which each ring & leave the Large Circles up, & the Undo at quit"""
+    """Spell the Undo at quit, after the 3 Returns, which write nothing & leave the Circles up"""
 
-    skid_trip = "\033[A\033[B"  # a trip up and back, in front of each Write below Row 1
-    returns_text = (3 * (skid_trip + "\a")) + undo_text
+    returns_text = undo_text
     return returns_text
 
 
@@ -4184,12 +4251,12 @@ def _try_sqaxels_split_tab_() -> None:
     """Try sqaxels.py writing its Letters at a second ⇧⇥ whose Bytes come in two pieces"""
 
     replies = b"\033[5;9R\033[8;24;80t"  # Row 5 Column 9, on a Screen 24 high, 80 wide
-    hail = _SKATER_HAIL_.encode()
+    hail = _SQAXELS_HAIL_.encode()
 
     # Draw three Rows of three live Sqaxels, and leave the Cursor on the Northwest Sqaxel
 
     drawing = "\033[5;9H\033[7m" + (3 * "      \033[6D\033[B") + "\033[m\033[3A"
-    park = "\033[9;1H"
+    park = "\r\033[4B"
 
     with tempfile.TemporaryDirectory() as cwd:
         with open(os.path.join(cwd, "io.typescript"), "wb") as f:
@@ -4220,7 +4287,7 @@ def _try_sqaxels_split_tab_() -> None:
         os.write(master_fileno, b"[Z")
         _pty_read_for_seconds_(master_fileno, terminal_output, 0.15)
 
-        _pty_strike_returns_(master_fileno, terminal_output)
+        _pty_strike_quiet_returns_(master_fileno, terminal_output)
 
         quit = _pty_quit_after_read_(master_fileno, terminal_output, process=process)
         os.close(master_fileno)
@@ -4234,7 +4301,7 @@ def _try_sqaxels_split_tab_() -> None:
     assert letters_count == 1, (letters_count, screen_decode)
 
     bells_count = screen_decode.count("\a")
-    assert bells_count == 3, (bells_count, screen_decode)  # the 3 Returns, and no ⎋ taken alone
+    assert bells_count == 0, (bells_count, screen_decode)  # no Bell for the 3 Returns, nor a ⎋
 
 
 def _try_sqaxels_pty_quit_() -> None:
@@ -4324,14 +4391,9 @@ def _try_sqaxels_pty_quit_() -> None:
 def _try_sqaxels_cases_(cases: list[tuple[tuple[str, ...], tuple[bytes, ...], str]]) -> None:
     """Replay each drawing into sqaxels.py on a Pty, strike its Keys, and look for its Writes"""
 
-    # Each Return rings too, since sqaxels.py does nothing else with it
+    # Each Return rings no Bell, since sqaxels.py does nothing else with it
 
-    skid_trip = "\033[A\033[B"  # a trip up and back, in front of each Write below Row 1
-    bell = skid_trip + "\a"
-    whole_cases = list(
-        (rows, steps, writes_want + (3 * bell)) for (rows, steps, writes_want) in cases
-    )
-    _try_sqaxels_whole_cases_(whole_cases)
+    _try_sqaxels_whole_cases_(cases)
 
 
 def _try_sqaxels_whole_cases_(cases: list[tuple[tuple[str, ...], tuple[bytes, ...], str]]) -> None:
@@ -4367,8 +4429,8 @@ def _sqaxels_path_cases_gots_(
     """Replay each drawing into this copy of sqaxels.py on a Pty, and list what each wrote"""
 
     replies = b"\033[5;9R\033[8;24;80t"  # Row 5 Column 9, on a Screen 24 high, 80 wide
-    hail = _SKATER_HAIL_
-    park = "\033[9;1H"
+    hail = _SQAXELS_HAIL_
+    park = "\r\033[4B"  # a Return, and a Move to Row 9 from Row 5, which a drawing's last Row needs
 
     def run_case(case: tuple[tuple[str, ...], tuple[bytes, ...]]) -> tuple[bool, str, str, str]:
         rows, strike_steps = case
@@ -4396,9 +4458,10 @@ def _sqaxels_path_cases_gots_(
         quit, drawing, screen_decode, typescript = result
         assert quit, (rows, screen_decode)  # the 3 Returns quit it
 
-        replay_at = screen_decode.index(hail + skid_trip + drawing) + len(hail + skid_trip + drawing)
+        replay_at = screen_decode.index(hail + drawing) + len(hail + drawing)
         park_found = re.search(
-            re.escape(skid_trip) + "\033\\[[0-9]+;1H" + "\r" + re.escape(hail), screen_decode
+            re.escape(skid_trip) + "\r(\033\\[[0-9]+[AB])?" + "\r" + re.escape(_SKATER_HAIL_),
+            screen_decode,
         )  # the trip is the park's own, and not one the Return leaves
         assert park_found, (rows, screen_decode)
         farewell_at = park_found.start()
@@ -4590,8 +4653,8 @@ def _try_sqaxels_path_pty_in_(
 
     _pty_read_till_marker_(master_fileno, terminal_output, b"\033[6n\033[18t")
     os.write(master_fileno, replies)
-    _pty_read_till_marker_(master_fileno, terminal_output, _SKATER_HAIL_.encode())
-    assert _SKATER_HAIL_.encode() in terminal_output, bytes(terminal_output)
+    _pty_read_till_marker_(master_fileno, terminal_output, _SQAXELS_HAIL_.encode())
+    assert _SQAXELS_HAIL_.encode() in terminal_output, bytes(terminal_output)
 
     _pty_read_for_seconds_(master_fileno, terminal_output, 0.15)  # the Replies count as Frames
 
@@ -4602,7 +4665,7 @@ def _try_sqaxels_path_pty_in_(
             break  # the Child has already exited, so the Pty is closed
         _pty_read_for_seconds_(master_fileno, terminal_output, 0.15)  # over the 100ms gap
 
-    _pty_strike_returns_(master_fileno, terminal_output)
+    _pty_strike_quiet_returns_(master_fileno, terminal_output)
 
     quit = _pty_quit_after_read_(master_fileno, terminal_output, process=process)
     os.close(master_fileno)
@@ -4625,6 +4688,21 @@ def _pty_strike_returns_(master_fileno: int, terminal_output: bytearray) -> None
 
         _pty_read_till_bells_(master_fileno, terminal_output, bell_count=bell_count)
         _pty_read_for_seconds_(master_fileno, terminal_output, 0.15)  # over the 100ms gap
+
+
+def _pty_strike_quiet_returns_(master_fileno: int, terminal_output: bytearray) -> None:
+    """Strike 3 Returns, 300ms apart, which sqaxels.py reads in silence, so no Bell to wait for"""
+
+    # Wait 300ms, not for a Bell, since sqaxels.py rings none for a Return, and 300ms is three
+    # times the 100ms gap that a quit needs between them
+
+    for data in (b"\r", b"\r", b"\r"):
+        try:
+            os.write(master_fileno, data)
+        except OSError:
+            break  # the Child has already exited, so the Pty is closed
+
+        _pty_read_for_seconds_(master_fileno, terminal_output, 0.3)  # over the 100ms gap
 
 
 def _pty_quit_after_read_(
@@ -4687,24 +4765,38 @@ def _try_input_file_() -> None:
         o_codes = bytes(code for (nano, code) in o_pairs)
         assert o_codes == typescript, (egg, o_codes, typescript)  # off a Terminal, no Asks
 
-        # Meet the Spec for the Typescript, every Byte written, unchanged
+        # Meet the Spec for the Typescript, every Byte the Boss wrote, unchanged, and none that
+        # print() wrote before the With or after it, which still reach Stdout
 
-        assert typescript == stdout, (egg, typescript, stdout)
+        hello_text = "\nPress Return three times quickly, to quit\n\n"
+        hello_bytes = b"" if (egg == "skater") else hello_text.encode()  # the skater prints none
+        last_bytes = b"\n"
+        stdout_want = hello_bytes + typescript + last_bytes
+        assert stdout == stdout_want, (egg, stdout, stdout_want)
 
-        # Count the first wait of --egg=nanos from the first Nanos kept in the Output
+        press_bytes = b"Press Return three times quickly"
+        assert (press_bytes in stdout) == (egg != "skater"), (egg, stdout)
+        assert press_bytes not in typescript, (egg, typescript)
+        assert press_bytes not in o_codes, (egg, o_codes)
+
+        # Count the first wait of --egg=nanos from the start of its With, since the Output is empty
+        # then, so the first wait is more than 0 and less than the whole run
 
         if egg == "nanos":
-            launch_decode, _, waits_decode = typescript.decode().partition("to quit\n\n")
-            first_wait_decode, _, _ = waits_decode.partition(" ")
-            (first_nano, _), *_ = i_pairs
-            assert int(first_wait_decode) == first_nano, (first_wait_decode, first_nano)
+            first_wait_decode, _, _ = typescript.decode().partition(" ")
+            first_wait = int(first_wait_decode)
+            assert 0 < first_wait <= (after - before), (first_wait_decode, before, after)
 
         # Count the Nanos of both files from one zero, the first Nanos kept in either
 
         i_nanos = list(nano for (nano, code) in i_pairs)
         o_nanos = list(nano for (nano, code) in o_pairs)
-        assert o_nanos, (egg,)  # every egg writes Output
-        assert min(i_nanos + o_nanos) == 0, (egg, i_nanos, o_nanos)
+        assert bool(o_nanos) == bool(data), (
+            egg,
+            data,
+            o_nanos,
+        )  # --egg=bytes of no Input writes none
+        assert min(i_nanos + o_nanos, default=0) == 0, (egg, i_nanos, o_nanos)
 
         for nanos in (i_nanos, o_nanos):
             assert nanos == sorted(nanos), (egg, nanos)
@@ -4871,15 +4963,24 @@ sys.stdout.reconfigure(encoding="latin-1")  # so that a Byte kept as Utf-8 would
 
 tb = litpyglass.TerminalBoss(typeahead=b"", farewell_bytes=b"")
 tb.str_write("a")  # waits in the block buffer of Stdout, as off a Terminal
-tb.str_print("bc")
+print("bc")  # a plain print before the With, which the Boss never sees
+try:
+    tb.str_print("no")
+    refused = False
+except AssertionError:
+    refused = True  # not entered, so no Line to end as "\r\n"
 with tb:
     tb.str_print("in")  # entered, so ends its Line as "\r\n"
+print("de")  # a plain print after the With, which the Boss never sees
 tb.bytes_write_flush(b"<D>")
 tb.str_write("é")
 tb.asks_write_flush(b"<ASK>")
 
 report = dict(
-    ba=list(tb.obk.ba), nano_list=tb.obk.nano_list, typescript=list(tb.typescript),
+    ba=list(tb.obk.ba),
+    nano_list=tb.obk.nano_list,
+    typescript=list(tb.typescript),
+    refused=refused,
 )
 with open(sys.argv[2], "w") as f:
     json.dump(report, f)
@@ -4903,16 +5004,23 @@ def _try_boss_writes_() -> None:
 
     # Reach Stdout in order, the Ask at once, even with no exit flush after it
 
-    written = b"abc\n" + b"in\r\n" + b"<D>" + b"\351"  # the é as Stdout encodes it, as Latin-1
-    stdout_want = written + b"<ASK>"
+    plain_bc = b"bc\n"  # printed plainly, before the With
+    plain_de = b"de\n"  # printed plainly, after the With
+    kept = b"a" + b"in\r\n" + b"<D>" + b"\351"  # the é as Stdout encodes it, as Latin-1
+    stdout_want = b"a" + plain_bc + b"in\r\n" + plain_de + b"<D>" + b"\351" + b"<ASK>"
     assert run.stdout == stdout_want, (run.stdout, stdout_want, run.stderr)
 
-    # Keep every Byte in the Output, Asks too, and every Byte but the Asks in the Typescript
+    # Refuse str_print before the With, and keep nothing of it
+
+    assert report["refused"], (report["refused"],)
+
+    # Keep every Byte of the Boss in the Output, Asks too, and every Byte but the Asks in the
+    # Typescript, and keep no Byte of a plain print in either
 
     ba = bytes(report["ba"])
     typescript = bytes(report["typescript"])
-    assert ba == stdout_want, (ba, stdout_want)
-    assert typescript == written, (typescript, written)
+    assert ba == kept + b"<ASK>", (ba, kept)
+    assert typescript == kept, (typescript, kept)
 
     # Stamp the Bytes of one write with one Nanos each, and never run the Nanos backwards
 
@@ -4920,7 +5028,7 @@ def _try_boss_writes_() -> None:
     assert len(nano_list) == len(ba), (len(nano_list), len(ba))
     assert nano_list == sorted(nano_list), (nano_list,)
 
-    lengths = (1, 3, 4, 3, 1, 5)  # "a", "bc\n", "in\r\n", "<D>", "é", "<ASK>"
+    lengths = (1, 4, 3, 1, 5)  # "a", "in\r\n", "<D>", "é", "<ASK>"
     assert sum(lengths) == len(ba), (lengths, len(ba))
 
     here_index = 0
@@ -4931,12 +5039,53 @@ def _try_boss_writes_() -> None:
 
 
 def _try_output_routes_() -> None:
-    """Try that no bare print or Stdout write escapes TerminalBoss, as specs.md § 8 says"""
+    """Try that no bare print or Stdout write lands inside a With, as specs.md § 8 says"""
 
-    with open(litpyglass.__file__, "rb") as f:
+    # Read both Py Files, since sqaxels.py prints beside its With too
+
+    found: list[tuple[str, str, str, str]] = list()
+    for module in (litpyglass, sqaxels):
+        py_join = module.__file__
+        assert py_join, (module,)
+        found.extend(_output_routes_found_(py_join))
+
+    # Allow a print in TerminalBoss, or in main, or in a Def beside its With, never inside it
+
+    for py_name, holder_name, call, with_side in found:
+        in_boss = holder_name.startswith("TerminalBoss.")
+        in_main = holder_name == "main"
+        beside = with_side in ("above the With", "below the With")
+        assert in_boss or in_main or beside, (py_name, holder_name, call, with_side)
+
+    want = [
+        ("litpyglass.py", "TerminalBoss._bytes_write_flush_", "sys.stdout.buffer.write", ""),
+        ("litpyglass.py", "TerminalBoss.str_write", "print", ""),
+        ("litpyglass.py", "main", "print", ""),  # the help prints 3 times, with no Boss
+        ("litpyglass.py", "main", "print", ""),
+        ("litpyglass.py", "main", "print", ""),
+        ("litpyglass.py", "main", "print", ""),  # the last empty Line, after the egg's With
+        ("sqaxels.py", "main", "print", ""),
+        ("sqaxels.py", "main", "print", ""),
+        ("sqaxels.py", "main", "print", ""),
+        ("sqaxels.py", "main", "print", ""),
+        ("sqaxels.py", "SqaxelsWorker.show_sqaxels", "print", "below the With"),  # the report
+    ]
+    for egg_def in ("show_bytes", "show_nanos", "show_frames", "show_strikes"):
+        for _ in range(3):  # an empty Line, the Prompt, and an empty Line
+            hello_route = ("litpyglass.py", f"GlassWorker.{egg_def}", "print", "above the With")
+            want.append(hello_route)
+
+    assert sorted(found) == sorted(want), (sorted(found), sorted(want))
+
+
+def _output_routes_found_(py_join: str) -> list[tuple[str, str, str, str]]:
+    """Read a Py File, and list each bare print and Stdout write by file, Def, call, and With"""
+
+    with open(py_join, "rb") as f:
         source_decode = f.read().decode()
 
     tree = ast.parse(source_decode)
+    py_name = os.path.basename(py_join)
 
     parents: dict[ast.AST, ast.AST] = dict()
     for node in ast.walk(tree):
@@ -4951,7 +5100,7 @@ def _try_output_routes_() -> None:
 
     writers = ("print", "sys.stdout.write", "sys.stdout.buffer.write")
 
-    found: list[tuple[str, str]] = list()
+    found: list[tuple[str, str, str, str]] = list()
     for node in ast.walk(tree):
         if not isinstance(node, ast.Call):
             continue
@@ -4969,16 +5118,37 @@ def _try_output_routes_() -> None:
 
         owner = parents.get(holder)
         prefix = f"{owner.name}." if isinstance(owner, ast.ClassDef) else ""
-        found.append((f"{prefix}{holder.name}", call))
 
-    want = [
-        ("TerminalBoss._bytes_write_flush_", "sys.stdout.buffer.write"),
-        ("TerminalBoss.str_write", "print"),
-        ("main", "print"),  # the help prints 3 times, with no Boss
-        ("main", "print"),
-        ("main", "print"),
-    ]
-    assert sorted(found) == sorted(want), (sorted(found), sorted(want))
+        # Say where the Call sits against the With of a TerminalBoss in that Def, if any
+
+        with_side = ""
+        for withed in ast.walk(holder):
+            if not isinstance(withed, ast.With):
+                continue
+
+            (item,) = withed.items
+            context = ast.unparse(item.context_expr)
+            if not context.endswith(")") or ("TerminalBoss(" not in context):
+                continue  # some other With, such as of open(...)
+
+            optional_vars = item.optional_vars
+            assert optional_vars, (context,)
+            target = ast.unparse(optional_vars)
+            assert target == "tb", (context, target)
+            assert withed.end_lineno, (withed.lineno,)
+            assert not with_side, (py_name, holder.name, with_side)  # holds one Boss With at most
+
+            if node.lineno < withed.lineno:
+                with_side = "above the With"
+            elif node.lineno > withed.end_lineno:
+                with_side = "below the With"
+            else:
+                with_side = "inside the With"
+
+        route = (py_name, f"{prefix}{holder.name}", call, with_side)
+        found.append(route)
+
+    return found
 
 
 def _try_typescript_files_() -> None:
@@ -5021,9 +5191,22 @@ def _try_typescript_files_() -> None:
         # The Terminal driver adds "\r" before each "\n" written while it still cooks Output
         # (the "\n" written in raw mode comes with its "\r" already)
 
+        # Print the first Lines of an egg, and the last empty Line, plainly, so they reach the
+        # Screen but never the Typescript, nor the Output
+
+        hello_text = "\nPress Return three times quickly, to quit\n\n"
+        hello_bytes = hello_text.encode() if (egg == "strikes") else b""  # the skater prints none
+        last_bytes = b"\n"
+
         cooked_bytes = re.sub(rb"(?<!\r)\n", b"\r\n", typescript)
-        want_bytes = (asks if (egg == "skater") else b"") + cooked_bytes
+        cooked_hello = re.sub(rb"(?<!\r)\n", b"\r\n", hello_bytes)
+        cooked_last = re.sub(rb"(?<!\r)\n", b"\r\n", last_bytes)
+        want_bytes = (asks if (egg == "skater") else b"") + cooked_hello + cooked_bytes + cooked_last
         assert terminal_bytes == want_bytes, (egg, terminal_bytes, want_bytes)
+
+        press_bytes = b"Press Return three times quickly"
+        assert (press_bytes in terminal_bytes) == (egg == "strikes"), (egg, terminal_bytes)
+        assert press_bytes not in typescript, (egg, typescript)
 
         # Meet the Spec for the Output, every Byte written, Asks too, so Asks only on a Terminal
 
@@ -5033,6 +5216,7 @@ def _try_typescript_files_() -> None:
             assert o_codes.replace(asks, b"", 1) == typescript, (egg, o_codes, typescript)
         else:
             assert o_codes == typescript, (egg, o_codes, typescript)
+        assert press_bytes not in o_codes, (egg, o_codes)
 
         # Count the Nanos of both files from one zero
 
@@ -5042,11 +5226,11 @@ def _try_typescript_files_() -> None:
         assert i_nanos == sorted(i_nanos), (egg, i_nanos)
         assert o_nanos == sorted(o_nanos), (egg, o_nanos)
 
-        if egg == "skater":  # writes the Farewell's "\n", from the Final Print after Exit
-            assert typescript.endswith(_SKATER_FAREWELL_.encode() + b"\n"), (egg, typescript)
-        else:  # writes what print() printed
+        if egg == "skater":  # ends with the Farewell, before the last empty Line printed plainly
+            assert typescript.endswith(_SKATER_FAREWELL_.encode()), (egg, typescript)
+        else:  # starts with what the Boss printed first, not with what print() printed
             assert b"+ " in typescript, (egg, typescript)
-            assert typescript.startswith(b"\nPress Return three times quickly, to quit\n\n")
+            assert typescript.startswith(b"\r\033[K" b"+ "), (egg, typescript)
 
 
 def _try_egg_files_(

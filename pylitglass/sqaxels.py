@@ -57,7 +57,8 @@ quirks:
     does not, both ways, as the mark of the first P P & as the hold, so a 1 there feeds a hi 🟠 &
     holds for 1 ⇥, while a 0 there feeds a lo 🔵 & rings the Bell for the hold
   reads the hold from each P P that does not flow into the drawing, a lone live Sqaxel too
-  starts each Pixel in an odd Column, and so steps one Column West at launch from an even one
+  leaps at launch to Row 1 Column 1, the upper left of the Screen, so each Pixel starts in an odd
+    Column
   never quits on ⎋[⇧L, which inserts a Row at the Cursor, as ⎋[3⇧L inserts three
   never quits on ⎋[⇧M, which deletes the Row at the Cursor, as ⎋[3⇧M deletes three
   never quits on ⎋[2⇧@, which inserts two Chars at the Cursor, as ⎋[4⇧@ inserts four
@@ -71,10 +72,11 @@ quirks:
   rings the Bell and does nothing for an input that would leave the grid of Pixels, so for
     an odd count of Columns, as ⎋[⇧@ or ⎋[3⇧C, for a Column that starts no Pixel, as ⎋[8⇧G,
     or for a Move that an edge would chop, as ⎋[32100⇧C
-  rings the Bell and does nothing for any other Strike, as for an é, a Return, or ⎋[g
-  redraws io.typescript where it was drawn, and keeps what the Screen holds at quit
-  leaps the Cursor at quit to Column 1 of the Row 2 below the last Row drawn, else 1, else 0,
-    & ends io.typescript with that Leap
+  rings the Bell and does nothing for any other Strike, as for an é or ⎋[g
+  rings no Bell and does nothing for a Return, which still counts toward the quit
+  redraws io.typescript from the upper left of the Screen, and keeps what the Screen holds at quit
+  moves the Cursor at quit to Column 1 of the Row 2 below the last Row drawn, else 1, else 0,
+    & ends io.typescript with those Moves, so io.typescript holds no Leap, whatever the launch Row
 
 examples:
   python3 pylitglass/sqaxels.py  # show these examples
@@ -138,9 +140,9 @@ def main() -> None:
         assert False, (shargv,)  # not in: --, --typeahead=BYTES
 
     sw = SqaxelsWorker()
-    tb = sw.show_sqaxels(typeahead=typeahead)
+    sw.show_sqaxels(typeahead=typeahead)
 
-    tb.str_print("")
+    print()
 
 
 def _main_doc_scrape_closing_() -> str:
@@ -242,30 +244,25 @@ class SqaxelsWorker:
 
         assert litpyglass._50_MEGA_NANOS_ == 50 * 10**6
 
-        tb = litpyglass.TerminalBoss(typeahead=typeahead, farewell_bytes=farewell_bytes)
-        with tb:
+        with litpyglass.TerminalBoss(typeahead=typeahead, farewell_bytes=farewell_bytes) as tb:
             ts = litpyglass.TerminalShadow(tb)
             ist = litpyglass.InputStrikeTaker(ts, arrow_wait_nanos=litpyglass._50_MEGA_NANOS_)
 
             # Find where the Cursor is and how big the Screen is
 
             ist.pull_yx_hw_from_ts_else(stalwarts=stalwarts)
-            entry_y = ts.base_place.row_y  # where we entered, which a dump leaps to first
-            entry_x = ts.base_place.column_x
             tb.tty_setraw_before_farewell()  # takes ⌃C ⌃D ⌃Z ⌃\ as Input, and Return as b"\r"
 
             # Choose how to hail now, before farewell later
 
             assert litpyglass.CR == "\r"
-            assert litpyglass.BS == "\b"
             assert litpyglass.SHOW_CUSR_SM_PSQ25 == "\033[" "?25h"
-
-            back_text = self.form_pixel_back_text(ts.base_place)
+            assert litpyglass.CUP_Y_X.format(1, 1) == "\033[" "1;1H"
 
             hails = (
                 "\033[" "m",  # reverts the Text Styles
                 "\033[" "?25h",  # shows the Real Cursor
-                back_text,  # steps West as far as it must, to an odd Column, no more
+                "\033[" "1;1H",  # leaps to the upper left of the Screen
             )
             hail_text = "".join(hails)
 
@@ -288,10 +285,12 @@ class SqaxelsWorker:
                 with open(typescript_path, "rb") as f:
                     typescript_text = f.read().decode()
 
-            # Drop the park Leap that ends the file, so the Cursor stays where the last quit left it
+            # Drop the park Moves that end the file, so the Cursor stays where the last quit left it
             # todo: report a Line Feed b"\n" in io.typescript, which now dies at AssertionError('\n')
 
-            unparked_text = re.sub(r"\033\[[0-9]+;1H$", repl="", string=typescript_text)
+            # A dump never spells "\r", so the "\r" that starts the park is where the park starts
+
+            unparked_text = re.sub(r"\r(\033\[[0-9]+[AB])?$", repl="", string=typescript_text)
 
             kept_text, drop_count = ts.str_drop_unwritable_chars(unparked_text)
 
@@ -306,14 +305,21 @@ class SqaxelsWorker:
             if is_whole:
                 self.take_strikes_tb(ts, ist=ist, stalwarts=stalwarts)
 
-            # Quit happy, keeping what the Screen holds, & the Leap that parks below it
+            # Quit happy, keeping what the Screen holds, & the Moves that park below it
 
             leap_text = "\033[" "32100" "B" "\033[" "A"  # leaps to one Screen Row up from last
             if is_whole:
                 park_text = self.form_park_text(ts.base)
-                dump_text = ts.base.form_dump_text(from_y=entry_y, from_x=entry_x) + park_text
+
+                # Keep every Move relative, from the Row 1 Column 1 where each launch starts
+
+                dump_text = ts.base.form_dump_text(from_y=1, from_x=1)
+                assert dump_text.startswith("\033[" "1;1H"), (dump_text[:16],)
+
+                removeprefix = dump_text.removeprefix("\033[" "1;1H")
+                encode = (removeprefix + park_text).encode()
                 with open(typescript_path, "wb") as f:
-                    f.write(dump_text.encode())
+                    f.write(encode)
 
                 leap_text = park_text
 
@@ -331,42 +337,20 @@ class SqaxelsWorker:
                 chars = "Char" if (drop_count == 1) else "Chars"
                 reports.append(f"{drop_count} {chars} not written")
 
-            tb.str_print(f"{typescript_path}: {' and '.join(reports)} on this Screen")
+            print(f"{typescript_path}: {' and '.join(reports)} on this Screen")
             sys.exit(1)
 
         return tb
 
-    def form_pixel_back_text(self, place: litpyglass.TerminalPlace) -> str:
-        """Spell the Backspaces from the Cursor West to the West Column of a Square Pixel"""
-
-        column_x = place.column_x
-        x_max = place.x_max
-        x_width = place.x_width
-
-        assert litpyglass.BS == "\b"
-
-        assert 1 <= column_x <= (x_width + 1), (column_x, x_width)
-        assert 2 <= x_max <= x_width, (x_max, x_width)
-
-        from_x = min(column_x, x_width)  # (x > width) waits to wrap
-        max_first_x = x_max - 1  # the last Column where a Pair of Spaces fits
-
-        fit_x = min(from_x, max_first_x)  # as far East as a Pair fits
-        odd_x = fit_x - (0 if (fit_x % 2) else 1)  # a Pixel starts in an odd Column: 1, 3, etc
-
-        back_count = from_x - odd_x  # zero or more Backspaces
-        assert back_count >= 0, (back_count, from_x, odd_x)
-        assert odd_x % 2, (odd_x, from_x, place)
-
-        back_text = "\b" * back_count
-        return back_text
-
     def form_park_text(self, layer: litpyglass.TerminalLayer) -> str:
-        """Sketch the Leap to Column 1, two Rows below the last Row drawn, else one, else none"""
+        """Sketch the Moves to Column 1, two Rows below the last Row drawn, else one, else none"""
 
+        row_y = layer.place.row_y
         y_height = layer.place.y_height
 
-        assert litpyglass.CUP_Y_X.format(25, 80) == "\033[" "25;80H"
+        assert litpyglass.CR == "\r"
+        assert litpyglass.CUD_Y.format(25) == "\033[" "25" "B"
+        assert litpyglass.CUU_Y.format(25) == "\033[" "25" "A"
 
         drawn_ys = list()
         for (_, y), (write_styles, char) in layer.write_by_xy.items():
@@ -374,11 +358,19 @@ class SqaxelsWorker:
             if (char != " ") or styles_in_force:
                 drawn_ys.append(y)
 
-        south_y = max(drawn_ys, default=layer.place.row_y)  # an empty drawing counts the Cursor
+        south_y = max(drawn_ys, default=row_y)  # an empty drawing counts the Cursor
         assert 1 <= south_y <= y_height, (south_y, y_height)
 
         park_y = min(south_y + 2, y_height)  # two Rows if they fit, else one, else zero
-        park_text = litpyglass.CUP_Y_X.format(park_y, 1)
+        step_y = park_y - row_y
+
+        move_text = ""  # never a count of 0
+        if step_y > 0:
+            move_text = litpyglass.CUD_Y.format(step_y)
+        if step_y < 0:
+            move_text = litpyglass.CUU_Y.format(-step_y)
+
+        park_text = "\r" + move_text
         return park_text
 
     def take_strikes_tb(
@@ -535,10 +527,11 @@ class SqaxelsWorker:
             self.ts_take_chars_tb(ts, chars=fresh_decode)
 
             # Toss with a Bell each taken Strike that is neither an Arrow, nor US Ascii Text, nor
-            # a Control we forward, so a Return rings too, besides counting toward the quit
+            # a Control we forward, but toss a Return in silence, which still counts toward the quit
 
             is_only_ascii = bool(printables) and all((" " <= _ <= "~") for _ in printables)
-            if taken and data and not is_only_ascii:  # rings for 'é', and for 'aé' too
+            is_return = data == b"\r"
+            if taken and data and (not is_only_ascii) and (not is_return):  # rings for 'é', & 'aé'
                 self.ts_ring_bell_tb(ts)
 
             # Write the Large Circles over the Top Layer after Chars came under it, and write

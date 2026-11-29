@@ -46,8 +46,8 @@ _try_terminal_boss_farewell_:
 
 We meet spec as tested by _try_boss_writes_ and _try_input_file_:
 
-    10. Start .obk and .typescript empty. Keep in .obk every Byte written, the Asks too, each with
-        its Nanos. Keep in .typescript every Byte written but the Asks.
+    10. Start .obk and .typescript empty. Keep in .obk every Byte the Boss writes, the Asks too, each
+        with its Nanos. Keep in .typescript every Byte the Boss writes but the Asks.
 
     11. In str_write, encode the Text in the encoding the Output takes, such as Latin-1 when the
         Output is Latin-1, so the Bytes kept are the Bytes the Terminal gets. Then take one Nanos,
@@ -55,12 +55,13 @@ We meet spec as tested by _try_boss_writes_ and _try_input_file_:
         .obk with that one Nanos, and in .typescript. Keep nothing, and write nothing, for a Text
         that will not encode.
 
-    12. In str_print, call str_write for the Text and the end of its Line. End the Line as "\r\n"
-        while the Boss is entered, since then the Terminal adds no "\r" to a "\n". End it as "\n"
-        before the Boss is entered and after it exits.
+    12. In str_print, call str_write for the Text and the end of its Line. Fail an assert unless the
+        Boss is entered, and end the Line as "\r\n", since then the Terminal adds no "\r" to a "\n".
 
-    13. Say str_print when the Boss's present end of Line is wanted. Say str_write when nothing is
-        to be added to end the last Line of the Text, as in a Prompt that stays on its Line.
+    13. Say str_print for a Line inside the With. Say str_write when nothing is to be added to end
+        the last Line of the Text, as in a Prompt that stays on its Line. Say a plain print for a
+        Line before the With or after it, and keep its Bytes in no file, neither in .obk nor in
+        .typescript, since the Boss never sees it.
 
     14. In bytes_write_flush, take one Nanos, flush, write the Bytes, and flush. Then keep the
         Bytes in .obk with that Nanos, and in .typescript.
@@ -486,18 +487,21 @@ We meet spec as tested by _try_boss_writes_ and _try_output_routes_:
     23. Write the Asks of item 3 by asks_write_flush, after flushing the Output written before
         them, so they leave at once and never wait in a buffer.
 
-    24. Write every other Byte through the TerminalBoss, never around it by a print or a write of
-        its own, except the three prints of the help.
+    24. Inside the With, write every Byte through the TerminalBoss, never around it by a print or a
+        write of its own. Before the With and after it, print plainly, never through the Boss, as
+        the three prints of the help do. Keep no Byte of a plain print in the Output or the
+        Typescript.
 
 We meet spec as tested by _try_input_file_, running every --egg= off a Terminal:
 
-    25. In every egg, build the TerminalBoss before the first print, enter it later with `with tb:`,
-        print through it, and return only the Boss, which holds the Input Keeper and the Output
-        Keeper. Give frame_print the Boss as tb=. Print the first Lines, in the eggs that print any, before entering the Boss,
-        so they end as "\n".
+    25. In every egg, form the TerminalBoss in the line of its With, `with TerminalBoss(...) as
+        tb:`, print through it inside, and return only the Boss, which holds the Input Keeper and
+        the Output Keeper. Give frame_print the Boss as tb=. Print the first Lines, in the eggs
+        that print any, by a plain print before the With, so they end as "\n" and stay out of the
+        Output and the Typescript. Show them on the Screen all the same.
 
-    26. In --egg=nanos, count the first wait from the first Nanos kept in the Output, since no Input
-        has come yet. So the first wait printed is the first Nanos of i.jsonl.
+    26. In --egg=nanos, count the first wait from the Nanos taken at the start of the With, since no
+        Input has come yet and the Output holds nothing.
 
 We meet spec as tested by _try_arrow_wait_:
 
@@ -544,10 +548,12 @@ running --egg=skater and --egg=strikes on a macOS pty:
 
     2. Write every Byte written through the TerminalBoss, the Asks too, to o.jsonl in the
        same line format. Take the Nanos from just before the write, and give the Bytes of one write
-       the one Nanos.
+       the one Nanos. Write no Byte of a plain print outside the With, such as the first Lines of
+       an egg, or the last empty Line that main prints.
 
-    3. Write every Byte written except the Asks to o.typescript, unchanged and in order,
-       so that cat o.typescript draws the same Screen and types nothing into the Shell.
+    3. Write every Byte written through the TerminalBoss except the Asks to o.typescript, unchanged
+       and in order, so that cat o.typescript draws the same Screen as the run did inside the With
+       and types nothing into the Shell. Write no Byte of a plain print outside the With.
 
     4. Replace any older file of those three names.
 
@@ -561,8 +567,8 @@ running --egg=skater and --egg=strikes on a macOS pty:
        zero given, so a Nanos never counts below 0. Do that before opening the file, so a refusal
        leaves any older file as it was. Assert too that Bytes and Nanos agree in count.
 
-    8. Write the three files after the last Output, which is the empty Line that main writes through
-       the TerminalBoss once the egg returns.
+    8. Write the three files after the egg returns, and after the last empty Line that main prints
+       by a plain print, which the three files never hold.
 
     9. Write no file for the help, nor when the egg exits before it returns, such as exit 1 for
        Input that ended before the Replies.
@@ -962,6 +968,42 @@ We meet spec as tested by _try_sqaxels_tab_over_ and _try_sqaxels_circles_:
         and only where the Top Layer holds something else, and put the Base Layer back, in the
         same Write, at each Cell of the Arrows or the Letters that the ⇥ leaves, as items 22 and
         23 say for a ⇧⇥.
+```
+
+```
+Spec of the launch, the park, and io.typescript of sqaxels.py, in show_sqaxels and form_park_text.
+
+We meet spec as tested by _try_sqaxels_park_, _try_sqaxels_launch_, _try_sqaxels_chars_, and
+_try_sqaxels_grid_:
+
+    31. At Launch, once both Replies have come, revert the Text Styles, show the Real Cursor, and
+        leap to Row 1 Column 1, whatever Row and Column the Reply of the Cursor said. Write no
+        Backspace, since Column 1 starts a Pixel.
+
+    32. At Quit, save io.typescript as the Str that form_dump_text spells for Row 1 Column 1, less
+        its first ⎋[1;1⇧H, and then the park. Spell no Leap in io.typescript, only relative Moves.
+
+    33. Spell the park as a Return and then the Move from the Row of the Cursor to the Row 2 below
+        the last Row drawn, else 1 below, else the same Row: ⎋[nB down, ⎋[nA up, and no Move at all
+        for the same Row, never a count of 0. Write the same park to the Terminal at Quit.
+
+    34. Save the same Bytes in io.typescript from the same Strikes, wherever the Cursor was at
+        Launch. Replay io.typescript and quit at once, to save the same Bytes again.
+
+    35. At Launch, replay io.typescript less the park at its end, a Return and then at most one
+        ⎋[nA or ⎋[nB, so that the Cursor stays where the last Quit left it. A Return starts the
+        park and no other Move does, since form_dump_text spells no Return.
+```
+
+```
+Spec of the ⏎ Return of sqaxels.py, in take_strikes_tb.
+
+We meet spec as tested by _try_sqaxels_return_, _try_sqaxels_grid_, and _try_sqaxels_pty_quit_:
+
+    36. Quit at the triple of ⏎ ⏎ ⏎, and write no Bell for any of the three, so the Bytes written to
+        the Terminal hold no Bell at all, while an é still rings one.
+
+    37. Count each ⏎ toward the quit as ever, and do nothing else with it.
 ```
 
 ⚠️ ↑↑↑ Above written by Claude·Ai, reviewed by almost no living people

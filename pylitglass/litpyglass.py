@@ -136,7 +136,7 @@ def main() -> None:
     else:
         assert False, (eggs,)  # not in: bytes, nanos, frames, strikes, skater
 
-    tb.str_print("")
+    print()
 
     # ends with 0 or 1 or 2 empty lines
     # 0 for Stdin Eof, 1 commonly, 2 for quit via Return Return Return in particular
@@ -179,14 +179,14 @@ class GlassWorker:
 
         # Launch (and prompt just once and early)
 
-        tb = TerminalBoss(typeahead=typeahead, farewell_bytes=b"")
-        tb.str_print("")  # signals very very quietly that we have run this far since launching
+        print()  # signals very very quietly that we have run this far since launching
 
-        tb.str_print("Press Return three times quickly, to quit")
-        tb.str_print("")
+        print("Press Return three times quickly, to quit")
+        print()
 
-        ibk = tb.ibk
-        with tb:
+        with TerminalBoss(typeahead=typeahead, farewell_bytes=b"") as tb:
+            ibk = tb.ibk
+
             while True:
 
                 # Read
@@ -235,17 +235,15 @@ class GlassWorker:
 
         # Launch (and prompt just once and early)
 
-        tb = TerminalBoss(typeahead=typeahead, farewell_bytes=b"")
-        tb.str_print("")  # signals very very quietly that we have run this far since launching
+        print()  # signals very very quietly that we have run this far since launching
 
-        tb.str_print("Press Return three times quickly, to quit")
-        tb.str_print("")
+        print("Press Return three times quickly, to quit")
+        print()
 
-        first_nanos = tb.obk.nano_list[:1]  # the first Nanos kept, since no Input has come yet
-        before = min(first_nanos)
+        with TerminalBoss(typeahead=typeahead, farewell_bytes=b"") as tb:
+            before = time.perf_counter_ns()  # the Nanos at launch, since no Input has come yet
+            ibk = tb.ibk
 
-        ibk = tb.ibk
-        with tb:
             while True:
 
                 # Read
@@ -300,14 +298,14 @@ class GlassWorker:
 
         # Launch
 
-        tb = TerminalBoss(typeahead=typeahead, farewell_bytes=b"")
-        tb.str_print("")  # signals very very quietly that we have run this far since launching
+        print()  # signals very very quietly that we have run this far since launching
 
-        tb.str_print("Press Return three times quickly, to quit")
-        tb.str_print("")
+        print("Press Return three times quickly, to quit")
+        print()
 
-        tfr = TerminalFrameReader(tb)
-        with tb:
+        with TerminalBoss(typeahead=typeahead, farewell_bytes=b"") as tb:
+            tfr = TerminalFrameReader(tb)
+
             for taken, frame, nanobytes in tfr.take_frames_and_yield_each(stalwarts=()):
 
                 # Prompt for next Byte, while growing the Frame
@@ -404,17 +402,16 @@ class GlassWorker:
 
         # Launch
 
-        tb = TerminalBoss(typeahead=typeahead, farewell_bytes=b"")
-        tb.str_print("")  # signals very very quietly that we have run this far since launching
+        print()  # signals very very quietly that we have run this far since launching
 
-        tb.str_print("Press Return three times quickly, to quit")
-        tb.str_print("")
+        print("Press Return three times quickly, to quit")
+        print()
 
         restart = CR_EL_PS0  # often '\r' '\033[K'
 
         assert _50_MEGA_NANOS_ == 50 * 10**6  # two Arrows struck together, a held Key slower
 
-        with tb:
+        with TerminalBoss(typeahead=typeahead, farewell_bytes=b"") as tb:
             ts = TerminalShadow(tb)  # needs no Shadow, when just showing Strikes
             ist = InputStrikeTaker(ts, arrow_wait_nanos=_50_MEGA_NANOS_)
 
@@ -525,8 +522,7 @@ class GlassWorker:
 
         assert _50_MEGA_NANOS_ == 50 * 10**6  # two Arrows struck together, a held Key slower
 
-        tb = TerminalBoss(typeahead=typeahead, farewell_bytes=farewell_bytes)
-        with tb:
+        with TerminalBoss(typeahead=typeahead, farewell_bytes=farewell_bytes) as tb:
             ts = TerminalShadow(tb)
             ist = InputStrikeTaker(ts, arrow_wait_nanos=_50_MEGA_NANOS_)
 
@@ -4357,12 +4353,12 @@ class TerminalBoss:
         return b
 
     def str_print(self, text: str) -> None:
-        """Print Text and end its Line, and keep their Bytes in the Output and the Typescript"""
+        """Print Text and end its Line, inside the With, and keep their Bytes in the Output"""
 
         tcgetattr = self.tcgetattr
-        end = "\r\n" if tcgetattr else "\n"  # raw end-of-line, else cooked end-of-line
+        assert tcgetattr, (tcgetattr,)  # inside the With, so every Line ends raw, as "\r\n"
 
-        self.str_write(f"{text}{end}")
+        self.str_write(f"{text}\r\n")
 
     def str_write(self, text: str) -> None:
         """Print Text with no Newline, and keep its Bytes in the Output and the Typescript"""
