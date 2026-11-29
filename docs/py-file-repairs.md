@@ -85,10 +85,10 @@ names = list()
 ages = dict()
 ```
 
-`[`, `(`, and `{` differ by a few pixels.
+'[', '(', and '{' differ by a few pixels.
 A word has a shape, and the shape survives tired eyes, a small font, and a quick scroll.
 So where a word can replace a glyph, we use the word.
-A literal that holds something, `[1, 2, 3]`, stays as it is.
+A literal that holds something, '[1, 2, 3]', stays as it is.
 
 ## 1.2 The same word, when we build a list from a loop
 
@@ -105,9 +105,9 @@ squares = list(n * n for n in numbers)
 ```
 
 The word names what we build.
-It is the same grammar as `any(`, `sum(`, and `"".join(`.
-`[` already means a literal, a subscript, and a slice, and that is enough work for one glyph.
-We write `set(`, `tuple(`, and `dict(` the same way.
+It is the same grammar as 'any(', 'sum(', and '"".join('.
+'[' already means a literal, a subscript, and a slice, and that is enough work for one glyph.
+We write 'set(', 'tuple(', and 'dict(' the same way.
 
 ## 1.3 Say which part of the dict we mean
 
@@ -124,8 +124,8 @@ if key in ages.keys():
 ```
 
 A dict has three memberships: keys, values, and items.
-A bare `in` picks one of them in silence.
-The After line also tells you that `ages` is a dict, without a scroll up to where we built it.
+A bare 'in' picks one of them in silence.
+The After line also tells you that 'ages' is a dict, without a scroll up to where we built it.
 A list, a tuple, or a set stays bare.
 
 ## 1.4 Stay with lists when we can
@@ -173,13 +173,13 @@ The Before line asks a library to decide.
 You must recall what the library says for every character there is.
 The After line names 52 letters, and you can go and count them.
 
-One library test of ours, `unicodedata.combining`, said yes to 934 characters where we meant five.
+One library test of ours, 'unicodedata.combining', said yes to 934 characters where we meant five.
 Nobody saw that at a glance.
 Before we swap a wide test for a narrow one, we prove the results are the same, and we say the count.
 
 Mind one corner.
-`in` on a str also finds an empty str, and a run of letters such as `"ba"`.
-So `after` here holds one character, and Part 2 shows how we say so in the code.
+'in' on a str also finds an empty str, and a run of letters such as '"ba"'.
+So 'after' here holds one character, and Part 2 shows how we say so in the code.
 
 ## 1.6 Spell a byte so the eye can read it
 
@@ -219,7 +219,7 @@ stamp = f"{hour:02}:{minute:02}"
 The After line looks like its result.
 You see two digits, a colon, and two digits, in that order.
 
-When we split an f-string across lines, each piece earns its own `f` by holding a brace.
+When we split an f-string across lines, each piece earns its own 'f' by holding a brace.
 A piece with no brace is a plain string.
 
 ## 1.8 Paragraphs
@@ -259,7 +259,7 @@ We leave no trailing whitespace on any line.
 We copy the shape of the nearest sibling in the same file:
 its blank lines, its argument order, its comment position.
 
-## 1.9 Wrap the halves of an `and` or an `or`
+## 1.9 Wrap the halves of an 'and' or an 'or'
 
 **Before**
 
@@ -273,7 +273,7 @@ if x < 0 or x >= x_width and wrapping:
 if (x < 0) or ((x >= x_width) and wrapping):
 ```
 
-The Before line makes you recall which of `and` and `or` binds tighter.
+The Before line makes you recall which of 'and' and 'or' binds tighter.
 The After line shows the answer.
 We wrap each compound half, and we wrap both when both are compound.
 
@@ -319,8 +319,8 @@ The After comment shows one real entry, and now you know what a key cap looks li
 We comment the why, a surprise, a constraint, or a reference.
 We write what is true now.
 We make no claim about a future we cannot yet measure, so "a later change will" comes out.
-We spell out an initialism at its first mention, `Time-To-Live (TTL)`.
-We join the two ends of a range with two dots: `1..4`, `F1..F12`, `0x80..0xFF`.
+We spell out an initialism at its first mention, 'Time-To-Live (TTL)'.
+We join the two ends of a range with two dots: '1..4', 'F1..F12', '0x80..0xFF'.
 
 
 # Part 2: Asserts, early and often
@@ -341,27 +341,27 @@ if not __debug__:
 
 Let us walk through it slowly.
 
-**What `-O` does.**
-Python has a switch, `python3 -O`.
-Under `-O`, Python deletes every `assert` before it runs the file.
+**What '-O' does.**
+Python has a switch, 'python3 -O'.
+Under '-O', Python deletes every 'assert' before it runs the file.
 The program still runs, and it runs on past every point where it used to stop.
 
-**What `__debug__` is.**
+**What '\_\_debug\_\_' is.**
 It is a constant that Python sets for us.
-It is `True` in a plain run and `False` under `-O`.
-So `if not __debug__:` asks one question: did someone switch our asserts off?
+It is 'True' in a plain run and 'False' under '-O'.
+So 'if not \_\_debug\_\_:' asks one question: did someone switch our asserts off?
 
 **Why the check is not itself an assert.**
-We could have written `assert __debug__`.
-But `-O` would delete that line together with all the others.
-This is the one check in the file that cannot be an assert, so it is an `if` and a `raise`.
+We could have written 'assert \_\_debug\_\_'.
+But '-O' would delete that line together with all the others.
+This is the one check in the file that cannot be an assert, so it is an 'if' and a 'raise'.
 
-**Why `NotImplementedError`.**
+**Why 'NotImplementedError'.**
 The name tells the truth.
 We built a program that runs with its asserts.
 We never built the program that runs without them.
 
-**Why `[__debug__]`.**
+**Why '[\_\_debug\_\_]'.**
 The square brackets hold what we observed.
 The traceback then shows the value, and not only our opinion of it.
 
@@ -379,10 +379,10 @@ Section 2.3 makes it a rule for every assert.
 
 **Why the trailing comment, and why its quotes.**
 The comment is a saying, in the cadence of the Tao of Python: "Beautiful is better than ugly."
-Read the Tao with `python3 -c 'import this' |tail -n +3`.
+Read the Tao with "python3 -c 'import this' |tail -n +3".
 The quotes mark it as a proverb, and not as a description of the line.
 The comment also rides inside the traceback, as you see above.
-So the person who meets this stop reads the saying on the same screen, and runs without `-O`.
+So the person who meets this stop reads the saying on the same screen, and runs without '-O'.
 
 **What your glance gains.**
 Every assert below these two lines is now part of the program.
@@ -418,9 +418,9 @@ On the day the Before line fails, it prints nothing but its own text.
 Someone must run the program again to learn the two numbers.
 The After line prints both numbers the first time.
 
-A container goes into the occasion as its length, `len(rows)`.
+A container goes into the occasion as its length, 'len(rows)'.
 Near a secret, the occasion holds a pathname or a length, and not the text.
-`assert x is not None` stays bare, since the failed value could only be `None`.
+'assert x is not None' stays bare, since the failed value could only be 'None'.
 
 ## 2.4 The occasion is a tuple, even a tuple of one
 
@@ -450,7 +450,7 @@ A string prints raw.
 Its line breaks land in the log where people read them, and its edges vanish.
 A tuple prints each item as Python would spell it, quotes and escapes included.
 
-Inside a `raise`, the occasion is a list, as in section 2.1, and section 3.3 says why.
+Inside a 'raise', the occasion is a list, as in section 2.1, and section 3.3 says why.
 
 ## 2.5 Assert only where Python will not catch it
 
@@ -467,12 +467,12 @@ age = ages[key]
 age = ages[key]
 ```
 
-The subscript already raises `KeyError`, and the error already names the key.
+The subscript already raises 'KeyError', and the error already names the key.
 The extra line cost you a line to read, and told you nothing new.
 
 Two kinds of failure get two kinds of exception.
-Bad input from a caller raises `ValueError`.
-A broken belief of our own raises `AssertionError`.
+Bad input from a caller raises 'ValueError'.
+A broken belief of our own raises 'AssertionError'.
 
 ## 2.6 Derive, then check, then extend the occasion
 
@@ -561,8 +561,8 @@ recent_strikes = strikes[-3:]
 The first block sits in a table of constants at the top of the file.
 The second block sits in each def that leans on the number.
 
-In the def, you see the literal `3` and its name on neighboring lines.
-You need not scroll to the top to learn what `_3_STRIKES_` holds.
+In the def, you see the literal '3' and its name on neighboring lines.
+You need not scroll to the top to learn what '\_3\_STRIKES\_' holds.
 When someone changes the constant, every def that restates it stops, and each wants a fresh look.
 
 Four habits follow.
@@ -570,7 +570,7 @@ Four habits follow.
 - The canary is a bare assert. Its text already holds both sides.
 - Nearly every constant number gets this treatment, even one with a single use far below.
 - A new constant costs nothing. A second fact gets its own name, its own comment, and its own canary.
-- We do not derive one constant from another. `_2_COLUMNS_ = _3_COLUMNS_ - 1` hides a number.
+- We do not derive one constant from another. '\_2\_COLUMNS\_ = \_3\_COLUMNS\_ - 1' hides a number.
 
 The same shape holds for a string constant.
 
@@ -580,7 +580,7 @@ write = "\033[" "A"
 ```
 
 The canary and the line it guards are spelled alike, piece for piece.
-When you ask "where did that `A` come from", you find the answer one line up.
+When you ask "where did that 'A' come from", you find the answer one line up.
 
 ## 2.10 Do not lean on a quiet corner of Python
 
@@ -599,7 +599,7 @@ assert back_count >= 0, (back_count, n)
 backspaces = back_count * "\b"
 ```
 
-When `n` is negative, the Before line quietly makes an empty string.
+When 'n' is negative, the Before line quietly makes an empty string.
 That happens to be what we want.
 But you may well believe that Python raises there, and judge the code on that belief.
 
@@ -634,7 +634,7 @@ host = hosts[name]
 port = host["port"]
 ```
 
-The Before line can raise `KeyError` in three places.
+The Before line can raise 'KeyError' in three places.
 Before Python 3.11, the traceback names only the line, and all three places share it.
 In the After code, every Python names the one subscript that failed.
 Each step also has a name, for you to say and for a debugger to show.
@@ -661,7 +661,7 @@ A debugger stops between lines, not inside one.
 In the After code, you can stop and look at each value on its way.
 You can also say each step aloud: the strip, the join, the upper.
 
-A `yield` takes a named local for the same reason.
+A 'yield' takes a named local for the same reason.
 
 ```python
 strike = InputStrike(nano, frames=frames)
@@ -669,7 +669,7 @@ yield strike
 ```
 
 The name also tells you what the def hands out.
-We write a named inner `def` in place of a `lambda`, again for the breakpoint.
+We write a named inner 'def' in place of a 'lambda', again for the breakpoint.
 
 ## 3.3 Name a thing before we pass it on
 
@@ -691,18 +691,18 @@ People who think by speaking then have no word for it.
 They cannot say to themselves what is going on, well enough to approve it or refuse it.
 
 There is a second harm, and it is the worse one.
-To the eye, `((x))` means `(x)`, since a spare pair of parentheses changes nothing.
+To the eye, '((x))' means '(x)', since a spare pair of parentheses changes nothing.
 Here the inner pair changes everything: it makes one argument out of two values.
-A `((` and `))` that does not mean `(` and `)` lies to the eyes, and it lies forcefully.
+A '((' and '))' that does not mean '(' and ')' lies to the eyes, and it lies forcefully.
 Section 6.1 shows how to find every one of them in a file.
 
 One consequence reaches back to section 2.1.
-An `assert` takes its occasion bare, so a tuple there costs one pair: `assert hope, (count,)`.
-A `raise` takes its occasion inside a call, so a tuple there would write `((` and `))`.
-So a `raise` holds what we observed in a list: `raise ValueError([count])`.
+An 'assert' takes its occasion bare, so a tuple there costs one pair: 'assert hope, (count,)'.
+A 'raise' takes its occasion inside a call, so a tuple there would write '((' and '))'.
+So a 'raise' holds what we observed in a list: 'raise ValueError([count])'.
 
-A pair that sits apart, as in `print((a, b), end="")`, troubles the eye far less.
-Even so, `[a, b]` is the easier read there, when the def we call is content with a list.
+A pair that sits apart, as in 'print((a, b), end="")', troubles the eye far less.
+Even so, '[a, b]' is the easier read there, when the def we call is content with a list.
 A def that asks for a tuple has its reasons, such as never sharing a list that someone may change.
 
 ## 3.4 Unpack a small tuple into names
@@ -745,11 +745,11 @@ The After line reads without the def.
 
 Three more gains come with it.
 A changed signature now fails loud, where two swapped positions would rebind in silence.
-A search for `width=` finds every call that sets a width.
+A search for 'width=' finds every call that sets a width.
 The first argument reads as the subject of the sentence.
 
 We let the line wrap when the keywords make it long.
-A builtin that refuses keywords keeps its positions, as in `max(0, n)`.
+A builtin that refuses keywords keeps its positions, as in 'max(0, n)'.
 A newer parameter goes last, so the change that adds it only appends.
 
 A wrapper lists first what it forwards, in the order of the call it forwards into.
@@ -770,7 +770,7 @@ if x >= x_width:
 ```
 
 A column or a row lies on a line of numbers.
-`==` tests one point on that line and says nothing of the points past it.
+'==' tests one point on that line and says nothing of the points past it.
 We know whether we mean "at or beyond" or "at or before", and when we know, we say.
 
 For exactly one column past the width, a chain says so.
@@ -779,7 +779,7 @@ For exactly one column past the width, a chain says so.
 if x_width < x <= (x_width + 1):
 ```
 
-A compare of two whole positions, `free_xy != fitted_xy`, asks "the same place?", and stays.
+A compare of two whole positions, 'free_xy != fitted_xy', asks "the same place?", and stays.
 
 ## 3.7 Default, then override
 
@@ -815,10 +815,10 @@ cap = lstrip if lstrip else echo[-1:]
 ```
 
 We do not nest one conditional expression inside another.
-When a chain of `if` and `elif` loses a branch, we choose its shape afresh.
+When a chain of 'if' and 'elif' loses a branch, we choose its shape afresh.
 Three lines may now be one.
 
-## 3.8 An `else` that says what it expects
+## 3.8 An 'else' that says what it expects
 
 **Before**
 
@@ -840,13 +840,13 @@ else:
 ```
 
 Today there are two tags.
-On the day a third tag arrives, the Before code treats it as `"HW"` and tells nobody.
+On the day a third tag arrives, the Before code treats it as '"HW"' and tells nobody.
 The After code stops and names the stranger.
 
-The short arm goes first, so the `else` never comes out tiny and far below.
-A true complement needs no assert: `next_xo = "O" if (xo == "X") else "X"`.
+The short arm goes first, so the 'else' never comes out tiny and far below.
+A true complement needs no assert: 'next_xo = "O" if (xo == "X") else "X"'.
 
-When the tags are many, a dict that raises on a stray tag reads better than a chain of `elif`.
+When the tags are many, a dict that raises on a stray tag reads better than a chain of 'elif'.
 
 ```python
 ask = ask_by_tag[tag]  # raises KeyError on a stray tag
@@ -900,7 +900,7 @@ for when, title, href in sortables:
 ```
 
 The sort keys go first in each tuple, and the payload goes last.
-Then a plain `.sort()` does the work, with no `key=lambda` to hide which fields it sorts by.
+Then a plain '.sort()' does the work, with no 'key=lambda' to hide which fields it sorts by.
 One example value rides as a trailing comment on the line that builds it.
 
 ## 3.11 Look for the value already in hand
@@ -923,7 +923,7 @@ zero_nano = min(early_nanos[:1] + late_nanos[:1], default=0)
 
 Both lists are kept in arrival order, so the least of each is at its front.
 The Before code walks every item twice to find what two items already tell.
-The After line is one line to review, and `default=` says the empty case in the builtin's own word.
+The After line is one line to review, and 'default=' says the empty case in the builtin's own word.
 
 Before we walk a whole list, we ask whether a first, a last, or a field already held would do.
 
@@ -1045,14 +1045,14 @@ page = fetch_page(url, retries=3, excusables=(ConnectionError,))
 ```
 
 Quiet about what?
-The Before call does not say, and `True` cannot say.
+The Before call does not say, and 'True' cannot say.
 The After call names the one failure it will forgive.
 
 A bool is fine as a result.
 As a parameter, it says yes or no, and never says to what.
-A tuple that holds zero items or one item still says more than `False` or `True`.
+A tuple that holds zero items or one item still says more than 'False' or 'True'.
 
-## 4.6 An absent callable is `None`
+## 4.6 An absent callable is 'None'
 
 **Before**
 
@@ -1076,9 +1076,9 @@ in_flight = is_query_in_flight and is_query_in_flight()
 The Before code invents a def whose only job is to stand for "no def".
 The After code says it in Python's own idiom: falsey when the def is absent, its answer when present.
 This is for an absent def only.
-An absent list is still an empty list, `list()`, and not `None`.
+An absent list is still an empty list, 'list()', and not 'None'.
 
-## 4.7 Inputs, then `self`, then effects
+## 4.7 Inputs, then 'self', then effects
 
 ```python
 def keep_one_byte(self, data, nano):
@@ -1095,7 +1095,7 @@ def keep_one_byte(self, data, nano):
 
 The def reads in three paragraphs.
 First it checks what came in.
-Then it gathers what it needs from `self`, each attribute once.
+Then it gathers what it needs from 'self', each attribute once.
 Then it acts.
 
 Once you trust the first two paragraphs, you can judge the third alone.
@@ -1111,15 +1111,15 @@ place = self.place  # as it stood at entry
 ```
 
 A local with the field's own name means the state at entry, all through the def.
-A value sampled later takes another name, such as `next_place`.
+A value sampled later takes another name, such as 'next_place'.
 You then know which moment each mention speaks of.
 
 One hazard: a mutable object.
-`place = self.place` shares the live object, so a loop that changes it changes `place` too.
-In such a def we say `self.place` for the live one, or we clone the entry state.
+'place = self.place' shares the live object, so a loop that changes it changes 'place' too.
+In such a def we say 'self.place' for the live one, or we clone the entry state.
 
 One exception: a container that we fill through its local.
-`held_strikes = self.held_strikes`, then `held_strikes.append(strike)`, keeps the field's name.
+'held_strikes = self.held_strikes', then 'held_strikes.append(strike)', keeps the field's name.
 A container has an identity, and no entry state to speak of.
 
 ## 4.9 No recursion, unless the def is tiny
@@ -1149,10 +1149,10 @@ while rest:
 
 To judge the Before def, you must hold a stack of calls in mind.
 Does it end?
-The answer hides in how `take_one_frame` shrinks its input.
+The answer hides in how 'take_one_frame' shrinks its input.
 
 The After code keeps the helper that returns what is left over, and loops in the caller.
-It gives a plain answer for empty `data` too: no frames.
+It gives a plain answer for empty 'data' too: no frames.
 Its assert names the bound that the recursion was hiding.
 
 ## 4.10 A def goes right below its first caller
@@ -1252,7 +1252,7 @@ for strike in strikes:
 ```
 
 A caller counts on the stream it was promised.
-A `continue` in a yield loop removes an item, and nothing in the caller shows it.
+A 'continue' in a yield loop removes an item, and nothing in the caller shows it.
 So the loop yields first, or the docstring says what it swallows.
 
 "No caller of today is hurt" means harmless.
@@ -1265,7 +1265,7 @@ print(f"kept {len(kept_rows)} of {len(rows)} rows from {pathname}")
 ```
 
 A filter or a fetch prints how many it kept, out of how many, and from where.
-Then `kept 0 of 9 rows` explains itself, with no second run.
+Then 'kept 0 of 9 rows' explains itself, with no second run.
 
 When a script exists to tell us about timing, each important step prints two stamps.
 One is absolute, the time on the wall.
@@ -1302,7 +1302,7 @@ class ByteKeeper:
     kept_bytes: bytearray  # drained in place, so not frozen
 ```
 
-Every dataclass spells `order=` and `frozen=`.
+Every dataclass spells 'order=' and 'frozen='.
 A frozen object is the same at every line that mentions it, so one glance covers them all.
 A class that cannot be frozen says so, and says why, on the field that changes.
 
@@ -1340,9 +1340,9 @@ class ScreenProxy:
         self.screen.write(text)
 ```
 
-To judge the Before class, you must read all of `Screen`.
+To judge the Before class, you must read all of 'Screen'.
 Which defs did we override, and which do we still share, and what do they call?
-The After class holds a `Screen` and calls only its public defs.
+The After class holds a 'Screen' and calls only its public defs.
 What it does is all on the page.
 
 We inherit only when the subclass keeps the contract of every public def.
@@ -1376,19 +1376,19 @@ keeper.str_print(text)
 ```
 
 The Before line works, and its tests pass.
-But at any `print` in the file, you can no longer tell where the text goes.
+But at any 'print' in the file, you can no longer tell where the text goes.
 The answer sits in one line, far away, that changed a global.
 
 In the After code, each call names the object it writes through.
 
 ## 5.6 Call syntax is a contract
 
-`thing.width` promises cheap.
-`thing.fetch_width()` admits a cost.
-We spend the `()` where real cost is spent, and we do not hide a fetch behind an attribute.
+'thing.width' promises cheap.
+'thing.fetch_width()' admits a cost.
+We spend the '()' where real cost is spent, and we do not hide a fetch behind an attribute.
 
-Likewise, `self.` claims that a call depends on the instance.
-So a static method is called as `Class.method(...)`.
+Likewise, 'self.' claims that a call depends on the instance.
+So a static method is called as 'Class.method(...)'.
 
 ## 5.7 A cache keys on spelling
 
@@ -1457,9 +1457,9 @@ Every import is a place you may have to go.
 
 - We order columns and fields by what you judge a row by, with the noise last.
 - We prefer the oldest spelling that works on every Python we run on.
-- We write no `# type: ignore`. A line the type checker rejects is a line to reshape.
-- A `breakpoint()` we ship on purpose is an invitation: halt, and let a person look.
-- We write a `.json` file of ours with one fixed set of `json.dumps` options.
+- We write no '# type: ignore'. A line the type checker rejects is a line to reshape.
+- A 'breakpoint()' we ship on purpose is an invitation: halt, and let a person look.
+- We write a '.json' file of ours with one fixed set of 'json.dumps' options.
   Each change then shows as a small diff.
 
 
@@ -1509,13 +1509,13 @@ held = bytearray()
 held_input = bytearray()
 ```
 
-A search for `held` lands in prose, in comments, and inside other names.
-A search for `held_input` lands on one thing.
+A search for 'held' lands in prose, in comments, and inside other names.
+A search for 'held_input' lands on one thing.
 
 Two more gains.
 A typo in a two-word name is almost never another real name,
 so Python or the type checker catches it.
-A longer word keeps its shape under a blur, as `tag` does beside `t`.
+A longer word keeps its shape under a blur, as 'tag' does beside 't'.
 
 The pressure to shorten is real, and line length is never the reason to give in.
 One limit: a local that lives in a few neighboring lines may keep a short name.
@@ -1538,10 +1538,10 @@ encode = peek.encode()
 
 Yes, that is a verb where you expect a noun.
 Here is what it buys.
-When you see `encode` twenty lines down, you know where it came from, without scrolling up.
+When you see 'encode' twenty lines down, you know where it came from, without scrolling up.
 And nobody had to invent a word, so nobody has to learn one.
 
-A derived value is its source plus the smallest qualifier, as in `query_names_set`.
+A derived value is its source plus the smallest qualifier, as in 'query_names_set'.
 
 ## 6.4 One name, one meaning
 
@@ -1570,11 +1570,11 @@ In the Before code, you must first find the nearest assignment above.
 
 The same holds across a file for the name of a def.
 You search a def name and expect one behavior.
-Two classes that each give `take_strikes` a different job make that search lie.
+Two classes that each give 'take_strikes' a different job make that search lie.
 
 A suffix can keep two kinds of work apart in one file.
-Our defs that speak of a place on screen end in `_place` or `_area`,
-as in `is_writable_place` and `has_much_area`.
+Our defs that speak of a place on screen end in '_place' or '_area',
+as in 'is_writable_place' and 'has_much_area'.
 
 ## 6.5 The wrap: when the good name is already spent
 
@@ -1588,22 +1588,22 @@ When a fresh word exists, we use it.
 When none comes to mind, we wrap the plain name in underscores and move on.
 
 Read the wrap as a name under stress.
-It says: "a second `encode`, and I had no better word".
+It says: "a second 'encode', and I had no better word".
 It does not mark a type, and it does not mean private.
 
 Later, a better word often turns up, and a sweep replaces the wrap.
-The words that most often rescue us say what differs: `next_`, `now_`, `early_`, `late_`, `alt_`.
+The words that most often rescue us say what differs: 'next_', 'now_', 'early_', 'late_', 'alt_'.
 
 The wrap is symmetric on purpose.
-A lone trailing underscore, `encode_`, is easy to misread, and hard on dyslexic readers above all.
+A lone trailing underscore, 'encode_', is easy to misread, and hard on dyslexic readers above all.
 One name does end that way with our blessing, a name that rhymes with its value:
-`vw_ = f"{major}_{minor}_"`.
+'vw\_ = f"{major}\_{minor}\_"'.
 
 The wrap does not travel.
 It lives in the one scope that holds the collision.
 A caller that receives the value names it fresh, for what it holds there.
 
-## 6.6 `_` for the one item of a comprehension
+## 6.6 '_' for the one item of a comprehension
 
 **We like**
 
@@ -1617,12 +1617,12 @@ matches = list(_ for _ in strikes if (_.tag == tag))
 firsts = list(c for (_, c) in enumerate(cells) if (_ == 0))
 ```
 
-In a one-name comprehension, `_` reads as "each one".
-It keeps a short name such as `t` away from a neighbor such as `tag`.
+In a one-name comprehension, '_' reads as "each one".
+It keeps a short name such as 't' away from a neighbor such as 'tag'.
 
-In a tuple slot, `_` means "thrown away".
+In a tuple slot, '\_' means "thrown away".
 To read it afterward makes the code say one thing and do another.
-And `_` stays inside its own line.
+And '\_' stays inside its own line.
 
 ## 6.7 Plurals, and the type that pays in its name
 
@@ -1644,12 +1644,12 @@ A list is the familiar container, so the plain plural says it.
 A set is the rare one, so it pays with a suffix, and then needs no scroll up to its declaration.
 The suffix is a small tax that nudges us back toward a list.
 
-Tuples of a known size take their arity: `pair`, `triple`, `title_href_pairs`.
-We spell `length`, not `len`, in a name.
-`open_length` reads as a number, and `open_len` reads as a function about to be called.
+Tuples of a known size take their arity: 'pair', 'triple', 'title_href_pairs'.
+We spell 'length', not 'len', in a name.
+'open_length' reads as a number, and 'open_len' reads as a function about to be called.
 
-We keep the name `lines` for a list of strings, the rows of a text.
-A list of anything else takes a noun of its own, such as `records`.
+We keep the name 'lines' for a list of strings, the rows of a text.
+A list of anything else takes a noun of its own, such as 'records'.
 
 ## 6.8 Object first, verb last
 
@@ -1666,9 +1666,9 @@ def names_by_key_append(names_by_key, key, name):
 ```
 
 The After name sorts beside the value it works on.
-A search for `names_by_key` finds the dict and every helper for it, together.
+A search for 'names_by_key' finds the dict and every helper for it, together.
 
-## 6.9 `_if` and `_else`
+## 6.9 '_if' and '_else'
 
 ```python
 def key_caps_if(data) -> str:
@@ -1680,12 +1680,12 @@ def find_frame_else(data) -> Frame | None:
     """Find the first whole Frame, else None"""
 ```
 
-A name that ends in `_if` warns that the result may be empty.
-A name that ends in `_else` warns that the result may be `None`.
+A name that ends in '_if' warns that the result may be empty.
+A name that ends in '_else' warns that the result may be 'None'.
 The caller reads the warning at the call,
-and writes the `if` or the `else`, without a visit to the def.
+and writes the 'if' or the 'else', without a visit to the def.
 
-`_if` is a convention and no law.
+'_if' is a convention and no law.
 It marks a promise kept only under some conditions.
 
 ## 6.10 Name the parts by their role, in tuple order
@@ -1704,7 +1704,7 @@ title_href_pairs.append(title_href_pair)
 ```
 
 The name of the pair lists its fields, in the order the tuple holds them.
-When you meet `title_href_pairs` far below, you can unpack one without looking back.
+When you meet 'title_href_pairs' far below, you can unpack one without looking back.
 
 ## 6.11 A flag names every fact it tests
 
@@ -1722,7 +1722,7 @@ is_taken_arrow = taken and (caps in arrow_caps)
 
 Go back to section 3.9.
 Its two arms stood apart because the second name said "taken".
-You saw at a glance that it could not overlap `not taken`.
+You saw at a glance that it could not overlap 'not taken'.
 
 This is a judgment for each name, and not a rule to pile up facts.
 We keep a fact that still tells this name from its neighbors.
@@ -1733,7 +1733,7 @@ We drop a fact that no longer does.
 A name that follows a pattern already in the file needs no debate.
 A name that follows no pattern is a new word in the language of the file.
 
-So we draft the new thing under a placeholder, `_xx_`.
+So we draft the new thing under a placeholder, '\_xx\_'.
 We make it run.
 Then we set two or three candidate names side by side, and pick one aloud.
 
