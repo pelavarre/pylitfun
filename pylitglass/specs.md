@@ -943,15 +943,17 @@ ts_write_char_base_tb.
 We meet spec as tested by _try_sqaxels_text_once_, _try_sqaxels_letters_, and
 _try_sqaxels_circles_:
 
-    26. Write each Cell of the Pair of a Char or a Space once, under the Arrows, the Letters, and
-        the Large Circles, and then clear the Arrows or the Letters.
+    26. Write each Cell of the Pair of a Space, or of a Char at a West Column, once, and the one
+        Cell of a Char at an East Column once, under the Arrows, the Letters, and the Large
+        Circles, and then clear the Arrows or the Letters.
 
-    27. Forget what the Top Layer held at the Pair, so that neither the Write of the Large Circles
-        that follows nor the Undo writes the Pair again.
+    27. Forget what the Top Layer held at the Cells written, so that neither the Write of the
+        Large Circles that follows nor the Undo writes them again.
 
-    28. Step East over the West Cell or the East Cell of the Pair of a Char, instead of writing
-        it, when the Base Layer holds that Cell as the same Char in Plain and the Top Layer holds
-        nothing there, and the Pair fits.
+    28. Step East over the West Cell or the East Cell of the Pair of a Char at a West Column, or
+        over the Cell of a Char at an East Column, instead of writing it, when the Base Layer holds
+        that Cell as the same Char in Plain and the Top Layer holds nothing there, and the next
+        Pixel fits East of it.
 
     29. Write the Space into the East Cell of the Pair of a Char when the Base Layer never held
         that Cell, since the Terminal may show old Text there, and when the Top Layer holds it,
@@ -1004,6 +1006,51 @@ We meet spec as tested by _try_sqaxels_return_, _try_sqaxels_grid_, and _try_sqa
         the Terminal hold no Bell at all, while an é still rings one.
 
     37. Count each ⏎ toward the quit as ever, and do nothing else with it.
+```
+
+```
+Spec of the West Column and the East Column of a Pixel in sqaxels.py, in take_strikes_tb,
+form_phase_leap_if, ts_take_chars_tb, ts_write_char_base_tb, and ts_write_char_east_base_tb.
+
+We meet spec as tested by _try_sqaxels_phase_text_, _try_sqaxels_phase_, _try_sqaxels_grid_,
+_try_sqaxels_phase_quit_, _try_sqaxels_owner_drawing_, _try_sqaxels_east_char_ignored_, and
+_try_sqaxels_text_once_:
+
+    38. Write a Char struck at a West Column into that Column, and a Plain Space into the East
+        Column, and leave the Cursor on that East Column, so that the Pair stays whole and no half
+        of a Reverse Pair is left beside a Char.
+
+    39. Write just a Char struck at an East Column there, Plain, and step East onto the West
+        Column of the next Pixel when a whole Pair fits there, else stay on that East Column,
+        never waiting to wrap, so that a further Char writes over that Cell. So a pasted Twin
+        from Column 1 shows Twin in Columns 1 to 4 and leaves the Cursor on Column 5.
+
+    46. Take the ⌥␢, which sends U+00A0 No-Break Space, as the Char U+0020 Space, since the
+        Spacebar toggles. Write that Space as items 38 and 39 write any Char, and so toggle no
+        Pixel, leap nothing before it, and ring no Bell.
+
+    40. Before acting on a taken Strike that is not only Chars U+0021..U+007E, leap the Cursor from
+        an East Column one Column East onto the West Column of the next Pixel when a whole Pair
+        fits there, else one Column West onto the West Column of its own Pixel. Do so for each
+        Arrow, ⇥, ⇧⇥, each Control we forward or toss, a ⏎, and each Strike that rings the Bell,
+        and leave an Open Frame not yet taken, with no Text in it, where it is.
+
+    41. Handle each Char and each Space of a paste in the order they came, and leap before each
+        Space, so that the Space toggles the Pixel it leapt onto.
+
+    42. Write each such leap into the Top Layer while it is on, else into the Base Layer.
+
+    43. Take the Cursor on either Column of a Pixel that fits as the Cursor between Strikes: assert
+        that at the top of each Strike, at the end of the Strikes, and after the replay at launch,
+        and assert the West Column wherever a Pixel is toggled, led, or read.
+
+    44. Save a Cursor that rests on an East Column in io.typescript as relative Moves, as for any
+        Column, and replay it there at launch, so that the same Bytes save again, and the
+        io.typescript of a drawing made before these items replays and saves the same Bytes.
+
+    45. Read no Char in an East Column. Keep the mark of a Pixel, and the hold read from the Chars
+        near a Pin, as the Char in its West Column, so that a Char in an East Column changes no
+        feed, no hold, and rings no Bell.
 ```
 
 ⚠️ ↑↑↑ Above written by Claude·Ai, reviewed by almost no living people

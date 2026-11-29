@@ -13,8 +13,14 @@ quirks:
   never quits on an arrow key, since it moves the cursor instead
   never quits on a Space, which toggles the Pixel at the Cursor between Reverse and Plain
   never quits on a ! or a ~ or any other of the U+0021..U+007E US Ascii Chars, which writes
-    that Char & a Space as the Plain Pair at the Cursor, and steps East to the next Pixel,
-    else stays put when no Pixel fits to the East, so a pasted Twin comes out as T w i n
+    that Char & a Space as the Plain Pair at a West Column, and rests on the East Column of
+    that Pair, but writes just that Char at an East Column, and steps East to the next Pixel,
+    else stays put when no Pixel fits to the East, so a pasted Twin comes out as Twin
+  never quits on an ⌥␢, which sends U+00A0 No-Break Space, & writes a U+0020 Space as one of
+    those Chars, so it toggles no Pixel, leaps nothing, & rings no Bell
+  leaps the Cursor from an East Column onto the West Column of the next Pixel, else back onto
+    its own at the East edge, before it acts on any Strike but a Char, and before each Space
+    of a paste toggles, so a Pixel is still toggled, led, and read from its West Column
   never quits on a ⇧⇥ Shift Tab, which writes Arrows at its first Strike, Letters at its second,
     & clears them at its third, as any other Strike but an Arrow clears them, & then starts over
   writes as its Letters C C over each Sqaxel, live or dead, that eight live
@@ -58,7 +64,7 @@ quirks:
     holds for 1 ⇥, while a 0 there feeds a lo 🔵 & rings the Bell for the hold
   reads the hold from each P P that does not flow into the drawing, a lone live Sqaxel too
   leaps at launch to Row 1 Column 1, the upper left of the Screen, so each Pixel starts in an odd
-    Column
+    Column, though the Cursor may rest in an even Column after a Char
   never quits on ⎋[⇧L, which inserts a Row at the Cursor, as ⎋[3⇧L inserts three
   never quits on ⎋[⇧M, which deletes the Row at the Cursor, as ⎋[3⇧M deletes three
   never quits on ⎋[2⇧@, which inserts two Chars at the Cursor, as ⎋[4⇧@ inserts four
@@ -303,6 +309,9 @@ class SqaxelsWorker:
 
             is_whole = (chop_count == 0) and (drop_count == 0)
             if is_whole:
+                base_place = ts.base_place
+                assert self.is_either_column_place(base_place), (base_place,)  # West or East
+
                 self.take_strikes_tb(ts, ist=ist, stalwarts=stalwarts)
 
             # Quit happy, keeping what the Screen holds, & the Moves that park below it
@@ -395,9 +404,9 @@ class SqaxelsWorker:
             strike = isap.strike
             place = isap.place
 
-            # Require the Cursor on a Pixel after each input forwarded or tossed so far
+            # Require the Cursor on a Pixel, West or East, after each input so far
 
-            assert self.is_pixel_place(place), (place,)
+            assert self.is_either_column_place(place), (place,)
 
             taken = strike.taken
             caps = strike.caps
@@ -408,6 +417,20 @@ class SqaxelsWorker:
             shifts_arrow = litpyglass.InputStrikeTaker.caps_split_arrow_else(caps)
             is_taken_arrow = taken and bool(shifts_arrow)
 
+            is_only_ascii = bool(printables) and all((" " <= _ <= "~") for _ in printables)
+
+            # Take the ⌥␢ as Text, as the U+0020 Space that the Spacebar no longer writes
+
+            is_text_space = taken and (data == b"\302\240")  # U+00A0 No-Break Space
+
+            # todo: We gave away Spacebar, so we take back ⌥␢ to mean U+0020 Space
+
+            # Leap the Cursor from an East Column onto a West Column, before a taken Strike acts
+            # that is not only US Ascii Text, such as an Arrow, a Control, a Return, or an 'é'
+
+            if taken and data and (not is_only_ascii) and (not is_text_space):
+                self.ts_leap_into_phase_tb(ts)
+
             # Clear the Arrows or Letters out of the Top Layer, if any, before a taken Frame acts,
             # but not before a ⇥ Tab or a ⇧⇥ Shift Tab, and not before an Arrow, which moves the
             # Cursor in the Top Layer while that is on, and not before a Byte of Text, which goes
@@ -416,7 +439,7 @@ class SqaxelsWorker:
             # changes none
 
             is_tab_or_shift_tab = data in (b"\t", b"\033[Z")
-            is_view_kept = is_tab_or_shift_tab or is_taken_arrow or bool(printables)
+            is_view_kept = is_tab_or_shift_tab or is_taken_arrow or bool(printables) or is_text_space
             if data and (taken or printables) and top_view and (not is_view_kept):
                 self.ts_close_top_tb(ts)
                 top_view = ""
@@ -521,6 +544,8 @@ class SqaxelsWorker:
             if printables:  # a Space inside a Control Frame, such as a Mouse report, is no Space
                 fresh_decode = fresh_data.decode()
                 open_length = len(data)
+            if is_text_space:
+                fresh_decode = data.decode()  # the one Char U+00A0, which Python calls unprintable
 
             # Toggle at each Space, and write each other US Ascii Char, in the order they came
 
@@ -529,9 +554,9 @@ class SqaxelsWorker:
             # Toss with a Bell each taken Strike that is neither an Arrow, nor US Ascii Text, nor
             # a Control we forward, but toss a Return in silence, which still counts toward the quit
 
-            is_only_ascii = bool(printables) and all((" " <= _ <= "~") for _ in printables)
             is_return = data == b"\r"
-            if taken and data and (not is_only_ascii) and (not is_return):  # rings for 'é', & 'aé'
+            is_text_strike = is_only_ascii or is_text_space
+            if taken and data and (not is_text_strike) and (not is_return):  # rings for 'é', & 'aé'
                 self.ts_ring_bell_tb(ts)
 
             # Write the Large Circles over the Top Layer after Chars came under it, and write
@@ -552,7 +577,37 @@ class SqaxelsWorker:
         self.ts_close_top_tb(ts)
 
         base_place = ts.base_place
-        assert self.is_pixel_place(base_place), (base_place,)  # after the last input, as after each
+        assert self.is_either_column_place(base_place), (base_place,)  # after the last input
+
+    def ts_leap_into_phase_tb(self, ts: litpyglass.TerminalShadow) -> None:
+        """Leap the Cursor from an East Column onto a West Column, else write nothing"""
+
+        area_layer = ts.top if ts.top else ts.base  # the Top, once it is on
+        phase_leap = self.form_phase_leap_if(area_layer.place)
+        if phase_leap:
+            self.ts_write_leap_tb(ts, leap=phase_leap)
+
+    def form_phase_leap_if(self, place: litpyglass.TerminalPlace) -> str:
+        """Spell the leap from an East Column onto the next West Column, else back, else nothing"""
+
+        assert self.is_either_column_place(place), (place,)
+
+        assert litpyglass.CUF_X.format("") == "\033[" "C"
+        assert litpyglass.CUB_X.format("") == "\033[" "D"
+
+        column_x = place.column_x
+        x_max = place.x_max
+
+        is_west = bool(column_x % 2)  # a Pixel starts in Column 1, 3, 5, etc
+        is_east_fit = (column_x + 2) <= x_max  # the next Pixel fits, its East Column too
+
+        phase_leap = ""  # none from a West Column
+        if (not is_west) and is_east_fit:
+            phase_leap = "\033[" "C"
+        if (not is_west) and (not is_east_fit):
+            phase_leap = "\033[" "D"
+
+        return phase_leap
 
     def ts_close_top_tb(self, ts: litpyglass.TerminalShadow) -> None:
         """Undo the Top Layer, if it is on, & take its last Cursor move into the Base Layer"""
@@ -605,20 +660,42 @@ class SqaxelsWorker:
         # Toggle or write into the Base Layer, in the order they came
 
         for char in chars:
-            pair_x = ts.base_place.column_x
-            pair_y = ts.base_place.row_y
+
+            # Leap the Cursor of the Base Layer from an East Column onto a West Column, before
+            # each Space toggles
+
+            if char == " ":
+                phase_leap = self.form_phase_leap_if(ts.base_place)
+                if phase_leap:
+                    ts.str_write_base_tb(phase_leap)
+
+            cell_x = ts.base_place.column_x
+            cell_y = ts.base_place.row_y
+            is_west = bool(cell_x % 2)  # a Pixel starts in Column 1, 3, 5, etc
+
+            is_text_space = char == b"\302\240".decode()  # U+00A0 No-Break Space, from ⌥␢
+            text_char = " " if is_text_space else char  # writes U+0020 Space for it, as Text
 
             if char == " ":
                 self.ts_toggle_pixel_tb(ts)
-            if "!" <= char <= "~":  # U+0021..U+007E
-                self.ts_write_char_base_tb(ts, char=char)
+            is_text = ("!" <= char <= "~") or is_text_space  # U+0021..U+007E, and the ⌥␢
+            if is_text and is_west:
+                self.ts_write_char_base_tb(ts, char=text_char)
+            if is_text and (not is_west):
+                self.ts_write_char_east_base_tb(ts, char=text_char)
 
-            # Forget what the Top Layer held at the Pair, since the Screen shows the Base Layer
-            # there now, and so neither a put back nor an Undo writes the Pair again
+            # Forget what the Top Layer held at the Cells written, the Pair or just its East Cell,
+            # since the Screen shows the Base Layer there now, and so neither a put back nor an
+            # Undo writes them again
 
-            for pair_xy in [(pair_x, pair_y), (pair_x + 1, pair_y)]:
-                if pair_xy in ts.top.write_by_xy.keys():
-                    ts.top_write_forget(pair_xy)
+            cell_xys = [(cell_x, cell_y)]
+            if is_west:
+                east_xy = (cell_x + 1, cell_y)
+                cell_xys.append(east_xy)
+
+            for cell_xy in cell_xys:
+                if cell_xy in ts.top.write_by_xy.keys():
+                    ts.top_write_forget(cell_xy)
 
         # Leap the Cursor of the Top Layer to where a Char stepped the Cursor in the Base Layer,
         # which moves no Cursor on Screen
@@ -757,6 +834,26 @@ class SqaxelsWorker:
         is_pixel = is_odd and is_fit and is_row
         return is_pixel
 
+    def is_either_column_place(self, place: litpyglass.TerminalPlace) -> bool:
+        """Say if the Cursor sits on the West or the East Column of a Pixel that fits, on a Row"""
+
+        column_x = place.column_x
+        x_max = place.x_max
+        x_width = place.x_width
+        row_y = place.row_y
+        y_height = place.y_height
+
+        assert 1 <= column_x, (column_x, x_width)
+        assert 1 <= x_max <= x_width, (x_max, x_width)
+
+        is_west = bool(column_x % 2)  # a Pixel starts in Column 1, 3, 5, etc
+        west_x = column_x if is_west else (column_x - 1)
+        is_fit = (west_x >= 1) and ((west_x + 1) <= x_max)  # its East Column is at or West of x_max
+        is_row = 1 <= row_y <= y_height
+
+        is_pixel = is_fit and is_row
+        return is_pixel
+
     def form_leap_text(self, caps: str) -> str:
         """Spell the step of one Square Pixel toward an Arrow Key, without any Pair"""
 
@@ -817,6 +914,7 @@ class SqaxelsWorker:
         """Write the Pair at the Cursor as Reverse if it is not, else as Plain, and stay put"""
 
         base_place = ts.base_place
+        assert self.is_pixel_place(base_place), (base_place,)  # West, after the leap
 
         assert litpyglass.SP == " "
         assert litpyglass.NO_SGR_PS == "\033[" "m"
@@ -867,16 +965,18 @@ class SqaxelsWorker:
         return is_reverse
 
     def ts_write_char_base_tb(self, ts: litpyglass.TerminalShadow, char: str) -> None:
-        """Write the Char & a Space as the Plain Pair at the Cursor, and step East if a Pixel fits"""
+        """Write the Char & a Space as the Plain Pair at the Cursor, and rest on its East Column"""
 
         base_place = ts.base_place
+        assert self.is_pixel_place(base_place), (base_place,)  # West
 
         assert litpyglass.SP == " "
         assert litpyglass.NO_SGR_PS == "\033[" "m"
 
-        assert "!" <= char <= "~", (char,)  # U+0021..U+007E
+        assert " " <= char <= "~", (char,)  # U+0020..U+007E, the Space only for an ⌥␢
 
         assert litpyglass.CUF_X.format("") == "\033[" "C"
+        assert litpyglass.CUB_X.format("") == "\033[" "D"
 
         assert litpyglass._2_COLUMNS_ == 2
         assert litpyglass._1_ROW_ == 1
@@ -888,29 +988,67 @@ class SqaxelsWorker:
         is_east_fit = ts.is_writable_place_after_strs(text=east_leap + "\033[" "C")
 
         # Write the Char into the West Column and a Space into the East, never Reverse, but step
-        # over each Cell that the Screen shows the same already, and stop at the next Sqaxel to
-        # the East, else back up to the Cursor
-
-        gw = litpyglass.GlassWorker()
-        back = gw.form_back_text(base_place)
+        # over each Cell that the Screen shows the same already, and then back up one Column, to
+        # rest on the East Column of the Pair
 
         plain = litpyglass.NO_SGR_PS  # reverts the Text Styles
         step = "\033[" "C"  # steps East over a Cell
+        back = "\033[" "D"  # steps West over a Cell, as from Column W+1 while waiting to wrap
 
         west_xy = (base_place.column_x, base_place.row_y)
         east_xy = (base_place.column_x + 1, base_place.row_y)
 
         west_text = char
         east_text = " "
-        if is_east_fit:  # else the Pair waits to wrap at the East edge, where no step goes
+        if is_east_fit:  # else no step goes East at the East edge
             if self.is_plain_cell_shown(ts, xy=west_xy, char=char):
                 west_text = step
             if self.is_plain_cell_shown(ts, xy=east_xy, char=" "):
                 east_text = step
 
         base_text = f"{plain}{west_text}{east_text}{back}"
+
+        ts.str_write_base_tb(base_text)
+
+    def ts_write_char_east_base_tb(self, ts: litpyglass.TerminalShadow, char: str) -> None:
+        """Write the Char Plain at an East Column, & step East onto the next Pixel if it fits"""
+
+        base_place = ts.base_place
+        assert self.is_either_column_place(base_place), (base_place,)
+        assert not (base_place.column_x % 2), (base_place,)  # East
+
+        assert litpyglass.NO_SGR_PS == "\033[" "m"
+
+        assert " " <= char <= "~", (char,)  # U+0020..U+007E, the Space only for an ⌥␢
+
+        assert litpyglass.CUF_X.format("") == "\033[" "C"
+        assert litpyglass.CUB_X.format("") == "\033[" "D"
+
+        assert litpyglass._1_COLUMN_ == 1
+        assert litpyglass._1_ROW_ == 1
+        assert ts.is_writeable_base_area(area_width=1, area_height=1), (base_place,)
+
+        # Look for a whole Pair to fit at the next Sqaxel to the East, so for its East Column too
+
+        is_east_fit = (base_place.column_x + 2) <= base_place.x_max
+
+        # Write the Char, never a Space after it, but step over the Cell if the Screen shows the
+        # same already, so as to rest on the West Column of the next Pixel, else back up over the
+        # Char, so as to rest on the East Column and never wait to wrap
+
+        plain = litpyglass.NO_SGR_PS  # reverts the Text Styles
+        step = "\033[" "C"  # steps East over a Cell
+        back = "\033[" "D"  # steps West over a Cell, as from Column W+1 while waiting to wrap
+
+        xy = (base_place.column_x, base_place.row_y)
+
+        char_text = char
+        if is_east_fit and self.is_plain_cell_shown(ts, xy=xy, char=char):
+            char_text = step
+
+        base_text = f"{plain}{char_text}{back}"
         if is_east_fit:
-            base_text = f"{plain}{west_text}{east_text}"
+            base_text = f"{plain}{char_text}"
 
         ts.str_write_base_tb(base_text)
 

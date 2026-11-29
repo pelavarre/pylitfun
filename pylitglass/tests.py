@@ -89,6 +89,12 @@ def main() -> None:
     _try_skater_fuzz_()  # ~3500ms, 24 Ptys at once, the slowest 10 steps at 150ms apart + 500ms
     _try_skater_edge_()  # ~3500ms, 4 Ptys at once, the slowest 10 → at 150ms apart + 500ms, then 3
     _try_skater_launch_edge_()  # 10 Ptys at once
+    _try_sqaxels_phase_text_()  # ~1ms, no Pty
+    _try_sqaxels_text_space_()  # ~1500ms, 1 Pty, of 3 ⏎ at 300ms apart
+    _try_sqaxels_phase_()  # ~2500ms, 14 Ptys at once, each a Twi and then another Strike and 3 ⏎
+    _try_sqaxels_phase_quit_()  # ~2500ms, 3 Ptys one after another, closed in place of 3 ⏎
+    _try_sqaxels_owner_drawing_()  # ~1500ms, 1 Pty, 40 Rows by 101 Columns
+    _try_sqaxels_east_char_ignored_()  # ~1ms, no Pty
     _try_sqaxels_park_()  # ~20000ms, 14 Ptys one after another
     _try_sqaxels_launch_()  # ~2500ms, 2 Ptys at once
     _try_sqaxels_chars_()  # ~3700ms, 2 Ptys one after another, the first of 8 strikes and 3 ⏎
@@ -1971,6 +1977,10 @@ def _try_sqaxels_grid_() -> None:
 
     leap_5_9 = "\033[5;9H"  # the first Strike of each case, since each launch starts at Row 1
 
+    back = "\033[D"  # a Char at a West Column leaves the Cursor on its East Column
+    east_leap = skid_trip + "\033[C"  # the first Return leaps East from an East Column
+    west_leap = skid_trip + "\033[D"  # but West, from the East Column of the last Pixel
+
     cases = (  # (the Bytes struck, the Bytes written, from Row 5 Column 9)
         (b"\033[2@", "\033[2@"),
         (b"\033[@", bell),  # an odd count of one
@@ -2008,29 +2018,60 @@ def _try_sqaxels_grid_() -> None:
         (b"\033[32100B", bell),  # the edge chops it
         (b"\033[C", "\033[C\033[C"),  # the → Key, a step of one Pixel
         (b" ", pair_toggle),  # a Space, with no Bell
-        (b"q", "\033[mq "),  # a Char & a Space as a Plain Pair, a step East, and no Bell
-        (b"!", "\033[m! "),  # U+0021, the first of them
-        (b"~", "\033[m~ "),  # U+007E, the last of them
+        (b"q", "\033[mq " + back),  # a Char & a Space as a Plain Pair, and no Bell
+        (b"!", "\033[m! " + back),  # U+0021, the first of them
+        (b"~", "\033[m~ " + back),  # U+007E, the last of them
         (
             b"Twin",
-            "\033[mT " + skid_trip + "\033[mw " + skid_trip + "\033[mi " + skid_trip + "\033[mn ",
-        ),  # a pasted Text, one Strike
-        (b" q", pair_toggle + skid_trip + "\033[mq "),  # never Reverse, not even over a live Sqaxel
+            "\033[mT "
+            + back
+            + skid_trip
+            + "\033[mw"
+            + skid_trip
+            + "\033[mi "
+            + back
+            + skid_trip
+            + "\033[mn",
+        ),  # a pasted Text, one Strike, that comes out as Twin
+        (
+            b" q",
+            pair_toggle + skid_trip + "\033[mq " + back,
+        ),  # never Reverse, not over a live Sqaxel
         (
             b"q ",
-            "\033[mq " + skid_trip + pair_toggle,
-        ),  # a Space toggles the next Sqaxel, and stays put
+            "\033[mq " + back + skid_trip + "\033[C" + skid_trip + pair_toggle,
+        ),  # a Space leaps East off the East Column, toggles the next Sqaxel, and stays put
         (
             b"a b",
-            "\033[ma " + skid_trip + pair_toggle + skid_trip + "\033[mb ",
+            "\033[ma "
+            + back
+            + skid_trip
+            + "\033[C"
+            + skid_trip
+            + pair_toggle
+            + skid_trip
+            + "\033[mb "
+            + back,
         ),  # so the 'b' lands over the Space
         (
             b"\033[77Gqq",
-            "\033[77G" + skid_trip + "\033[mq " + skid_trip + "\033[mq \b",
-        ),  # no Pixel fits East of Column 79
+            "\033[77G" + skid_trip + "\033[mq " + back + skid_trip + "\033[mq",
+        ),  # the second 'q' fills the East Column of Pixel 77 and steps East to Column 79
+        (
+            b"\033[79Gq",
+            "\033[79G" + skid_trip + "\033[mq " + back,
+        ),  # the last Pixel of the Row, which leaves the Cursor on Column 80
+        (
+            b"\033[79Gqq",
+            "\033[79G" + skid_trip + "\033[mq " + back + skid_trip + "\033[mq" + back,
+        ),  # no Pixel fits East of Column 80, so the Cursor stays on it, and not waiting to wrap
+        (
+            b"\033[79Gqqq",
+            "\033[79G" + skid_trip + "\033[mq " + back + 2 * (skid_trip + "\033[mq" + back),
+        ),  # a third 'q' writes over the second
         ("é".encode(), bell),  # no US Ascii
         (b"\t", bell),  # a ⇥ Tab, with no Pin to feed a Large Circle into
-        ("aé".encode(), "\033[ma " + skid_trip + bell),
+        ("aé".encode(), "\033[ma " + back + east_leap + skid_trip + bell),  # leaps, then rings
         (b"\033[g", bell),  # a lowercase g, not the ⎋[⇧G that leaps to a Column
     )
 
@@ -2055,8 +2096,22 @@ def _try_sqaxels_grid_() -> None:
         # Each Return rings no Bell, since sqaxels.py does nothing else with it, so only the
         # Write that parks the Cursor, below the grid, follows a trip
 
+        return_leaps_by_struck = {  # the Strikes that leave the Cursor on an East Column
+            b"q": east_leap,
+            b"!": east_leap,
+            b"~": east_leap,
+            b" q": east_leap,
+            b"a b": east_leap,
+            b"\033[79Gq": west_leap,
+            b"\033[79Gqq": west_leap,
+            b"\033[79Gqqq": west_leap,
+        }
+        return_leaps = ""
+        if struck in return_leaps_by_struck.keys():
+            return_leaps = return_leaps_by_struck[struck]
+
         park_trip = "" if (struck == b"\033[;H") else skid_trip
-        want = leap_5_9 + skid_trip + want_text + park_trip
+        want = leap_5_9 + skid_trip + want_text + return_leaps + park_trip
         got = screen_decode[hail_at:farewell_at]
         assert got == want, (struck, got, want)
 
@@ -2085,6 +2140,317 @@ def _try_sqaxels_return_() -> None:
 
         bells_count = screen_decode.count("\a")
         assert bells_count == bells_want, (steps, bells_count, bells_want, screen_decode)
+
+
+def _try_sqaxels_text_space_() -> None:
+    """Try sqaxels.py writing a Space as Text at each ⌥␢, with no Bell, as specs.md § 11 says"""
+
+    replies = b"\033[5;9R\033[8;24;80t"  # Row 5 Column 9, on a Screen 24 high, 80 wide
+    steps = (b"T", b"\302\240", b"D")  # a T, the U+00A0 No-Break Space of an ⌥␢, and a D
+
+    with tempfile.TemporaryDirectory() as cwd:
+        quit, terminal_bytes = _try_sqaxels_pty_in_(steps, replies, cwd)
+        with open(os.path.join(cwd, "io.typescript"), "rb") as f:
+            typescript = f.read().decode()
+
+    screen_decode = terminal_bytes.decode(errors="replace")
+    assert quit, (screen_decode,)
+
+    # Find the T, the Space, and the D side by side from Row 1 Column 1, and the park after them
+
+    assert typescript.startswith("T D"), (typescript,)
+    assert "\033[7m" not in typescript, (typescript,)  # no Pixel toggled
+    assert "\a" not in screen_decode, (screen_decode,)  # no Bell rung
+
+
+def _try_sqaxels_phase_text_() -> None:
+    """Try sqaxels.py resting the Cursor on an East Column after a Char, as specs.md § 11 says"""
+
+    sw = sqaxels.SqaxelsWorker()
+
+    def paste_chars(chars: str, from_x: int) -> tuple[FakeWriteBoss, litpyglass.TerminalShadow]:
+        fake = FakeWriteBoss()
+        boss = typing.cast(litpyglass.TerminalBoss, fake)
+        ts = litpyglass.TerminalShadow(boss)
+        ts.shadow_read_data_else(b"\033[1;1R")
+        ts.shadow_read_data_else(b"\033[8;24;80t")  # a Screen 24 high, 80 wide
+
+        ts.str_write_base_tb(f"\033[1;{from_x}H")
+        sw.ts_take_chars_tb(ts, chars=chars)
+        return (fake, ts)
+
+    # Paste Twin into 4 Columns, & leave the Cursor on Column 5, by these Writes, Byte by Byte
+
+    fake, ts = paste_chars("Twin", from_x=1)
+    write_by_xy = ts.base.write_by_xy
+    assert "".join(write_by_xy[(_, 1)][1] for _ in range(1, 5)) == "Twin", (write_by_xy,)
+    assert ts.base_place.column_x == 5, (ts.base_place,)
+
+    writes_want = [b"\033[1;1H", b"\033[mT \033[D", b"\033[mw", b"\033[mi \033[D", b"\033[mn"]
+    assert fake.writes == writes_want, (fake.writes, writes_want)
+
+    # Leave the Space after the last Char of Twi in the East Column, and the Cursor on it
+
+    cases = (  # (the Chars pasted, from Column, the Row 1 Text it leaves, the Column of the Cursor)
+        ("T", 1, "T ", 2),
+        ("Tw", 1, "Tw", 3),
+        ("Twi", 1, "Twi ", 4),
+        ("Twin", 1, "Twin", 5),
+        ("Twin", 77, "Twin", 80),  # the 'n' lands on the East Column of the last Pixel, & stays
+        ("T", 79, "T ", 80),  # the last Pixel of a Screen 80 wide
+        ("TT", 79, "TT", 80),  # a Char at the last Column stays on it, and never waits to wrap
+        ("TTT", 79, "TT", 80),  # and a further Char writes over that Cell
+    )
+    for chars, from_x, text_want, column_want in cases:
+        _, ts = paste_chars(chars, from_x=from_x)
+        write_by_xy = ts.base.write_by_xy
+        text_got = "".join(write_by_xy[(_, 1)][1] for _ in range(from_x, from_x + len(text_want)))
+        assert text_got == text_want, (chars, from_x, text_got, text_want)
+        assert ts.base_place.column_x == column_want, (chars, from_x, ts.base_place)
+
+    # Write a Plain Space for each ⌥␢, as for any Char, West or East, and toggle no Pixel
+
+    text_space = b"\302\240".decode()  # U+00A0 No-Break Space, which the ⌥␢ sends
+    space_cases = (  # (the Chars pasted, the Row 1 Text it leaves, the Column of the Cursor)
+        ("Twin" + text_space + "D", "Twin D", 7),  # the Space at a West Column, the D at its East
+        ("Tw" + text_space, "Tw  ", 4),  # the Space at a West Column rests on the East Column
+        ("T" + text_space, "T ", 3),  # the Space at an East Column steps East onto the next Pixel
+        (text_space + text_space, "  ", 3),
+    )
+    for chars, text_want, column_want in space_cases:
+        _, ts = paste_chars(chars, from_x=1)
+        write_by_xy = ts.base.write_by_xy
+        text_got = "".join(write_by_xy[(_, 1)][1] for _ in range(1, 1 + len(text_want)))
+        in_force = litpyglass.TerminalLayer.text_styles_in_force
+        styles_got = list(in_force(write_by_xy[(_, 1)][0]) for _ in range(1, 1 + len(text_want)))
+        assert text_got == text_want, (chars, text_got, text_want)
+        assert not any(styles_got), (chars, styles_got)  # no Reverse, so no Pixel toggled
+        assert ts.base_place.column_x == column_want, (chars, ts.base_place)
+
+    # Leap off the East Column before each Space of a paste toggles, East of a Twi, else West of
+    # a T at the last Pixel, & toggle the Pixel it lands on, whose Cells the Space leaves Reverse
+
+    reverse = "\033[7m"
+    for chars, from_x, toggle_x in (("Twi ", 1, 5), ("T ", 79, 79)):
+        _, ts = paste_chars(chars, from_x=from_x)
+        write_by_xy = ts.base.write_by_xy
+        for cell_x in (toggle_x, toggle_x + 1):
+            write_styles, write_char = write_by_xy[(cell_x, 1)]
+            assert (reverse in write_styles) and (write_char == " "), (chars, cell_x, write_by_xy)
+
+        assert ts.base_place.column_x == toggle_x, (chars, from_x, ts.base_place)
+
+    # Leap East from an East Column when a whole Pair fits there, else West, and leap from no
+    # West Column, as the Spec says for a Screen 80 wide and 81 wide
+
+    for x_width in (80, 81):
+        for column_x, leap_want in (
+            (1, ""),
+            (2, "\033[C"),
+            (78, "\033[C"),
+            (79, ""),
+            (80, "\033[D"),
+        ):
+            place = litpyglass.TerminalPlace(
+                column_x=column_x, x_max=80, x_width=x_width, row_y=1, y_height=24
+            )
+            assert sw.is_either_column_place(place), (place,)
+
+            leap_got = sw.form_phase_leap_if(place)
+            assert leap_got == leap_want, (leap_got, leap_want, place)
+
+    for column_x, x_max in ((81, 80), (79, 78), (80, 78)):  # past the last Pixel that fits
+        place = litpyglass.TerminalPlace(
+            column_x=column_x, x_max=x_max, x_width=80, row_y=1, y_height=24
+        )
+        assert not sw.is_either_column_place(place), (place,)
+
+
+def _try_sqaxels_phase_() -> None:
+    """Try sqaxels.py leaping East or West off an East Column, first, as specs.md § 11 says"""
+
+    replies = b"\033[5;9R\033[8;24;80t"  # Row 5 Column 9, on a Screen 24 high, 80 wide
+
+    skid_trip = "\033[A\033[B"  # a trip up and back, in front of each Write below Row 1
+    pair_toggle = "\033[7m  \033[m\b\b"  # a Space leaves a Reverse Pair, and steps back
+    edge_toggle = "\033[7m  \033[m\b"  # but steps back one Column from the wait to wrap
+    bell = "\a"
+
+    leap_5_9 = b"\033[5;9H"  # the first Strike of each case, since each launch starts at Row 1
+
+    # Struck after a Twi, which leaves the Cursor on Column 12, so that each Strike leaps East
+    # to Column 13 first, or after a T at Column 79, which leaves the Cursor on Column 80, so that
+    # each Strike leaps West to Column 79 first
+
+    twi_text = skid_trip + "\033[mT \033[D" + skid_trip + "\033[mw" + skid_trip + "\033[mi \033[D"
+    east_text = skid_trip + "\033[79G" + skid_trip + "\033[mT \033[D"
+
+    east_leap = skid_trip + "\033[C"
+    west_leap = skid_trip + "\033[D"
+
+    cases = (  # (the Bytes struck, the Bytes written, and the Bytes written at the far East)
+        (b" ", east_leap + skid_trip + pair_toggle, west_leap + skid_trip + edge_toggle),
+        (b"\033[C", east_leap + skid_trip + "\033[C\033[C", west_leap + skid_trip + "\033[D\033[D"),
+        (b"\t", east_leap + skid_trip + bell, west_leap + skid_trip + bell),  # no Pin to feed
+        (b"\033[Z", east_leap, west_leap),  # no Sqaxel to write Arrows over
+        (b"\033[2C", east_leap + skid_trip + "\033[2C", west_leap + skid_trip + bell),  # an edge
+        (b"\r", east_leap, west_leap),  # a Return does nothing else
+        ("é".encode(), east_leap + skid_trip + bell, west_leap + skid_trip + bell),
+    )
+
+    # Strike each case after Twi, and again after T at Column 79
+
+    runs: list[tuple[tuple[bytes, ...], str]] = list()
+    for struck, east_want, west_want in cases:
+        runs.append(((leap_5_9, b"Twi", struck), twi_text + east_want))
+        runs.append(((leap_5_9, b"\033[79G", b"T", struck), east_text + west_want))
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=len(runs)) as executor:
+        results = tuple(executor.map(lambda run: _try_sqaxels_pty_(run[0], replies), runs))
+
+    for (steps, want_text), (quit, screen_decode) in zip(runs, results):
+        assert quit, (steps, screen_decode)  # the 3 Returns quit it
+
+        hail = _SQAXELS_HAIL_  # reverts Text Styles, shows the Real Cursor, leaps to the upper left
+        hail_at = screen_decode.index(hail) + len(hail)
+        park_found = re.search(
+            "\r(\033\\[[0-9]+[AB])?" + "\r" + re.escape(_SKATER_HAIL_), screen_decode
+        )
+        assert park_found, (steps, screen_decode)
+        farewell_at = park_found.start()
+
+        want = "\033[5;9H" + want_text + skid_trip  # the park's own trip, and no leap before it
+        got = screen_decode[hail_at:farewell_at]
+        assert got == want, (steps, got, want)
+
+
+def _try_sqaxels_phase_quit_() -> None:
+    """Try sqaxels.py saving a Cursor in an East Column, and replaying it there, per specs.md § 11"""
+
+    replies = b"\033[5;9R\033[8;24;80t"  # Row 5 Column 9, on a Screen 24 high, 80 wide
+
+    # Close the Pty in place of striking 3 Returns, since each Return leaps the Cursor off an
+    # East Column before it counts toward the quit, and the end of the Input quits as well
+
+    with tempfile.TemporaryDirectory() as cwd:
+        _try_sqaxels_closed_in_((b"\033[5;9H", b"Twi"), replies, cwd)
+        with open(os.path.join(cwd, "io.typescript"), "rb") as f:
+            typescript = f.read().decode()
+
+        # Move relative from Row 1 Column 1 to Column 9 Row 5, write Twi, and rest on Column 12
+        # with no Move more, then park as ever, from Row 5
+
+        want = "\033[8C\033[4BTwi\r\033[2B"
+        assert typescript == want, (typescript, want)
+
+        # Replay it there, and save the same Bytes again, from another launch place, twice
+
+        for again_replies in (b"\033[20;1R\033[8;24;80t", replies):
+            _try_sqaxels_closed_in_((), again_replies, cwd)
+            with open(os.path.join(cwd, "io.typescript"), "rb") as f:
+                again = f.read().decode()
+            assert again == typescript, (again, typescript)
+
+        # Leap the Cursor East at the next Strike but a Char, and save it there, a Column past
+
+        quit, terminal_bytes = _try_sqaxels_pty_in_((), replies, cwd)
+        assert quit, (terminal_bytes,)
+        with open(os.path.join(cwd, "io.typescript"), "rb") as f:
+            leaped = f.read().decode()
+
+    leaped_want = "\033[8C\033[4BTwi\033[1C\r\033[2B"
+    assert leaped == leaped_want, (leaped, leaped_want)
+
+
+def _try_sqaxels_closed_in_(strike_steps: tuple[bytes, ...], replies: bytes, cwd: str) -> None:
+    """Run sqaxels.py on a Pty in a directory, strike each step, then close the Pty, & wait"""
+
+    master_fileno, slave_fileno = pty.openpty()
+    path = os.path.join(os.path.dirname(litpyglass.__file__), "sqaxels.py")
+    argv = [sys.executable, path, "--"]  # no -I, since it imports litpyglass from beside itself
+    process = subprocess.Popen(
+        argv, stdin=slave_fileno, stdout=slave_fileno, stderr=slave_fileno, cwd=cwd
+    )
+    os.close(slave_fileno)
+
+    terminal_output = bytearray()
+
+    _pty_read_till_marker_(master_fileno, terminal_output, b"\033[6n\033[18t")
+    os.write(master_fileno, replies)
+    _pty_read_till_marker_(master_fileno, terminal_output, _SQAXELS_HAIL_.encode())
+    _pty_read_for_seconds_(master_fileno, terminal_output, 0.15)  # the Replies count as Frames
+
+    for data in strike_steps:
+        os.write(master_fileno, data)
+        _pty_read_for_seconds_(master_fileno, terminal_output, 0.15)  # over the 100ms gap
+
+    os.close(master_fileno)  # the Child reads the end of its Input
+
+    process.wait(timeout=10)  # not its exit code, since a Child with no Terminal left says 120
+
+
+def _try_sqaxels_owner_drawing_() -> None:
+    """Try sqaxels.py replaying the docs/io.typescript drawing & saving it back, per specs.md § 11"""
+
+    docs_path = os.path.join(os.path.dirname(os.path.dirname(litpyglass.__file__)), "docs")
+    docs_join = os.path.join(docs_path, "io.typescript")
+    with open(docs_join, "rb") as f:
+        before = f.read()
+
+    replies = b"\033[1;1R\033[8;40;101t"  # Row 1 Column 1, on a Screen 40 high, 101 wide
+
+    with tempfile.TemporaryDirectory() as cwd:
+        with open(os.path.join(cwd, "io.typescript"), "wb") as f:
+            f.write(before)  # a copy, never the original
+
+        quit, terminal_bytes = _try_sqaxels_pty_in_((), replies, cwd)
+        assert quit, (terminal_bytes,)
+
+        with open(os.path.join(cwd, "io.typescript"), "rb") as f:
+            after = f.read()
+
+    assert after == before, (len(after), len(before))
+
+
+def _try_sqaxels_east_char_ignored_() -> None:
+    """Try sqaxels.py reading no Char in an East Column, for a feed or a hold, per specs.md § 11"""
+
+    sw = sqaxels.SqaxelsWorker()
+
+    # Roll the same Large Circles for 3 ⇥ after a 'q' lands in the East Column of the Pair of the
+    # '1' that feeds a 🟠, the West Column of which is a Char the reading accepts, as 'Tw' lands
+
+    hi_rows = ("1..XX.....", "XXXXXXXXXX", "...XX..X.X", "X1.....XXX")
+    circle_rows_want = _sqaxels_circle_rows_got_(hi_rows, tab_count=3)
+    assert "H" in "".join(circle_rows_want), (circle_rows_want,)  # a 🟠 does roll
+
+    for pin_x, pin_y in ((9, 5), (11, 8)):  # each '1' that touches a Pin
+        _, ts = _sqaxels_rows_shadow_(hi_rows)
+        ts.str_write_base_tb(f"\033[{pin_y};{pin_x}H")
+        sw.ts_take_chars_tb(ts, chars="1q")
+
+        write_by_xy = ts.base.write_by_xy
+        assert write_by_xy[(pin_x, pin_y)][1] == "1", (write_by_xy[(pin_x, pin_y)],)
+        assert write_by_xy[(pin_x + 1, pin_y)][1] == "q", (write_by_xy[(pin_x + 1, pin_y)],)
+
+        circle_rows_got = _sqaxels_circle_rows_base_got_(hi_rows, base=ts.base, tab_count=3)
+        assert circle_rows_got == circle_rows_want, (pin_x, pin_y, circle_rows_got)
+
+    # Read the same hold of 3 ⇥ after a 'q' lands in the East Column of a '3', which a Pin that
+    # flows nowhere touches
+
+    and_rows = ("1.......", "XXXXXX..", "...X.XXX", "XXXXXX..", "1.......")
+    hold_rows = and_rows[:2] + ("...X.XXX.3",) + and_rows[3:]
+    hold_want = _sqaxels_hold_tabs_got_else_(hold_rows)
+    assert hold_want == 3, (hold_want,)
+
+    _, ts = _sqaxels_rows_shadow_(hold_rows)
+    ts.str_write_base_tb("\033[7;27H")  # onto the Pair of the '3', 9 Sqaxels past Column 9
+    sw.ts_take_chars_tb(ts, chars="3q")
+    assert ts.base.write_by_xy[(28, 7)][1] == "q", (ts.base.write_by_xy[(28, 7)],)
+
+    hold_got = _sqaxels_base_hold_tabs_got_else_(ts.base)
+    assert hold_got == hold_want, (hold_got, hold_want)
 
 
 def _try_sqaxels_park_() -> None:
@@ -2188,8 +2554,8 @@ def _try_sqaxels_chars_() -> None:
 
         assert quit, (steps, terminal_bytes)
 
-        # Keep each Char Plain in the West Column of its Sqaxel, with a Plain Space to its East,
-        # but keep no Plain Space at the East end of a Row
+        # Keep each Char Plain, with a Plain Space after the Char at a West Column, which the next
+        # Char at the East Column writes over, but keep no Plain Space at the East end of a Row
 
         # Keep every Move relative, from Row 1 Column 1 to the Pixel at Row 5 Column 9, and so on,
         # then park with a Return and a Move down 2 Rows, from Row 6 to Row 8
@@ -2198,8 +2564,8 @@ def _try_sqaxels_chars_() -> None:
             "\033[8C\033[4B"
             "\033[m"
             "\033[7m  \033[m"
-            "T w i n"
-            "\033[1D\033[1B"
+            "Twin"
+            "\033[2D\033[1B"
             "_ -"
             "\033[1D\r\033[2B"
         )
@@ -2752,8 +3118,17 @@ def _try_sqaxels_tied_fan_() -> None:
 def _sqaxels_circle_rows_got_(rows: tuple[str, ...], tab_count: int) -> tuple[str, ...]:
     """Roll Large Circles over a drawing for so many ⇥, and spell where they sit, H hi & L lo"""
 
-    sw = sqaxels.SqaxelsWorker()
     base = _sqaxels_rows_base_(rows)
+    circle_rows = _sqaxels_circle_rows_base_got_(rows, base=base, tab_count=tab_count)
+    return circle_rows
+
+
+def _sqaxels_circle_rows_base_got_(
+    rows: tuple[str, ...], base: litpyglass.TerminalLayer, tab_count: int
+) -> tuple[str, ...]:
+    """Roll Large Circles over a Base Layer for so many ⇥, and spell where they sit, per Row"""
+
+    sw = sqaxels.SqaxelsWorker()
 
     circle_by_xy: dict[tuple[int, int], str] = dict()
     hold_by_out_xys: dict[tuple[tuple[int, int], ...], tuple[str, str, int]] = dict()
@@ -2884,6 +3259,11 @@ def _try_sqaxels_circles_() -> None:
     _, east_undo_2 = _sqaxels_circles_wants_at_(
         hi_rows, circle_rows=("", "🟠🟠", "", ""), at_x=11, at_y=5
     )
+    east_home = "\033[2D\033[1A"  # the Undo ends by leaping to the Cursor of the Top Layer
+    assert east_undo_2.endswith(east_home), (east_undo_2,)
+
+    # Leave the Cursor of the Base Layer where the '0' left it, one Column West of that
+    rest_undo_2 = east_undo_2.removesuffix(east_home) + "\033[3D\033[1A"
     east_lo_hi_top_2, _ = _sqaxels_circles_wants_at_(
         hi_rows, circle_rows=("", "🔵🟠", "", ""), at_x=11, at_y=5
     )
@@ -3008,17 +3388,21 @@ def _try_sqaxels_circles_() -> None:
             top_1 + skid_trip + "\033[C\033[C" + bell + moved_east_undo_1,
         ),
         (  # a '0' struck over the '1' goes under the 🟠 & steps the Cursor East, over the Space
-            # that the Screen shows already, and the 🟠 stays as it is, and the next ⇥ rolls it,
-            # and feeds a 🔵 in
+            # that the Screen shows already, & back onto it, and the 🟠 stays as it is, and the
+            # next ⇥ leaps the Cursor East onto the next Pixel, rolls the 🟠, and feeds a 🔵 in
             hi_rows,
             (tab, b"0", tab),
             top_1
             + skid_trip
-            + "\033[m0\033[C"
+            + "\033[m0\033[C\033[D"
             + skid_trip
-            + "\033[5;11H"
+            + "\033[5;10H"
+            + skid_trip
+            + "\033[C"
             + east_lo_hi_top_2
-            + east_undo_2,
+            + rest_undo_2
+            + skid_trip
+            + "\033[5;11H",
         ),
         (  # a 'q' struck over the Pin, after an Arrow moves the Cursor there in the Top Layer,
             # kills its Sqaxel, and so drops its 🟠, which clears the Top Layer at once, before
@@ -3028,9 +3412,10 @@ def _try_sqaxels_circles_() -> None:
             top_1
             + (skid_trip + "\033[B")
             + (skid_trip + "\033[6;9H")
-            + (skid_trip + "\033[mq ")
-            + (skid_trip + "\033[6;11H")
+            + (skid_trip + "\033[mq \033[D")
+            + (skid_trip + "\033[6;10H")
             + q_undo
+            + (skid_trip + "\033[C")
             + bell,
         ),
         (  # a ⇧⇥ forgets the 🟠, and writes the Arrows over it with no Undo, so the ⇥ after it
@@ -3767,6 +4152,12 @@ def _sqaxels_hold_tabs_got_else_(rows: tuple[str, ...]) -> int | None:
     """Replay a drawing into a Shadow, & read the hold of ⇥ that sqaxels.py reads out of it"""
 
     base = _sqaxels_rows_base_(rows)
+    hold_tabs = _sqaxels_base_hold_tabs_got_else_(base)
+    return hold_tabs
+
+
+def _sqaxels_base_hold_tabs_got_else_(base: litpyglass.TerminalLayer) -> int | None:
+    """Read the hold of ⇥ that sqaxels.py reads out of a Base Layer"""
 
     sw = sqaxels.SqaxelsWorker()
     write_by_xy = dict(base.write_by_xy)  # clones
@@ -4150,14 +4541,27 @@ def _try_sqaxels_text_once_() -> None:
     fake, ts = _sqaxels_rows_shadow_(("XXX", "b.."))
     ts.str_write_base_tb("\033[6;9H")  # onto the Plain Pair 'b ', which a Char struck rewrites
     sw.ts_take_chars_tb(ts, chars="a")
-    assert fake.writes[-1] == b"\033[ma\033[C", (fake.writes[-1],)
+    assert fake.writes[-1] == b"\033[ma\033[C\033[D", (fake.writes[-1],)  # and rests on its East
 
-    sw.ts_take_chars_tb(ts, chars="c")  # onto a Pair never written, so with a Space, which may
-    assert fake.writes[-1] == b"\033[mc ", (fake.writes[-1],)  # cover old Text
+    ts.str_write_base_tb("\033[6;11H")  # onto a Pair never written
+    sw.ts_take_chars_tb(ts, chars="c")  # so with a Space, which may cover old Text
+    assert fake.writes[-1] == b"\033[mc \033[D", (fake.writes[-1],)
 
     ts.str_write_base_tb("\033[5;9H")  # onto a live Sqaxel, where the Space East is in Reverse
     sw.ts_take_chars_tb(ts, chars="x")
-    assert fake.writes[-1] == b"\033[mx ", (fake.writes[-1],)
+    assert fake.writes[-1] == b"\033[mx \033[D", (fake.writes[-1],)
+
+    # Write just the Char at an East Column, over the Space written there, and then step East
+    # onto the West Column of the next Pair, and step East over a Char the Screen shows already
+
+    sw.ts_take_chars_tb(ts, chars="y")
+    assert fake.writes[-1] == b"\033[my", (fake.writes[-1],)
+    assert ts.base_place.column_x == 11, (ts.base_place,)
+
+    ts.str_write_base_tb("\033[5;10H")  # back onto the East Column of the Pair of the 'x'
+    sw.ts_take_chars_tb(ts, chars="y")
+    assert fake.writes[-1] == b"\033[m\033[C", (fake.writes[-1],)
+    assert ts.base_place.column_x == 11, (ts.base_place,)
 
     # Write the Space East of a Char over a Letter, though the Base Layer holds that Space in
     # Plain, since the Top Layer holds a C there, and the Screen shows that instead
@@ -4168,7 +4572,7 @@ def _try_sqaxels_text_once_() -> None:
     writes_before = len(fake.writes)
 
     sw.ts_take_chars_tb(ts, chars="a")
-    letter_wants = [b"\033[6;11H", b"\033[ma ", b"\033[6;13H"]
+    letter_wants = [b"\033[6;11H", b"\033[ma \033[D", b"\033[6;12H"]
     assert fake.writes[writes_before:] == letter_wants, (fake.writes[writes_before:],)
 
     # Write a Char under a Large Circle once, with the Space East of it, since a Large Circle is
@@ -4181,7 +4585,7 @@ def _try_sqaxels_text_once_() -> None:
     writes_before = len(fake.writes)
 
     sw.ts_take_chars_tb(ts, chars="a")
-    assert fake.writes[writes_before:] == [b"\033[ma ", b"\033[5;11H"], (fake.writes,)
+    assert fake.writes[writes_before:] == [b"\033[ma \033[D", b"\033[5;10H"], (fake.writes,)
     assert sorted(ts.top.write_by_xy.keys()) == [(11, 5), (12, 5)], (ts.top.write_by_xy,)
 
     sw.ts_rewrite_live_circles_top_tb(ts, circle_by_xy=circle_by_xy, hold_by_out_xys=dict())
