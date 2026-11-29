@@ -1,6 +1,6 @@
 # Py File Repairs
 
-On styling Python so that you judge it well without scrolling
+On styling Python so that you judge it well, without scrolling
 
 **Contents**
 
@@ -22,40 +22,40 @@ On styling Python so that you judge it well without scrolling
 You have a Py File open, and someone asks you: is it right?
 
 This book is about that moment.
-You are the judge, and we are the people who wrote the file.
+You are the judge, and we are the people who shipped the file.
 Our job is to make your verdict quick, sure, and correct.
 
-We respect how small your glance is.
-We try to never give you the feeling
-that you must flip back and forth to make sense of a screen.
+A quick glance has a size.
+It is one screen, read once, with no scrolling and no jumping to another file.
+As soon as you look away from the lines in front of you, the glance is over.
 
-Our work does go better when you put up a portrait screen in place of a landscape screen.
-For example, we can review 70 lines of code at a time, in place of 35.
-Bigger displays and younger eyes can take in more lines at once.
-But 2X taller means 2X more lines, however many lines that is for you.
+We respect how small your glance is.
+We try to never give you the feeling that you must flip back and forth to make sense of a screen.
+
+Our work serves you even better
+when you do put up a portrait screen in place of a landscape screen.
+For example, you can glance over 70 lines of code at a time, in place of 35.
+Bigger displays and younger eyes can take more lines into a glance.
+2X taller does mean 2X more lines, however many lines that is for you.
 
 
 ### Why you give us work for hire
 
 We succeed at listening.
 We hear you so very well that we come out delivering early, under budget, and beyond spec.
-We take quick sure correct verdicts from you, one after another.
-Together with you, we walk on out, step by step: quick quick to get to where you're going.
+We take a series of quick sure correct verdicts from you.
+Together, you & we walk on out, step by step: quick quick to get to where you're going.
 
 Even when you're not in the room,
 we're still chasing after our one measure that matters most:
-your time to an accurate verdict.
+the time to your next accurate verdict.
 
 To raise your accuracy, to save you time,
 we will accept difficulties.
 We can spend more time writing the code,
-we can add more lines of code,
-and we can even resort to writing clever code.
+or add more lines of code,
+or even resort to writing clever code.
 Whatever it takes to keep your verdict quick, sure, and correct.
-
-A glance has a size.
-It is one screen, read once, with no scrolling and no jump to another file.
-Each time you must leave the lines in front of you, the glance is over.
 
 <!-- todo: give this text a home
 
@@ -81,25 +81,28 @@ so then we don't demand that you make the time up front now to judge it well.
 
 ### What a Py File Repair is & how this book was built
 
-We say a "repair" is a small change to how a Py File was written.
+We say a Repair is a small good change to how a Py File was written.
 
 Most of our repairs leave the results the same, and make the page quicker to judge.
 Some of our repairs turn a quiet wrong answer into a loud stop.
 
 Code can still need repairs today,
 even while it's not producing wrong or late answers,
-just because we do hold strong reasons to fear it will turn out bad tomorrow.
+just because you hold well the strong reasons to fear it will turn out bad tomorrow.
 
-Each section of this book shows one change as a repair, from Python Before to Python After,
-and then spells out what good this change does.
+Each section of this book shows one change as a repair,
+from the Python Before to the Python After,
+and then spells out what good this small change does.
 Some of our repairs will look odd when placed beside more conventional Python.
-We run a small shop,
+In our work for hire, we run a small shop,
 where only a few people read, edit, and judge the code.
-We're inviting you to weigh each repair by its gain,
-to keep only our repairs that earn their place with you.
+You can weigh our every repair by its gain.
+You can keep only our repairs that earn their place with you.
 
-This book climbs up, from the simplest points to the least simple.
-Inside each part, the most obvious point comes first, and the least obvious point comes last.
+This book splits into parts, and climbs up across them.
+The simplest parts come first, the less simple next.
+And inside of each part,
+the most obvious repair comes first, and the least obvious repair comes last.
 Names come last of all, because good style in names is the hardest sell.
 
 | Part | Scale | Question you ask |
@@ -164,8 +167,8 @@ but to say just 'list(' we do say just 'list(', and not '['.
 We write out 'dict(', 'list(', 'set(', and 'tuple(', in this same way.
 When a word can replace a glyph, we write the word.
 
-We never just write the blurrier '{:,' and '[,' and '{,' and '(,' marks
-that we could write instead.
+We never write the blurrier '{:,' and '[,' and '{,' and '(,' marks,
+when we don't have to.
 
 
 ## 1.3 Say which part of the dict we mean
@@ -183,7 +186,7 @@ if key in ages.keys():
 ```
 
 A dict has three memberships: keys, values, and items.
-A bare 'in' picks one of them in silence.
+A bare 'in' picks one of them in a silence that slides on by, not much reviewed.
 The After line also tells you that 'ages' is dict-like,
 without the scroll up to where we built it.
 
@@ -212,13 +215,16 @@ if letter in vowels:
 
 A list prints in the order we wrote it, today and tomorrow.
 A set prints in an order nobody chose.
-You compare today's print against yesterday's, and
-a reorder is noise that hides a real change.
+When you compare today's print against yesterday's,
+a reorder is noise that hides real change.
 
+Each list keeps one order, chosen once, on purpose.
 We reach for a set only to drop duplicates, to do set algebra,
 or to test membership at a size that matters.
-We sort a set before we print it.
-Each list keeps one order, chosen once, with its reason.
+We sort a set before we print it,
+to give it order again, after Python cleverly took the order out of the set.
+Sometimes we'll even cleverly substitute a dict for the set of its keys,
+just to get ourselves out of the work of having to mess with the order of things.
 
 
 ## 1.5 Name the short list you can see
@@ -237,16 +243,19 @@ if after in string.ascii_letters:
 
 The Before line asks a library to decide.
 You must recall what the library says for every character there is.
-The After line names 52 letters, and you can go and count them.
+The After line names 52 letters, and you can print them.
 
-One library test of ours, 'unicodedata.combining',
-said yes to 934 characters where we meant 5 vowels.
+One library test of ours, involving 'unicodedata.combining',
+said yes to 934 characters where we meant just the five "aeiou" English vowels.
 Nobody saw that at a glance.
-Before we swap a wide test for a narrow one, we prove the results are the same, and we say the count.
 
 However, we'd have to write this repair as 'if after in tuple(string.ascii_letters):',
 unless we can persuade you that 'after' is a single letter, not more letters or zero letters.
 A declared and checked datatype would persuade you.
+
+And before we swap a wide test for a narrow one, we do our homework:
+we prove the results are the same, and we count them.
+Sometimes we track the count inside a comment.
 
 
 ## 1.6 Spell a byte so the eye can read it
@@ -266,22 +275,22 @@ e_acute = "é".encode()
 ```
 
 Lowercase hex digits blur into each other.
-Since the 1960s,
-we've known that studies of working with hex show that uppercase hex works best
-for a naive reviewer.
+Since the 1960s, we've known that studies of working with hex show
+that uppercase hex works best for a naive reviewer.
 But we can't choose uppercase hex,
 because our PyPi Black formatter lowercases hex in every string escape,
 as its way of chasing after the traditions of the C Programming Language,
 hostile to the Shift Key of a touch typist.
 
-So we fall back to choose three-digit octal when we're talking about 8-bit bytes and smaller.
+So we fall back to speaking three-digit octal to talk about the bits of a byte.
 
-And for a printable character of a Code Point out above 0x7E,
-we write the character and let Python encode it.
-But only when it's more clear that way, like when it is a Latin Small Letter E With Acute.
-Not so much when it is technically printable
-but harder to see well, such as a U+0301 'Combining Acute Accent'
-before combining that accent into a vowel.
+We do tend to write printable characters straight into the source, and
+let Python encode them.
+But only when it's more clear that way,
+like when it is the é Latin Small Letter E With Acute.
+Not so much when it is a technically printable character that's actually hard to see well,
+such as the U+0301 'Combining Acute Accent' that shows up as the mark of é:
+its ´ U+00B4 Acute Accent.
 
 
 ## 1.7 Pad with a format spec
@@ -339,7 +348,7 @@ We especially make a point of putting a blank line after first assigning the acc
 so the setup stands apart from the loop.
 
 We haven't reduced paragraph splitting to an exact science.
-We copy the shape of the nearest sibling in the same file:
+We often copy the shape of the nearest sibling in the same file:
 its blank lines, its argument order, its comment position.
 
 
@@ -358,12 +367,14 @@ if (x < 0) or ((x >= x_width) and wrapping):
 ```
 
 The Before line makes you recall which of 'and' and 'or' binds tighter in Python.
-The After line shows the answer.
+The After line shows the answer, so you think less and see more.
 We wrap on the left, we wrap on the right, we wrap on the left and the right,
 as needed to avoid making you memorize more Python operator precedence rules correctly.
 
 
 ## 1.10 Comments
+
+**We place our comments with intention.**
 
 A comment sits where the eye already is.
 We prefer a trailing comment to one marooned on a line of its own.
@@ -376,13 +387,14 @@ for row in rows:
         kept.append(row)  # keeps the order the rows came in
 ```
 
-The mood follows the position.
+In our choice of verbs to speak, the mood follows the position.
 A block comment is an order to the code below it: "Walk the rows".
 A trailing comment says what its line does, led by the verb: "keeps the order".
 
 Our window is 101 columns.
+It was 80 columns, but the people born this century revolted.
 When a trailing comment will not fit, it drops to the line below, at the same indent.
-We don't abbreviate the names in the comment, just to make it fit.
+We don't abbreviate the names in the comment to make the comment fit.
 
 **A comment shows an instance.**
 
@@ -416,7 +428,7 @@ You read it and stop wondering.
 Python checks it on every run, so the sentence stays true or the program stops.
 
 We lean on asserts in every part of this book that follows.
-So we begin with the two lines that keep them running.
+Let's begin with the two lines that keep them running.
 
 
 ## 2.1 The first two lines of the file
@@ -426,7 +438,7 @@ if not __debug__:
     raise NotImplementedError([__debug__])  # 'better python3 without -O than with -O'
 ```
 
-This is almost too clever.
+This code is almost too clever.
 It is compact, dense, compressed, and tricky.
 
 **a) What '-O' does.**
@@ -448,18 +460,18 @@ This is the one check in the file that cannot be an assert, so it is an 'if' and
 The name tells the truth.
 We built a program that runs with its asserts.
 We never built the program that runs without them.
-And you never reviewed it.
+And you never reviewed what we never built.
 
 **e) Why '[\_\_debug\_\_]'.**
-Python defaults to write the Str you raise to your Terminal, raw.
-It writes the Repr instead, if you raise a List or Tuple of the Str.
-Writing the Repr instead of the Str blocks a failing Assert
+Python defaults to write the string you raise to your Terminal, raw.
+If you raise a list or tuple, only then does it wake up and write the string Repr instead.
+Writing the Repr instead of the string blocks a failing assert
 from writing a raw copy of 'str(\_\_debug\_\_)'.
 A raw write can do many wrong things.
-It can clear your Screen or your Scrollback.
-It can change a truth printed on Screen into a lie.
+It can clear your screen or your scrollback.
+It can change a truth printed on screen into a lie.
 
-An example of this Code at work is:
+Bundling these five tricks together results in a console experience like:
 
 ```
 $ python3 -O demo.py
@@ -473,19 +485,21 @@ NotImplementedError: [False]
 
 ### The trailing comment, and why it is in quotes
 
-The comment is a saying, in the cadence of the Tao of Python: "Beautiful is better than ugly."
-You can read the start of the Tao with "python3 -c 'import this' |tail -n +3".
+The comment is a saying, spoken in the cadence of the Tao of Python:
+"Beautiful is better than ugly."
 The quotes mark the comment as an oft spoken proverb, and
 not as a description of only this particular line.
 The comment also does ride inside the traceback, as you see above.
 So the person who meets this hard stop reads the saying on the same screen, and
 knows to rerun without '-O'.
 
+Python keeps the start of the Tao near you, up at: python3 -c 'import this' |tail -n +3
+
 
 ### What your glance gains
 
 Every assert below these two lines is now part of the program.
-You can trust each assert as a fact about every run,
+You can trust each assert below as a fact about every run,
 not read it more weakly as an unchecked hope for 'python3 -O' runs.
 
 
@@ -499,7 +513,7 @@ assert hope, occasion
 ```
 
 The hope is what we believe is true.
-The occasion is what we want to see on the day when the hope fails.
+The occasion is what we need logged, on the day when the hope fails.
 
 
 ## 2.3 The occasion names every name in the hope
@@ -519,11 +533,12 @@ assert count <= limit, (count, limit)
 On the day the Before line fails, it prints nothing but its own text.
 Someone must run the program again to learn the two numbers.
 The After line prints both numbers the first time.
-The names in the hope come first, in the order the hope names them.
+The names in the hope come first in the occasion, in the order the hope names them.
 
-A container goes into the occasion as its length, 'len(rows)'.
+A large container goes into the occasion as its length, 'len(rows)'.
 Near a secret, the occasion holds a pathname or a length, and not the secret text.
-An 'assert x is not None' stays bare, without occasion, since the failing hope can only be 'None'.
+An 'assert x is not None' stays bare, logging no particular occasion,
+since the failing hope can only be 'None'.
 
 
 ## 2.4 The occasion is a tuple, even a tuple of one
@@ -550,15 +565,19 @@ assert False, ("a\nb\nc",)
 AssertionError: ('a\nb\nc',)
 ```
 
-A string prints raw.
-Its line breaks land in the log where people read them, and its edges vanish.
-It can clear your Screen or your Scrollback.
-It can change a truth printed on Screen into a lie.
+A string raised as the occasion prints raw.
+In a log, its line breaks split one failure across many lines, as shown above.
+At a Terminal, a raw string can do worse, because it can hold the controls that a Terminal obeys.
+It can clear your screen or your scrollback.
+It can change a truth printed on screen into a lie.
 
-A tuple prints its every item as Python Repr spells it, quotes and escapes included.
+So we always raise a tuple as our occasion, never a single raw string.
+The tuple prints its every item as Python Repr spells it, quotes and escapes included.
+One failure stays on one line, and no raw string reaches the log or the screen.
+A lone item still goes inside a tuple, with the comma that makes it one: '(count,)'.
 
 
-## 2.5 Don't duplicate the Asserts of Python
+## 2.5 Don't duplicate the asserts of Python
 
 **Before**
 
@@ -641,7 +660,7 @@ assert decode not in echo_by_decode.keys(), (decode, len(echo_by_decode))
 echo_by_decode[decode] = echo
 ```
 
-One line of Python writing into a Dict means two different things:
+One line of Python writing into a dict means two different things:
 add a new key, or update the value stored with an old key.
 In the Before code, you cannot tell which we meant.
 The After code says "add" with its shape.
@@ -744,7 +763,6 @@ We leave such a branch out, together with its comment.
 Before we call a guard that kind, we search the code and the docs for the case it catches.
 
 ⚠️ ↑↑↑ Above written by Claude·Ai, reviewed by almost no living people
-
 
 
 # Part 3: One line at a time
@@ -945,7 +963,8 @@ if lstrip:
     cap = lstrip
 ```
 
-A name may be assigned again only in this one pattern: a default, then an override of the same thing.
+A name may be assigned again only in this one pattern:
+a default, then an override of the same thing.
 You see the usual answer first and the special cases after.
 
 With two cases only, one conditional expression does the work.
@@ -1228,7 +1247,8 @@ in_flight = is_query_in_flight and is_query_in_flight()
 ```
 
 The Before code invents a def whose only job is to stand for "no def".
-The After code says it in Python's own idiom: falsey when the def is absent, its answer when present.
+The After code says it in Python's own idiom:
+falsey when the def is absent, its answer when present.
 This is for an absent def only.
 An absent list is still an empty list, 'list()', and not 'None'.
 
@@ -1388,7 +1408,8 @@ assert status == 200, (status, url)
 
 The Before code meant to forgive "not posted yet".
 It also forgave a refused login, a crashed server, and a missing host.
-The caller printed the healthy line for all of them, and the failure escaped review for a long while.
+The caller printed the healthy line for all of them,
+and the failure escaped review for a long while.
 
 The After code forgives one failure, by name, and lets every other one raise.
 Its test then sends a different failure through, and watches that one surface.
@@ -1443,7 +1464,7 @@ So we ask four questions of it, and we test each one against the real program.
 - What is already in the pipe, typed ahead before we launched?
 - What comes too fast, pasted or held down?
 - What never comes?
-- What comes when there is no terminal at all?
+- What comes when there is no Terminal at all?
 
 When a timeout makes such a test too slow to run, we copy the source with a smaller constant.
 The canary of section 2.9 shows each place to change in the copy.
