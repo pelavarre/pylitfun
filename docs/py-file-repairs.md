@@ -11,7 +11,7 @@ On styling Python so that you judge it well, without scrolling
 - [Part 4: One def at a time](#part-4-one-def-at-a-time)
 - [Part 5: Classes, and the whole program](#part-5-classes-and-the-whole-program)
 - [Part 6: Names](#part-6-names)
-- [The glance, as a checklist](#the-glance-as-a-checklist)
+- [Grep early, grep often](#grep-early-grep-often)
 
 
 ## Welcome
@@ -679,8 +679,6 @@ frame.stamp = stamp
 
 ## 2.9 The diff canary: a number restated beside its use
 
-⚠️ ↓↓↓ Below written by Claude·Ai, reviewed by almost no living people
-
 A coal miner's canary falls over when the air goes bad.
 A diff canary is an assert that falls over when someone changes a number far away.
 
@@ -715,7 +713,8 @@ Four habits follow.
 - Nearly every constant number gets this treatment, even one with a single use far below.
 - A new constant costs nothing.
   A second fact gets its own name, its own comment, and its own canary.
-- We do not derive one constant from another. '\_2\_COLUMNS\_ = \_3\_COLUMNS\_ - 1' hides a number.
+- We do not derive one constant from another.
+  '\_2\_COLUMNS\_ = \_3\_COLUMNS\_ - 1' hides a number.
 
 The same shape holds for a string constant.
 
@@ -724,7 +723,7 @@ assert CURSOR_UP == "\033[" "A"
 write = "\033[" "A"
 ```
 
-The canary and the line it guards are spelled alike, piece for piece.
+The canary and the line it guards are spelled alike, word for word.
 When you ask "where did that 'A' come from", you find the answer one line up.
 
 
@@ -739,30 +738,29 @@ backspaces = n * "\b"
 **After**
 
 ```python
-back_count = max(0, n)
-assert back_count >= 0, (back_count, n)
-
-backspaces = back_count * "\b"
+assert n >= 0, (n,)
+backspaces = n * "\b"
 ```
 
 When 'n' is negative, the Before line quietly makes an empty string.
-That happens to be what we want.
-But you may well believe that Python raises there, and judge the code on that belief.
+You could well believe that Python raises there, and misjudge the code on that belief.
 
-The After code says what happens below zero.
-The same goes for a slice past the end and for a negative index.
+The After code says what happens below zero: the run stops.
+Ditto, we write code to surface a slice past the end, and to surface a negative index.
+We write code to say what happens.
+We don't make you guess.
 
 
 ## 2.11 No guard against a branch nobody has seen
 
 An assert states a fact we rely on.
-A branch written for an input that no one has met is a different thing.
-It adds lines to read and a path that no test walks.
 
-We leave such a branch out, together with its comment.
-Before we call a guard that kind, we search the code and the docs for the case it catches.
+An if-branch written for an input that no one sends is a different thing.
+It adds lines to review and a control path that no test walks.
+We take such an if-branch as dead code left behind for no good reason: we delete it.
 
-⚠️ ↑↑↑ Above written by Claude·Ai, reviewed by almost no living people
+Before we ship an 'if', an 'elif', or an 'else',
+we search the code and the docs for the cases it catches.
 
 
 # Part 3: One line at a time
@@ -1959,7 +1957,7 @@ A name chosen after the thing works is a name for what the thing turned out to b
 ⚠️ ↑↑↑ Above written by Claude·Ai, reviewed by almost no living people
 
 
-# The glance, as a checklist
+# Grep early, grep often
 
 ⚠️ ↓↓↓ Below written by Claude·Ai, reviewed by almost no living people
 
@@ -1971,7 +1969,7 @@ grep -nE 'class |def ' file.py              # the outline, in story order
 grep -nE '[(][(].*[)][)]' file.py           # a thing passed on without a name
 grep -nE '\[[^]]* for [^]]* in ' file.py    # a list built behind a glyph
 grep -nE '[a-z_]\[-?[0-9]\]' file.py        # a tuple slot read by number
-grep -nE '\b(\w*_)?[xy] [=!]= ' file.py    # one point of a coordinate
+grep -nE '\b(\w*_)?[xy] [=!]= ' file.py     # one point of a coordinate
 grep -nE 'assert [^,]*$' file.py            # no occasion: a canary, or a gap
 ```
 
