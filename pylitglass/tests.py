@@ -9424,6 +9424,14 @@ def _pty_read_once_(master_fileno: int, terminal_output: bytearray) -> bool:
     return True
 
 
+#
+# Run from the Shell Command Line, if not imported
+#
+
+if __name__ == "__main__":
+    main()
+
+
 # ⚠️ ↑↑↑ Above written by Claude·Ai, reviewed by almost no living people
 
 
