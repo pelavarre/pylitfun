@@ -69,7 +69,7 @@ _20_COLUMNS_ = 20  # macOS Terminal `stty size` always says width of 20 or more
 
 _3_GIGA_NANOS_ = 3 * 10**9  # too slow to take 3 same inputs in a row as a quit request
 _10_MEGA_NANOS_ = 10 * 10**6  # a Dead Key or a Mouse Report sends its Bytes closer, Keys come slower
-_50_MEGA_NANOS_ = 50 * 10**6  # two Arrow Keys struck together come closer, a held Key repeats slower
+_99_MEGA_NANOS_ = 99 * 10**6  # two Arrow Keys struck together on Google Cloud Shell
 _100_MEGA_NANOS_ = 100 * 10**6  # too fast to take 3 in a row as a quit request
 _150_MEGA_NANOS_ = 150 * 10**6  # keys typed ahead can come about as fast as a typist's
 
@@ -409,11 +409,11 @@ class GlassWorker:
 
         restart = CR_EL_PS0  # often '\r' '\033[K'
 
-        assert _50_MEGA_NANOS_ == 50 * 10**6  # two Arrows struck together, a held Key slower
+        assert _99_MEGA_NANOS_ == 99 * 10**6  # two Arrows struck together, on Google Cloud Shell
 
         with TerminalBoss(typeahead=typeahead, farewell_bytes=b"") as tb:
             ts = TerminalShadow(tb)  # needs no Shadow, when just showing Strikes
-            ist = InputStrikeTaker(ts, arrow_wait_nanos=_50_MEGA_NANOS_)
+            ist = InputStrikeTaker(ts, arrow_wait_nanos=_99_MEGA_NANOS_)
 
             for strike in ist.take_input_strikes_and_yield_each(stalwarts=()):
 
@@ -522,11 +522,11 @@ class GlassWorker:
 
         # Launch elegantly, almost silently, without printing instructions
 
-        assert _50_MEGA_NANOS_ == 50 * 10**6  # two Arrows struck together, a held Key slower
+        assert _99_MEGA_NANOS_ == 99 * 10**6  # two Arrows struck together, on Google Cloud Shell
 
         with TerminalBoss(typeahead=typeahead, farewell_bytes=farewell_bytes) as tb:
             ts = TerminalShadow(tb)
-            ist = InputStrikeTaker(ts, arrow_wait_nanos=_50_MEGA_NANOS_)
+            ist = InputStrikeTaker(ts, arrow_wait_nanos=_99_MEGA_NANOS_)
 
             # Find where the Cursor is and how big the Screen is
 

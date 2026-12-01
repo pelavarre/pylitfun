@@ -505,9 +505,10 @@ We meet spec as tested by _try_input_file_, running every --egg= off a Terminal:
 
 We meet spec as tested by _try_arrow_wait_:
 
-    27. In --egg=strikes and in --egg=skater, wait up to 50 ms for a second Arrow, since the second
+    27. In --egg=strikes and in --egg=skater, wait up to 99 ms for a second Arrow, since the second
         Arrow of two struck together came within 50 ms in 69 of 69 strikes measured on a Terminal,
-        while a held Key repeats no faster than 80 ms.
+        and Google Cloud Shell commonly exceeds the ~82..84 ms of a MacBook repeated Key for Keys
+        mashed together.
 
 Items 1 and 2 measured 24/Oct/2026 on a macOS pty running --egg=strikes, with the 3 ⏎ 150 ms apart.
 ```

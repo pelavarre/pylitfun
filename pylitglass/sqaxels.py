@@ -247,13 +247,13 @@ class SqaxelsWorker:
 
         # Launch elegantly, almost silently, without printing instructions
 
-        # two Arrows struck together come closer than 50ms, a held Key repeats slower
+        # two Arrows struck together come closer than 99ms on Google Cloud Shell
 
-        assert litpyglass._50_MEGA_NANOS_ == 50 * 10**6
+        assert litpyglass._99_MEGA_NANOS_ == 99 * 10**6
 
         with litpyglass.TerminalBoss(typeahead=typeahead, farewell_bytes=farewell_bytes) as tb:
             ts = litpyglass.TerminalShadow(tb)
-            ist = litpyglass.InputStrikeTaker(ts, arrow_wait_nanos=litpyglass._50_MEGA_NANOS_)
+            ist = litpyglass.InputStrikeTaker(ts, arrow_wait_nanos=litpyglass._99_MEGA_NANOS_)
 
             # Find where the Cursor is and how big the Screen is
 

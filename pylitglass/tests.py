@@ -83,7 +83,7 @@ def main() -> None:
     _try_intercardinal_joins_()
     _try_intercardinal_ahead_()
     _try_intercardinal_splits_()
-    _try_arrow_wait_()  # ~300ms, 2 child Pythons on Ptys in turn, one waits 50ms for a mate
+    _try_arrow_wait_()  # ~300ms, 2 child Pythons on Ptys in turn, one waits 99ms for a mate
     _try_skater_entry_()  # ~900ms, 4 Ptys at once, and 1 child Python off a Terminal
     _try_skater_quits_()  # ~2000ms, 43 Ptys at once, the slowest 3 ⏎ at 150ms apart + 500ms
     _try_skater_fuzz_()  # ~3500ms, 24 Ptys at once, the slowest 10 steps at 150ms apart + 500ms
@@ -8668,8 +8668,8 @@ def _try_placed_input_strikes_() -> None:
 def _intercardinal_taken_(chunks: tuple[bytes, ...]) -> tuple[list[tuple[str, bytes]], list[str]]:
     """Take Strikes from fake reads, and say each taken Strike as Key Caps and Bytes, and events"""
 
-    wait_50ms = litpyglass._50_MEGA_NANOS_
-    return _intercardinal_taken_ahead_(chunks, typeahead=b"", arrow_wait_nanos=wait_50ms)
+    wait_99ms = litpyglass._99_MEGA_NANOS_
+    return _intercardinal_taken_ahead_(chunks, typeahead=b"", arrow_wait_nanos=wait_99ms)
 
 
 def _intercardinal_taken_ahead_(
@@ -9020,7 +9020,7 @@ def _try_intercardinal_ahead_() -> None:
     result = _pty_run_child_(_TYPEAHEAD_ARROWS_CHILD_, terminal_bytes=b"")
     assert result == ("↗", "⏎"), (result,)  # the trailing ⏎ shows the Typeahead ran dry
 
-    wait_50ms = litpyglass._50_MEGA_NANOS_
+    wait_99ms = litpyglass._99_MEGA_NANOS_
     typeahead_cases = (
         (north + east, [("↗", north + east)]),
         (b"x" + north + east, [("X", b"x"), ("↗", north + east)]),
@@ -9033,14 +9033,14 @@ def _try_intercardinal_ahead_() -> None:
     )
     for typeahead, want in typeahead_cases:
         pairs, events = _intercardinal_taken_ahead_(
-            (), typeahead=typeahead, arrow_wait_nanos=wait_50ms
+            (), typeahead=typeahead, arrow_wait_nanos=wait_99ms
         )
         assert pairs == want, (pairs, want, typeahead, events)
 
     # Yield every Open Frame of the Typeahead, even while holding an Arrow, and ask no select
 
     pairs, events = _intercardinal_taken_ahead_(
-        (), typeahead=north + east, arrow_wait_nanos=wait_50ms
+        (), typeahead=north + east, arrow_wait_nanos=wait_99ms
     )
     want_events = ["idle", "read", "grow", "read", "grow", "read"]  # ⎋ [ ⇧A
     want_events += ["idle", "read", "grow", "read", "grow", "read"]  # ⎋ [ ⇧C
@@ -9049,17 +9049,17 @@ def _try_intercardinal_ahead_() -> None:
 
     # Peek once the Typeahead has run dry
 
-    pairs, events = _intercardinal_taken_ahead_((), typeahead=north, arrow_wait_nanos=wait_50ms)
+    pairs, events = _intercardinal_taken_ahead_((), typeahead=north, arrow_wait_nanos=wait_99ms)
     want_events = ["idle", "read", "grow", "read", "grow", "read", "select", "yield", "idle", "read"]
     assert events == want_events, (events,)
 
     # Join an Arrow typed ahead to an Arrow read next, and give up once the Typeahead has run dry
 
-    pairs, events = _intercardinal_taken_ahead_((east,), typeahead=north, arrow_wait_nanos=wait_50ms)
+    pairs, events = _intercardinal_taken_ahead_((east,), typeahead=north, arrow_wait_nanos=wait_99ms)
     assert pairs == [("↗", north + east)], (pairs, events)
 
     pairs, events = _intercardinal_taken_ahead_(
-        (b"\033[", b"C"), typeahead=north, arrow_wait_nanos=wait_50ms
+        (b"\033[", b"C"), typeahead=north, arrow_wait_nanos=wait_99ms
     )
     assert pairs == [("↑", north), ("→", east)], (pairs, events)
 
@@ -9117,19 +9117,19 @@ def _try_arrow_wait_() -> None:
     """Try that the wait for the second Arrow is the Caller's, as specs.md § 7 says"""
 
     east, north = b"\033[C", b"\033[A"
-    wait_50ms = 50 * 10**6
+    wait_99ms = 99 * 10**6
 
     # Ask the peek to wait the Nanos given, and join two Arrows read apart
 
     pairs, events = _intercardinal_taken_ahead_(
-        (north, east), typeahead=b"", arrow_wait_nanos=wait_50ms
+        (north, east), typeahead=b"", arrow_wait_nanos=wait_99ms
     )
-    assert pairs == [("↗", north + east)], (pairs, events)  # the Fake asserts timeout == 0.05
+    assert pairs == [("↗", north + east)], (pairs, events)  # the Fake asserts timeout == 0.099
     assert events == ["idle", "read", "select", "idle", "read", "yield", "idle", "read"], (events,)
 
     # Yield a lone Arrow after a peek that waits
 
-    pairs, events = _intercardinal_taken_ahead_((north,), typeahead=b"", arrow_wait_nanos=wait_50ms)
+    pairs, events = _intercardinal_taken_ahead_((north,), typeahead=b"", arrow_wait_nanos=wait_99ms)
     assert pairs == [("↑", north)], (pairs, events)
     assert events == ["idle", "read", "select", "yield", "idle", "read"], (events,)
 
@@ -9163,7 +9163,7 @@ def _try_arrow_wait_() -> None:
     # Ask no select of Typeahead, even with a wait of 50ms
 
     pairs, events = _intercardinal_taken_ahead_(
-        (), typeahead=north + east, arrow_wait_nanos=wait_50ms
+        (), typeahead=north + east, arrow_wait_nanos=wait_99ms
     )
     assert pairs == [("↗", north + east)], (pairs, events)
     assert "select" not in events, (events,)
@@ -9194,20 +9194,20 @@ def _try_arrow_wait_() -> None:
                     assert node.name not in waits_by_egg.keys(), (node.name,)
                     waits_by_egg[node.name] = waits
 
-    want_waits_by_egg = dict(show_strikes=["_50_MEGA_NANOS_"], show_skater=["_50_MEGA_NANOS_"])
+    want_waits_by_egg = dict(show_strikes=["_99_MEGA_NANOS_"], show_skater=["_99_MEGA_NANOS_"])
     assert waits_by_egg == want_waits_by_egg, (waits_by_egg, want_waits_by_egg)
-    assert litpyglass._50_MEGA_NANOS_ == wait_50ms, (litpyglass._50_MEGA_NANOS_, wait_50ms)
+    assert litpyglass._99_MEGA_NANOS_ == wait_99ms, (litpyglass._99_MEGA_NANOS_, wait_99ms)
 
     # Wait in real time on a Pty, for about the Nanos given and for none when 0
 
     wait_0_replace = _ARROW_WAIT_CHILD_.replace("<WAIT>", "0")
-    wait_50_replace = _ARROW_WAIT_CHILD_.replace("<WAIT>", str(wait_50ms))
+    wait_99_replace = _ARROW_WAIT_CHILD_.replace("<WAIT>", str(wait_99ms))
     result_0 = typing.cast(tuple[int], _pty_run_child_(wait_0_replace, terminal_bytes=north))
-    result_50 = typing.cast(tuple[int], _pty_run_child_(wait_50_replace, terminal_bytes=north))
+    result_99 = typing.cast(tuple[int], _pty_run_child_(wait_99_replace, terminal_bytes=north))
 
-    (waited_0ms,), (waited_50ms,) = result_0, result_50
-    assert waited_0ms < 40, (result_0, result_50)
-    assert 40 <= waited_50ms < 1000, (result_0, result_50)
+    (waited_0ms,), (waited_99ms,) = result_0, result_99
+    assert waited_0ms < 40, (result_0, result_99)
+    assert 40 <= waited_99ms < 1000, (result_0, result_99)
 
 
 def _try_skater_entry_() -> None:
