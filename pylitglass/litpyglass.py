@@ -488,10 +488,12 @@ class GlassWorker:
         stalwarts_list += "⇧← ⇧→ ⌥← ⌥→ ⌥↑ ⌥↓ ⎋⇧← ⎋⇧→".split()
         stalwarts_list += "⇧Fn↑ ⇧Fn↓ ⇧Fn→ ⇧Fn←".split()
 
-        stalwart_encodes = tuple(kd.decode_by_echo[_].encode() for _ in stalwarts_list)
-        assert tuple(_.decode() for _ in stalwart_encodes[:4]) == _CARDINAL_ENWS_ARROWS_
+        macos_encodes = tuple(kd.decode_by_echo[_].encode() for _ in stalwarts_list)
+        assert tuple(_.decode() for _ in macos_encodes[:4]) == _CARDINAL_ENWS_ARROWS_
+        xterm_encodes = tuple(_.encode() for _ in kd.xterm_decode_by_echo.values())  # ⎋[1;3⇧D
+        stalwart_encodes = macos_encodes + xterm_encodes
 
-        stalwarts = tuple(re.escape(_) for _ in stalwart_encodes)  # each a Regex of a whole Frame
+        stalwarts = tuple(re.escape(_) for _ in stalwart_encodes)  # whole Frames
 
         for stalwart_caps in stalwarts_list:
             stalwart_split = InputStrikeTaker.caps_split_arrow_else(stalwart_caps)
@@ -1068,6 +1070,7 @@ class KeyboardDecoder:
     decode_by_echo: dict[str, str]  # '⇥': '\t'  # '⌃I': '\t'
     echoes_by_decode: dict[str, tuple[str, ...]]  # '\t' to ('⇥', '⌃I', '⌃⇥', '⌥⇥', ...) all 7 ways
     dead_echo_by_decode: dict[str, str]  # 'é': '⌥EE'  # '´q': '⌥E Q'
+    xterm_decode_by_echo: dict[str, str]  # '⌥←': '\033[1;3D'  # not macOS
 
     PlainCapsWithoutFn = r"""
         ⎋
@@ -1130,6 +1133,7 @@ class KeyboardDecoder:
         self.decode_by_echo = dict()
         self._form_macos_keyboards_()
         self._form_apple_terminal_keyboards_()
+        self.xterm_decode_by_echo = self._form_xterm_decode_by_echo_()
 
         self.echoes_by_decode = self._form_echoes_by_decode_()
         self.dead_echo_by_decode = self._form_dead_echo_by_decode_()
@@ -1553,6 +1557,82 @@ class KeyboardDecoder:
         strikes = 12 * " 033.020"  # ⎋⌃P
         self._keyboard_add_some_(caps, strikes=strikes, shifts=shifts)
 
+    def _form_xterm_decode_by_echo_(self) -> dict[str, str]:
+        """Form the Arrows Frames that Xterm-style Terminals send, apart from macOS Terminal"""
+
+        assert ESC == "\033"
+
+        final_by_arrow = {"↑": "A", "↓": "B", "→": "C", "←": "D"}  # ⇧A ⇧B ⇧C ⇧D at the end
+        final_by_fn_arrow = {"→": "F", "←": "H"}  # ⇧F and ⇧H at the end, as for End and Home
+        number_by_fn_arrow = {"↑": "5", "↓": "6"}  # ⎋[5;7⇧~ and ⎋[6;7⇧~, as for PageUp and PageDown
+
+        d: dict[str, str] = dict()
+
+        d["Fn→"] = "\033[4~"  # End  # apart from macOS Terminal's ⇧Fn→ of ⎋[⇧F
+        d["Fn←"] = "\033[1~"  # Home  # apart from macOS Terminal's ⇧Fn← of ⎋[⇧H
+
+        for m in range(2, 8 + 1):  # walks 7 combos of shifts:  ⇧ ⌥ ⌥⇧ ⌃ ⌃⇧ ⌃⌥ ⌃⌥⇧
+            bits = m - 1
+
+            shifts = ""
+            if bits & 4:
+                shifts += "⌃"
+            if bits & 2:
+                shifts += "⌥"
+            if bits & 1:
+                shifts += "⇧"
+
+            assert shifts in KeyboardDecoder.AvailableShifts, (shifts, m)
+
+            for arrow, final in final_by_arrow.items():
+                echo = shifts + arrow
+                assert echo not in d.keys(), (echo,)
+                d[echo] = "\033[" f"1;{m}{final}"  # '⌥←': '\033[1;3D'
+
+            for arrow, final in final_by_fn_arrow.items():
+                assert arrow not in number_by_fn_arrow.keys(), (arrow,)
+
+                echo = shifts + "Fn" + arrow
+                assert echo not in d.keys(), (echo,)
+                d[echo] = "\033[" f"1;{m}{final}"  # '⌃⌥Fn→': '\033[1;7F'
+
+            for arrow, number in number_by_fn_arrow.items():
+                assert arrow not in final_by_fn_arrow.keys(), (arrow,)
+
+                echo = shifts + "Fn" + arrow
+                assert echo not in d.keys(), (echo,)
+                d[echo] = "\033[" f"{number};{m}~"  # '⌃⌥Fn↑': '\033[5;7~'
+
+        assert len(d) == 58 == (2 + (7 * 4) + (7 * 2) + (7 * 2)), (len(d),)
+
+        # Drop the 14 Echoes that Google Cloud Shell, Safari and Chrome, sent no Frame for, or sent
+        # the bare ⎋[5~ or ⎋[6~ for, and that macOS Terminal, iTerm2 and Ghostty never send either
+
+        dead_echoes_split = "⌃← ⌃↑ ⌃→ ⌃↓ ⌥Fn↑ ⌥Fn↓".split()
+        dead_echoes_split += "⇧Fn↑ ⇧Fn↓ ⌥⇧Fn↑ ⌥⇧Fn↓ ⌃⇧Fn↑ ⌃⇧Fn↓ ⌃⌥⇧Fn↑ ⌃⌥⇧Fn↓".split()
+        for echo in dead_echoes_split:
+            assert echo in d.keys(), (echo,)
+            del d[echo]
+
+        assert len(d) == 44 == (58 - 14), (len(d),)
+
+        # Add the bare Frames that Fn↑ ⌥Fn↑ Fn↓ ⌥Fn↓ send, as macOS Terminal sends them for ⇧Fn↑ ⇧Fn↓
+
+        for echo, decode in (("Fn↑", "\033[5~"), ("Fn↓", "\033[6~")):
+            assert echo not in d.keys(), (echo,)
+            d[echo] = decode  # '\033[5~'
+
+            assert ("⌥" + echo) not in d.keys(), (echo,)
+            d["⌥" + echo] = decode
+
+        assert len(d) == 48 == (44 + 4), (len(d),)
+
+        return d
+
+        # Xterm sends ⎋[1;m⇧D for ⇧← and its kin, with m = 1 + (⇧ 1, ⌥ 2, ⌃ 4), so m is 2..8, as in
+        # the 'Code Modifiers' table of PC-Style Function Keys at
+        # https://invisible-island.net/xterm/ctlseqs/ctlseqs.html  # we omit m of 9..16, Meta
+
     def _form_echoes_by_decode_(self) -> dict[str, tuple[str, ...]]:
         """Invert our Decode_by_Echo Dict, but sort it to more celebrate the more available Echoes"""
 
@@ -1577,12 +1657,20 @@ class KeyboardDecoder:
 
             # P before ⇧P before ⌃P etc before ⌃⌥⇧P, before ⎋P, before F9 before F10 before Fn↓
 
-        vxk = decode_by_echo
-
         kkxv = collections.defaultdict(list)
+        xterm_kkxv = collections.defaultdict(list)
+
+        vxk = decode_by_echo  # like from macOS Terminal
         for k, v in vxk.items():
             assert k and v, (k, v)
             kkxv[v].append(k)
+
+        for k, v in self.xterm_decode_by_echo.items():  # like from Google Cloud Shell Terminal
+            assert k and v, (k, v)
+            if vxk.get(k) == v:  # ⇧→ ⇧← sends ⎋[1;2 ⇧C ⇧D at macOS Terminal too
+                continue
+
+            xterm_kkxv[v].append(k)
 
         assert "" not in vxk.keys()
 
@@ -1590,6 +1678,11 @@ class KeyboardDecoder:
         for v, kk in kkxv.items():
             assert kk, (v, kk)
             d[v] = tuple(sorted(kk, key=_to_echo_sort_key_))
+
+        for v, kk in xterm_kkxv.items():
+            assert kk, (v, kk)
+            macos_echoes = d[v] if (v in d.keys()) else tuple()  # macOS Terminal Echoes come first
+            d[v] = macos_echoes + tuple(sorted(kk, key=_to_echo_sort_key_))  # '⇧Fn↑', 'Fn↑', '⌥Fn↑'
 
         assert "" not in d.keys()
 

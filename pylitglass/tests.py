@@ -216,15 +216,80 @@ def _try_keyboard_decoder_() -> None:
         (b"\033\020", "⎋⌃P"),  # ⎋⌃P over ⎋⇧F1 .. ⎋⌃⇧F12, which send the same Bytes
         #
         (b"\033[5~", "⇧Fn↑"),  # at macOS Terminal, ⇧Fn↑ ⇧Fn↓ ⇧Fn→ ⇧Fn← send these four Frames
+        # at Google Cloud Shell, Fn↑ and ⌥Fn↑ send ⎋[5~ and Fn↓ and ⌥Fn↓ send ⎋[6~
         (b"\033[6~", "⇧Fn↓"),
         (b"\033[F", "⇧Fn→"),
         (b"\033[H", "⇧Fn←"),
+        #
+        (b"\033[1;3D", "⌥←"),  # at Google Cloud Shell, where macOS Terminal sends ⎋B or ⎋F
+        (b"\033[1;3C", "⌥→"),
+        (b"\033[1;2A", "⇧↑"),  # macOS Terminal sends ⎋[⇧A for ⇧↑, but ⎋[1;2⇧C and ⎋[1;2⇧D for ⇧→ ⇧←
+        (b"\033[1;6C", "⌃⇧→"),
+        (b"\033[1;8B", "⌃⌥⇧↓"),
+        (b"\033[4~", "Fn→"),  # at Google Cloud Shell, where macOS Terminal sends ⎋[⇧F for ⇧Fn→
+        (b"\033[1~", "Fn←"),
+        (b"\033[1;5H", "⌃Fn←"),
+        (b"\033[1;7F", "⌃⌥Fn→"),
+        (b"\033[5;7~", "⌃⌥Fn↑"),
+        (b"\033[6;5~", "⌃Fn↓"),
+        # the rest of what Google Cloud Shell sends, as measured in Safari, and in Chrome too
+        (b"\033[1;2D", "⇧←"),
+        (b"\033[1;2B", "⇧↓"),
+        (b"\033[1;3A", "⌥↑"),
+        (b"\033[1;3B", "⌥↓"),
+        (b"\033[1;4D", "⌥⇧←"),
+        (b"\033[1;4A", "⌥⇧↑"),
+        (b"\033[1;4C", "⌥⇧→"),
+        (b"\033[1;4B", "⌥⇧↓"),
+        (b"\033[1;6D", "⌃⇧←"),
+        (b"\033[1;6A", "⌃⇧↑"),
+        (b"\033[1;6B", "⌃⇧↓"),
+        (b"\033[1;7D", "⌃⌥←"),
+        (b"\033[1;7A", "⌃⌥↑"),
+        (b"\033[1;7C", "⌃⌥→"),
+        (b"\033[1;7B", "⌃⌥↓"),
+        (b"\033[1;8D", "⌃⌥⇧←"),
+        (b"\033[1;8A", "⌃⌥⇧↑"),
+        (b"\033[1;8C", "⌃⌥⇧→"),
+        (b"\033[1;2F", "⇧Fn→"),
+        (b"\033[1;2H", "⇧Fn←"),
+        (b"\033[1;3F", "⌥Fn→"),
+        (b"\033[1;3H", "⌥Fn←"),
+        (b"\033[1;4F", "⌥⇧Fn→"),
+        (b"\033[1;4H", "⌥⇧Fn←"),
+        (b"\033[1;5F", "⌃Fn→"),
+        (b"\033[1;6F", "⌃⇧Fn→"),
+        (b"\033[1;6H", "⌃⇧Fn←"),
+        (b"\033[1;7H", "⌃⌥Fn←"),
+        (b"\033[1;8F", "⌃⌥⇧Fn→"),
+        (b"\033[1;8H", "⌃⌥⇧Fn←"),
+        (b"\033[5;5~", "⌃Fn↑"),
+        (b"\033[6;7~", "⌃⌥Fn↓"),
+        (b"\033[1;5D", "⎋ [ 1 ; 5 ⇧D"),  # no Key sends ⌃← at Google Cloud Shell, nor ⌃↑ ⌃→ ⌃↓
+        (b"\033[1;5A", "⎋ [ 1 ; 5 ⇧A"),
+        (b"\033[1;5C", "⎋ [ 1 ; 5 ⇧C"),
+        (b"\033[1;5B", "⎋ [ 1 ; 5 ⇧B"),
+        (b"\033[5;2~", "⎋ [ 5 ; 2 ⇧~"),  # no Key sends ⇧Fn↑ ⇧Fn↓ there, nor m 3 for ⌥Fn↑ ⌥Fn↓
+        (b"\033[6;2~", "⎋ [ 6 ; 2 ⇧~"),
+        (b"\033[5;3~", "⎋ [ 5 ; 3 ⇧~"),
+        (b"\033[6;3~", "⎋ [ 6 ; 3 ⇧~"),
+        (b"\033[5;4~", "⎋ [ 5 ; 4 ⇧~"),  # nor any ⇧ with Fn↑ or Fn↓, which scroll the Browser
+        (b"\033[6;4~", "⎋ [ 6 ; 4 ⇧~"),
+        (b"\033[5;6~", "⎋ [ 5 ; 6 ⇧~"),
+        (b"\033[6;6~", "⎋ [ 6 ; 6 ⇧~"),
+        (b"\033[5;8~", "⎋ [ 5 ; 8 ⇧~"),
+        (b"\033[6;8~", "⎋ [ 6 ; 8 ⇧~"),
         #
     )
 
     for data, want in pairs:
         caps = kd._burst_bytes_to_key_caps_if_(data)
         assert caps == want, (caps, want, data)
+
+    fn_up_echoes = kd.echoes_by_decode["\033[5~"]
+    fn_down_echoes = kd.echoes_by_decode["\033[6~"]
+    assert fn_up_echoes == ("⇧Fn↑", "Fn↑", "⌥Fn↑"), (fn_up_echoes,)
+    assert fn_down_echoes == ("⇧Fn↓", "Fn↓", "⌥Fn↓"), (fn_down_echoes,)
 
     # Count the pairs of Accent and Letter that name a Dead Key, as the U.S. Layout sends them
 

@@ -213,7 +213,8 @@ class SqaxelsWorker:
         assert litpyglass.CUF_X.format("") == "\033[" "C"
         assert litpyglass.CUB_X.format("") == "\033[" "D"
 
-        arrow_stalwarts = tuple(re.escape(_) for _ in arrow_encodes)
+        xterm_encodes = tuple(_.encode() for _ in kd.xterm_decode_by_echo.values())  # ⎋[1;3⇧D
+        arrow_stalwarts = tuple(re.escape(_) for _ in (arrow_encodes + xterm_encodes))
         csi_stalwarts = (
             rb"\033\[[0-9]*[@LMPd]",
             rb"\033\[[0-9]*(G|(;[0-9]*)?H)",
