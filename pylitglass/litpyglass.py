@@ -606,6 +606,8 @@ class GlassWorker:
                     "↗": ("↑", "→", "↙"),  # just its North or South, else just its East or West,
                     "↘": ("↓", "→", "↖"),  # and bounces to its opposite only when neither half fits
                     "↙": ("↓", "←", "↗"),
+                    "↑↓": (),  # two opposite Arrows leave the Cursor where it was
+                    "→←": (),
                 }
 
                 shifts_arrow = InputStrikeTaker.caps_split_arrow_else(caps)
@@ -710,6 +712,8 @@ class GlassWorker:
             "↗": 1 * CUU_Y.format("") + 2 * CUF_X.format(""),  # Up North, then "Forward" East
             "↘": 1 * CUD_Y.format("") + 2 * CUF_X.format(""),  # Down South, then "Forward" East
             "↙": 1 * CUD_Y.format("") + 2 * CUB_X.format(""),  # Down South, then Back West
+            "↑↓": "",  # stays, since North and South cancel
+            "→←": "",  # stays, since East and West cancel
         }
 
         leap = square_leap_by_caps[caps]
@@ -941,11 +945,11 @@ class InputStrikeTaker:
 
     @staticmethod
     def arrows_join_else(first: InputStrike, second: InputStrike) -> InputStrike | None:
-        """Join two Cardinal Arrows on different axes into one Intercardinal Arrow, else None"""
+        """Join two Cardinal Arrows into one Intercardinal Arrow, or ↑↓ or →←, else None"""
 
         assert _SHIFT_CAPS_ == ("⎋", "⌃", "⌥", "⇧", "⌘", "Fn")
 
-        diagonal_by_straights = {  # four pairs of sums, each sum adding up to one Intercardinal
+        joined_by_straights = {  # four sums of two axes, and two sums of one axis
             "↑→": "↗",  # ↗ ↖ ↙ ↘ is counterclockwise from Northeast
             "→↑": "↗",
             "↑←": "↖",
@@ -954,6 +958,10 @@ class InputStrikeTaker:
             "←↓": "↙",
             "↓→": "↘",
             "→↓": "↘",
+            "↑↓": "↑↓",  # two Arrows opposite on one axis, in either order of arrival
+            "↓↑": "↑↓",
+            "→←": "→←",
+            "←→": "→←",
         }
 
         # Pair no Cardinal Arrows until both taken
@@ -968,16 +976,16 @@ class InputStrikeTaker:
         if (first_split is None) or (second_split is None):
             return None
 
-        # Pair no Cardinal Arrows when the Pair doesn't fit to form an Intercardinal Arrow
+        # Pair no Cardinal Arrows when the Pair doesn't fit to form a joined Arrow
 
         first_shifts, first_arrow = first_split
         second_shifts, second_arrow = second_split
 
         arrows = first_arrow + second_arrow
-        if arrows not in diagonal_by_straights.keys():
-            return None  # such as ↑↑ or ↑↓, two Arrows on one axis
+        if arrows not in joined_by_straights.keys():
+            return None  # such as ↑↑ or ←←, one Arrow twice
 
-        diagonal_arrow = diagonal_by_straights[arrows]
+        joined_arrow = joined_by_straights[arrows]
 
         # Keep every Shift of both Arrows, each once, in the order ⎋ ⌃ ⌥ ⇧ ⌘ Fn
 
@@ -991,7 +999,7 @@ class InputStrikeTaker:
 
         # Succeed
 
-        caps = "".join(shifts) + diagonal_arrow  # '⇧Fn↘'
+        caps = "".join(shifts) + joined_arrow  # '⇧Fn↘'  # '⇧↑↓'
         strike = InputStrike(
             taken=True, caps=caps, printables="", frames=(first_frame, second_frame)
         )
@@ -1000,7 +1008,7 @@ class InputStrikeTaker:
 
     @staticmethod
     def caps_split_arrow_else(caps: str) -> tuple[tuple[str, ...], str] | None:
-        """Split Key Caps of zero or more shifts vs one of → ↑ ← ↓ or ↗ ↖ ↙ ↘, else return None"""
+        """Split Key Caps of zero or more shifts vs one of → ↑ ← ↓ ↗ ↖ ↙ ↘ ↑↓ →←, else None"""
 
         assert _SHIFT_CAPS_ == ("⎋", "⌃", "⌥", "⇧", "⌘", "Fn")
 
@@ -1017,7 +1025,8 @@ class InputStrikeTaker:
             shifts.append(head)
             rest = rest[len(head) :]
 
-        if rest not in (("→", "↑", "←", "↓") + ("↗", "↖", "↙", "↘")):  # ENWS & NE NW SW SE Arrows
+        joined_arrows = ("↗", "↖", "↙", "↘") + ("↑↓", "→←")  # NE NW SW SE and the opposite pairs
+        if rest not in (("→", "↑", "←", "↓") + joined_arrows):  # ENWS Arrows and joined Arrows
             return None  # such as ⎋[ or ⇧A or empty
 
         split = (tuple(shifts), rest)
@@ -4086,7 +4095,7 @@ class TerminalByteFrame:
 
             assert code >= 0x40, (code, text, data)  # 63 Final Codes  # @A Z[\\]^_`a z{|}~
 
-            backtail.extend(data)
+            backtail.extend(data)  # such as "↗".encode()
 
             if peek:  # stays open to complete Printable Text later
                 assert text.isprintable(), (text,)  # because already tested far above
@@ -4694,9 +4703,9 @@ XTWINOPS_18 = "\033[" "18" "t"  # XTWINOPS [ T Ps 18 Ask for Reply T Ps 8 ]
 XTWINOPS_8_H_W = "\033[" "8;{};{}" "t"  # ⎋[8;h;wT  # XTWINOPS [ Reply T Ps 8 to T Ps 18 Ask ]
 
 
-# ← ↑ → ↓ and ↖ ↗ ↘ ↙ are sorted by Codepoint
+# ← ↑ → ↓ and ↖ ↗ ↘ ↙ are sorted by Codepoint  # aka ←|↑|→|↓  # aka ↖|↗|↘|↙
 
-_NorthArrow_ = "\033[A"  # ↑ ↓ → ← NSEW is the → ↑ ← ↓ ENWS sorted by Byte Frame
+_NorthArrow_ = "\033[A"  # the → ↑ ← ↓ ENWS sorted by Byte Frame is ↑ ↓ → ← NSEW
 _SouthArrow_ = "\033[B"
 _EastArrow_ = "\033[C"
 _WestArrow_ = "\033[D"
@@ -4709,9 +4718,7 @@ _CARDINAL_ENWS_ARROWS_ = (  # → ↑ ← ↓ ENWS is counterclockwise from East
 )
 
 # _NortheastArrow_ = "\033[↗"  # ↗ ↖ ↙ ↘ is counterclockwise from Northeast
-# _NorthwestArrow_ = "\033[↖"  # not yet standard Byte Frames
-# _SouthwestArrow_ = "\033[↙"
-# _SoutheastArrow_ = "\033[↘"
+# _EastWest_ = "\033[↔"  # ↔ ↕ not yet standard Byte Frames
 
 
 _ = _START_PASTE_, _END_PASTE_

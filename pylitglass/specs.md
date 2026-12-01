@@ -360,14 +360,17 @@ _try_intercardinal_splits_:
 
     8. Give a joined Strike the Key Caps of every Shift of both Arrows, each once, in the order ⎋
        ⌃ ⌥ ⇧ ⌘ Fn, and then the diagonal ↖ ↗ ↘ ↙, such as ⇧← with ↑ giving ⇧↖, and ⌥↑ with ⇧→
-       giving ⌥⇧↗.
+       giving ⌥⇧↗, or the pair ↑↓ or →←, such as ⌥↑ with ⇧↓ giving ⌥⇧↑↓.
 
     9. Give a joined Strike the two Frames of its Arrows, in the order they arrived. Give it their
        Bytes catenated, such as ↑ then → giving ⎋[A⎋[C, and → then ↑ giving ⎋[C⎋[A, both with the
        Key Caps ↗. So one Intercardinal Arrow has two Frames, and ⇧← then ↑ gives ⎋[1;2D⎋[A.
 
-    10. Do not join two Cardinal Arrows on one axis, such as ↑ ↓ or ⇧← ⇧→ or ⇧Fn↑ ⇧Fn↓, nor an Arrow
-        with a Strike that is no Cardinal Arrow, such as ⇧A.
+    10. Join two Cardinal Arrows opposite on one axis, such as ↑ ↓ or ⇧← ⇧→ or ⇧Fn↑ ⇧Fn↓, into one
+        Strike with the Key Caps ↑↓ or →←, in either order of arrival, and spell ↑↓ with ↑ first
+        and →← with → first, such as ↓ ↑ joined as ↑↓, and ⇧← ⇧→ joined as ⇧→←. Give it its two
+        Frames in the order they arrived, such as ⎋[B⎋[A. Do not join one Arrow twice, such as
+        ↑ ↑ or ⇧← ←, nor an Arrow with a Strike that is no Cardinal Arrow, such as ⇧A.
 
     11. When arrow_wait_nanos is above 0, hold the first Arrow, and peek once, at the first empty
         Open Frame after it, to ask if a first Byte is available. Wait for one at most
@@ -441,6 +444,8 @@ _try_skater_fuzz_, and _try_skater_launch_edge_, running --egg=skater on a macOS
         settle for the half of the move that fits, so as to make a visible change: ↗ on the top
         Row moves as →, and ↗ at the East edge moves as ↑. Bounce to the opposite Arrow only when
         neither half fits, such as ↗ in the top East corner moving as ↙.
+        Write the same Reverse Pair for ↑↓ and →← too, and leave the Cursor on it, since the two
+        Arrows cancel.
 
     11. Move on every Shifted Arrow, Cardinal or joined, as its bare Arrow moves, such as ⇧← moving
         as ←, and ⌥⇧↗ moving as ↗. Never quit on a Shifted Cardinal Arrow: the stalwarts are ← ↑ → ↓

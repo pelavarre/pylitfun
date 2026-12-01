@@ -1456,6 +1456,8 @@ def _try_skater_quits_() -> None:
         ((b"\033[A\033[C",), False, reverse((1, 1)), (1, 3), False),  # ↗ on the top Row moves as →
         ((b"\033[B\033[D",), False, reverse((1, 1)), (2, 1), False),  # ↙ at the West edge moves as ↓
         ((b"\033[A\033[D",), False, reverse((1, 1)), (2, 3), False),  # ↖ in the corner bounces to ↘
+        ((b"\033[A\033[B",), False, reverse(), (1, 1), True),  # ↑↓ stays, a Plain Pair covers it
+        ((b"\033[C\033[D",), False, reverse(), (1, 1), True),  # →← stays, a Plain Pair covers it
         (  # ↘ ↘ ↘ do not quit, since each pair moves the Cursor
             (b"\033[B\033[C",) * 3,
             False,
@@ -8730,6 +8732,10 @@ def _try_intercardinal_strikes_() -> None:
         "→↑": "↗",
         "→↓": "↘",
         "←↓": "↙",
+        "↑↓": "↑↓",  # opposite Arrows on one axis join as the pair, in either order
+        "↓↑": "↑↓",
+        "→←": "→←",
+        "←→": "→←",
     }
 
     # Join each pair on different axes, struck in one read or in two reads
@@ -8748,9 +8754,9 @@ def _try_intercardinal_strikes_() -> None:
             straights,
         )
 
-    # Never join two Arrows on one axis, and yield both in order
+    # Never join one Arrow with itself, and yield both in order
 
-    for straights in ("↑↑", "↑↓", "↓↑", "←→", "→←", "→→"):
+    for straights in ("↑↑", "↓↓", "←←", "→→"):
         first, second = arrows[straights[0]], arrows[straights[1]]
         pairs, events = _intercardinal_taken_((first + second,))
         want = [(straights[0], first), (straights[1], second)]
@@ -8866,6 +8872,8 @@ def _try_intercardinal_joins_() -> None:
         ("⇧↑", "⌥←", "⌥⇧↖"),  # ⇧ then ⌥ arrive, ⌥ then ⇧ in order
         ("⌘⌃↑", "⌥⇧→", "⌃⌥⇧⌘↗"),
         ("⎋⌃↑", "⎋→", "⎋⌃↗"),  # a shift on both Arrows is written once
+        ("⇧↑", "⌥↓", "⌥⇧↑↓"),  # opposite Arrows join on one axis, whatever their Shifts
+        ("⇧←", "→", "⇧→←"),
         ("⇧↑", "⇧→", "⇧↗"),
     )
     for first_caps, second_caps, want_caps in join_cases:
@@ -8932,9 +8940,9 @@ def _try_intercardinal_joins_() -> None:
                 refusal = exc.args
             assert refusal is not None, (pair, lying_data)
 
-    # Never join two Shifted Arrows on one axis, nor an Arrow with a Strike that is no Cardinal Arrow
+    # Never join one Arrow with itself, nor an Arrow with a Strike that is no Cardinal Arrow
 
-    for first_caps, second_caps in (("⇧←", "⇧→"), ("⌥↑", "⇧↓"), ("⇧←", "←"), ("↑", "↑")):
+    for first_caps, second_caps in (("⇧←", "←"), ("↑", "↑")):
         first_strike = shifted_strike(first_caps, north)
         second_strike = shifted_strike(second_caps, east)
         assert litpyglass.InputStrikeTaker.arrows_join_else(first_strike, second_strike) is None, (
@@ -8965,11 +8973,14 @@ def _try_intercardinal_joins_() -> None:
     assert late_join is None, (late_join,)
 
     pairs, events = _intercardinal_taken_((shift_left + shift_right,))  # ⇧← ⇧→ on one axis
-    assert list(data for _, data in pairs) == [shift_left, shift_right], (pairs, events)
+    assert pairs == [("⇧→←", shift_left + shift_right)], (pairs, events)
 
-    for first_data, second_data in ((fn_up, fn_down), (fn_left, fn_right), (fn_up, fn_up)):
+    for first_data, second_data in ((fn_up, fn_down), (fn_left, fn_right)):
         pairs, events = _intercardinal_taken_((first_data + second_data,))  # one axis, both ⇧Fn
-        assert list(data for _, data in pairs) == [first_data, second_data], (pairs, events)
+        assert len(pairs) == 1, (pairs, events)
+
+    pairs, events = _intercardinal_taken_((fn_up + fn_up,))  # one Arrow twice
+    assert list(data for _, data in pairs) == [fn_up, fn_up], (pairs, events)
 
 
 def _try_intercardinal_ahead_() -> None:
@@ -9082,6 +9093,10 @@ def _try_intercardinal_splits_() -> None:
         ("←←", None),
         ("⇧←x", None),
         ("↑←", None),
+        ("↑↓", ((), "↑↓")),
+        ("⇧→←", (("⇧",), "→←")),
+        ("↓↑", None),  # a joined pair is spelled ↑↓, never ↓↑
+        ("←→", None),
         ("⌃⇧F5", None),
     )
     for caps, want_split in split_cases:

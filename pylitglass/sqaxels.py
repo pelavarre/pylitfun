@@ -456,6 +456,8 @@ class SqaxelsWorker:
                 "↗": ("↑", "→", "↙"),  # just its North or South, else just its East or West,
                 "↘": ("↓", "→", "↖"),  # and bounces to its opposite only when neither half fits
                 "↙": ("↓", "←", "↗"),
+                "↑↓": (),  # two opposite Arrows leave the Cursor where it was
+                "→←": (),
             }
 
             if taken and shifts_arrow:
@@ -872,6 +874,8 @@ class SqaxelsWorker:
             "↗": 1 * "\033[" "A" + 2 * "\033[" "C",  # Up North, then "Forward" East
             "↘": 1 * "\033[" "B" + 2 * "\033[" "C",  # Down South, then "Forward" East
             "↙": 1 * "\033[" "B" + 2 * "\033[" "D",  # Down South, then Back West
+            "↑↓": "",  # stays, since North and South cancel
+            "→←": "",  # stays, since East and West cancel
         }
 
         leap = square_leap_by_caps[caps]
