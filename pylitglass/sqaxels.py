@@ -10,7 +10,8 @@ options:
 
 quirks:
   quits when given an unprintable, 3 times in a row, but 100ms or more apart, across less than 3s
-  never quits on an arrow key, since it moves the cursor instead
+  never quits on an arrow key, since it moves the cursor instead, but turns the drawing at a
+    Shifted Intercardinal Arrow and flips it at ↑↓ or →←, two opposite Arrows struck together
   never quits on a Space, which toggles the Pixel at the Cursor between Reverse and Plain
   never quits on a ! or a ~ or any other of the U+0021..U+007E US Ascii Chars, which writes
     that Char & a Space as the Plain Pair at a West Column, and rests on the East Column of
@@ -416,7 +417,8 @@ class SqaxelsWorker:
             data = strike.to_strike_bytes()  # Bytes from 0, 1, or more Frames
 
             shifts_arrow = litpyglass.InputStrikeTaker.caps_split_arrow_else(caps)
-            is_taken_arrow = taken and bool(shifts_arrow)
+            strike_shifts, strike_arrow = shifts_arrow or ((), "")  # no Arrow, no shifts
+            is_moving_arrow = taken and self.is_leaping_arrow(strike_shifts, arrow_caps=strike_arrow)
 
             is_only_ascii = bool(printables) and all((" " <= _ <= "~") for _ in printables)
 
@@ -440,50 +442,20 @@ class SqaxelsWorker:
             # changes none
 
             is_tab_or_shift_tab = data in (b"\t", b"\033[Z")
-            is_view_kept = is_tab_or_shift_tab or is_taken_arrow or bool(printables) or is_text_space
+            is_view_kept = (
+                is_tab_or_shift_tab or is_moving_arrow or bool(printables) or is_text_space
+            )
             if data and (taken or printables) and top_view and (not is_view_kept):
                 self.ts_close_top_tb(ts)
                 top_view = ""
 
-            # Pick out the bounces back, if these Key Caps are Arrows saying move ahead
+            # Leap at each Cardinal Arrow, turn the drawing a quarter at each Intercardinal Arrow,
+            # and flip it at each ↑↓ or →←
 
-            bounce_caps_tuple_by_caps = {  # sorted by Caps Codepoints
-                "←": ("→",),  # a Cardinal Arrow bounces only to its opposite
-                "↑": ("↓",),
-                "→": ("←",),
-                "↓": ("↑",),
-                "↖": ("↑", "←", "↘"),  # an Intercardinal Arrow settles for the half that fits:
-                "↗": ("↑", "→", "↙"),  # just its North or South, else just its East or West,
-                "↘": ("↓", "→", "↖"),  # and bounces to its opposite only when neither half fits
-                "↙": ("↓", "←", "↗"),
-                "↑↓": (),  # two opposite Arrows leave the Cursor where it was
-                "→←": (),
-            }
-
-            if taken and shifts_arrow:
-                _, arrow_caps = shifts_arrow  # the bare Arrow, whatever shifts came with it
-                bounce_caps_tuple = bounce_caps_tuple_by_caps[arrow_caps]
-
-                # Move ahead, or bounce back (so as to avoid nop or spill)
-
-                assert place, (place,)
-                assert litpyglass.CUF_X.format("") == "\033[" "C"
-
-                try_caps_tuple = (arrow_caps,) + bounce_caps_tuple
-                try_leaps = tuple(self.form_leap_text(caps=_) for _ in try_caps_tuple)
-
-                # A leap fits only when the whole Pair fits at the landing place,
-                # so the Pair needs its East Column too
-
-                writable_leaps = list(
-                    _ for _ in try_leaps if ts.is_writable_place_after_strs(text=_ + "\033[" "C")
+            if taken and strike_arrow:
+                self.ts_take_arrow_tb(
+                    ts, arrow_shifts=strike_shifts, arrow_caps=strike_arrow, place=place
                 )
-                assert writable_leaps, (arrow_caps, len(writable_leaps), place)
-
-                # Write no Pair, only the leap ahead or the bounce back, and write it into the Top
-                # Layer while that is on, so its Arrows, Letters, & Large Circles stay up
-
-                self.ts_write_leap_tb(ts, leap=writable_leaps[0])
                 circle_by_xy = self.ts_write_live_circles_top_tb(
                     ts, circle_by_xy=circle_by_xy, hold_by_out_xys=hold_by_out_xys
                 )
@@ -581,6 +553,194 @@ class SqaxelsWorker:
 
         base_place = ts.base_place
         assert self.is_either_column_place(base_place), (base_place,)  # after the last input
+
+    def is_leaping_arrow(self, arrow_shifts: tuple[str, ...], arrow_caps: str) -> bool:
+        """Say if the Arrow moves the Cursor, as any ENWS Arrow does, or a bare ↗ ↖ ↙ ↘"""
+
+        is_cardinal = arrow_caps in ("→", "↑", "←", "↓")  # ENWS Arrows
+        is_bare_intercardinal = (arrow_caps in ("↗", "↖", "↙", "↘")) and (not arrow_shifts)
+
+        is_leaping = is_cardinal or is_bare_intercardinal
+        return is_leaping
+
+    def ts_take_arrow_tb(
+        self,
+        ts: litpyglass.TerminalShadow,
+        arrow_shifts: tuple[str, ...],
+        arrow_caps: str,
+        place: litpyglass.TerminalPlace,
+    ) -> None:
+        """Leap at an Arrow that moves, else turn the drawing at a Shifted ↗ ↖ ↙ ↘, or flip it"""
+
+        if self.is_leaping_arrow(arrow_shifts, arrow_caps=arrow_caps):
+            self.ts_leap_at_arrow_tb(ts, arrow_caps=arrow_caps, place=place)
+            return
+
+        self.ts_turn_drawing_tb(ts, caps=arrow_caps)
+
+    def ts_leap_at_arrow_tb(
+        self, ts: litpyglass.TerminalShadow, arrow_caps: str, place: litpyglass.TerminalPlace
+    ) -> None:
+        """Leap the Cursor 1 Pixel toward the Cardinal Arrow, else bounce back, & write no Pair"""
+
+        assert litpyglass.CUF_X.format("") == "\033[" "C"
+
+        # Pick out the bounces back, if these Key Caps are Arrows saying move ahead
+
+        bounce_caps_tuple_by_caps = {  # sorted by Caps Codepoints
+            "←": ("→",),  # a Cardinal Arrow bounces only to its opposite
+            "↑": ("↓",),
+            "→": ("←",),
+            "↓": ("↑",),
+            "↖": ("↑", "←", "↘"),  # an Intercardinal Arrow settles for the half that fits:
+            "↗": ("↑", "→", "↙"),  # just its North or South, else just its East or West,
+            "↘": ("↓", "→", "↖"),  # and bounces to its opposite only when neither half fits
+            "↙": ("↓", "←", "↗"),
+        }
+
+        bounce_caps_tuple = bounce_caps_tuple_by_caps[arrow_caps]
+
+        # Move ahead, or bounce back (so as to avoid nop or spill)
+
+        assert place, (place,)
+
+        try_caps_tuple = (arrow_caps,) + bounce_caps_tuple
+        try_leaps = tuple(self.form_leap_text(caps=_) for _ in try_caps_tuple)
+
+        # A leap fits only when the whole Pair fits at the landing place,
+        # so the Pair needs its East Column too
+
+        writable_leaps = list(
+            _ for _ in try_leaps if ts.is_writable_place_after_strs(text=_ + "\033[" "C")
+        )
+        assert writable_leaps, (arrow_caps, len(writable_leaps), place)
+
+        # Write no Pair, only the leap ahead or the bounce back, and write it into the Top
+        # Layer while that is on, so its Arrows, Letters, & Large Circles stay up
+
+        self.ts_write_leap_tb(ts, leap=writable_leaps[0])
+
+    def ts_turn_drawing_tb(self, ts: litpyglass.TerminalShadow, caps: str) -> None:
+        """Clear the Top Layer, then turn or flip the drawing, else ring the Bell if none fits"""
+
+        self.ts_close_top_tb(ts)  # the Top Layer holds nothing of the drawing turned
+
+        turn_text = self.form_turn_text_else(ts, caps=caps)
+        if turn_text is None:
+            self.ts_ring_bell_tb(ts)
+            return
+
+        ts.str_write_base_tb(turn_text)
+
+    def form_turn_text_else(self, ts: litpyglass.TerminalShadow, caps: str) -> str | None:
+        """Spell the Writes that turn or flip every Pixel of the drawing, else None if none fits"""
+
+        assert litpyglass.CUP_Y_X.format(25, 80) == "\033[" "25;80H"
+        assert litpyglass.NO_SGR_PS == "\033[" "m"
+        assert litpyglass.REVERSE_SGR_PS7 == "\033[" "7m"
+
+        turn_by_caps = {  # ↗ ↖ ↙ ↘ is counterclockwise from Northeast
+            "↗": "clockwise",  # an Arrow toward the East turns clockwise
+            "↘": "clockwise",
+            "↖": "counterclockwise",  # and an Arrow toward the West, counterclockwise
+            "↙": "counterclockwise",
+            "↑↓": "flip top to bottom",
+            "→←": "flip left to right",
+        }
+        assert caps in turn_by_caps.keys(), (caps,)
+        turn = turn_by_caps[caps]
+
+        base = ts.base
+        place = base.place
+
+        # Collect each Cell the drawing holds, from a Reverse Space or a Char, never a Plain Space
+
+        cell_by_xy: dict[tuple[int, int], tuple[tuple[str, ...], str]] = dict()
+        for xy, cell in base.write_by_xy.items():
+            cell_styles, cell_text = cell
+            is_reverse = litpyglass.REVERSE_SGR_PS7 in cell_styles
+            if is_reverse or (cell_text != " "):
+                cell_by_xy[xy] = cell
+
+        # Succeed with nothing to write, for a drawing of nothing
+
+        if not cell_by_xy:
+            return ""
+
+        # Measure the Pixels the Cells fill, each a Pair of Columns, West then East
+
+        pixel_xys = sorted(set((((x - 1) // 2), y - 1) for (x, y) in cell_by_xy.keys()))
+        lefts = list(_[0] for _ in pixel_xys)
+        tops = list(_[1] for _ in pixel_xys)
+
+        left, top = min(lefts), min(tops)
+        width, height = (max(lefts) - left + 1), (max(tops) - top + 1)
+
+        # Place each Cell turned about the middle of the Pixels, or flipped in place
+
+        new_left = left
+        new_top = top
+        if turn in ("clockwise", "counterclockwise"):
+            new_left = left + ((width - height) // 2)
+            new_top = top + ((height - width) // 2)
+
+            # Slide the turned drawing back onto the Screen, when its middle put an edge off it
+
+            screen_width = place.x_max // 2  # Pixels, each a Pair of Columns
+            new_left = max(0, min(new_left, screen_width - height))
+            new_top = max(0, min(new_top, place.y_height - width))
+
+        new_cell_by_xy: dict[tuple[int, int], tuple[tuple[str, ...], str]] = dict()
+        for xy, cell in cell_by_xy.items():
+            x, y = xy
+            side = (x - 1) % 2  # 0 West, 1 East
+            rx = ((x - 1) // 2) - left
+            ry = (y - 1) - top
+
+            new_rx, new_ry = rx, ry
+            if turn == "clockwise":
+                new_rx, new_ry = (height - 1 - ry), rx
+            if turn == "counterclockwise":
+                new_rx, new_ry = ry, (width - 1 - rx)
+            if turn == "flip top to bottom":
+                new_rx, new_ry = rx, (height - 1 - ry)
+            if turn == "flip left to right":
+                new_rx, new_ry = (width - 1 - rx), ry
+
+            new_xy = ((2 * (new_left + new_rx) + 1 + side), (new_top + new_ry + 1))
+            assert new_xy not in new_cell_by_xy.keys(), (new_xy,)
+            new_cell_by_xy[new_xy] = cell
+
+        # Fail when any Pixel lands off the Screen, so a Pixel keeps its East Column too
+
+        for new_x, new_y in new_cell_by_xy.keys():
+            west_x = new_x - ((new_x - 1) % 2)
+            if not (
+                (1 <= west_x) and ((west_x + 1) <= place.x_max) and (1 <= new_y <= place.y_height)
+            ):
+                return None
+
+        # Write a Plain Space over each Cell the drawing held, and then each Cell turned
+
+        plain = litpyglass.NO_SGR_PS  # reverts the Text Styles
+        reverse = litpyglass.REVERSE_SGR_PS7  # swaps to color B on F, from color F on B
+
+        texts: list[str] = list()
+        for x, y in sorted(cell_by_xy.keys()):
+            texts.append(litpyglass.CUP_Y_X.format(y, x) + plain + " ")
+
+        for new_xy, cell in sorted(new_cell_by_xy.items()):
+            new_x, new_y = new_xy
+            cell_styles, cell_text = cell
+            styles = reverse if (reverse in cell_styles) else plain
+            texts.append(litpyglass.CUP_Y_X.format(new_y, new_x) + styles + cell_text + plain)
+
+        # Leap the Cursor back to where it was
+
+        texts.append(litpyglass.CUP_Y_X.format(place.row_y, place.column_x))
+
+        join = "".join(texts)
+        return join
 
     def ts_leap_into_phase_tb(self, ts: litpyglass.TerminalShadow) -> None:
         """Leap the Cursor from an East Column onto a West Column, else write nothing"""
@@ -874,8 +1034,6 @@ class SqaxelsWorker:
             "↗": 1 * "\033[" "A" + 2 * "\033[" "C",  # Up North, then "Forward" East
             "↘": 1 * "\033[" "B" + 2 * "\033[" "C",  # Down South, then "Forward" East
             "↙": 1 * "\033[" "B" + 2 * "\033[" "D",  # Down South, then Back West
-            "↑↓": "",  # stays, since North and South cancel
-            "→←": "",  # stays, since East and West cancel
         }
 
         leap = square_leap_by_caps[caps]

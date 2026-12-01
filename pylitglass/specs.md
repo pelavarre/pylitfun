@@ -1057,6 +1057,29 @@ _try_sqaxels_text_once_:
     45. Read no Char in an East Column. Keep the mark of a Pixel, and the hold read from the Chars
         near a Pin, as the Char in its West Column, so that a Char in an East Column changes no
         feed, no hold, and rings no Bell.
+
+Spec of each Intercardinal Arrow and each ↑↓ and →← of sqaxels.py, in take_strikes_tb,
+is_leaping_arrow, ts_take_arrow_tb, ts_turn_drawing_tb, and form_turn_text_else.
+
+We meet spec as tested by _try_sqaxels_turns_:
+
+    46. Move the Cursor at each bare Intercardinal Arrow, 1 Pixel up or down and 2 Columns East or
+        West, settling for the half that fits and bouncing to the opposite only when neither half
+        fits. Turn the drawing a quarter turn at each Shifted Intercardinal Arrow instead:
+        clockwise at ⇧↗ and ⇧↘, toward the East, and counterclockwise at ⇧↖ and ⇧↙, toward the West. Turn each Pixel as a Pair of Cells, so a Char keeps its Column and
+        stays upright, and turn about the middle of the Pixels that the drawing fills, rounding
+        the corner toward the North and West, then slide the turned drawing back onto the Screen
+        past any edge it crossed.
+
+    47. Flip the drawing top to bottom at ↑↓, and left to right at →←, in place, where ↑↓ and →←
+        are the Strikes of two opposite Cardinal Arrows struck together, Shifted or not.
+
+    48. Ring the Bell and change nothing of the drawing when the turned drawing is bigger than the
+        Screen, such as 30 Pixels in a row turned on a Screen 24 Rows high. Turn
+        nothing, and ring no Bell, for a drawing of no Pixels.
+
+    49. Clear the Arrows or the Letters from the Top Layer before a turn or a flip, then write the
+        Large Circles again, and leap the Cursor back to where it was.
 ```
 
 ⚠️ ↑↑↑ Above written by Claude·Ai, reviewed by almost no living people

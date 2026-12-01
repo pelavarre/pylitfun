@@ -107,6 +107,7 @@ def main() -> None:
     _try_sqaxels_feed_marks_()  # ~1ms, no Pty
     _try_sqaxels_quirks_()  # ~1ms, no Pty
     _try_sqaxels_left_cells_()  # ~1ms, no Pty
+    _try_sqaxels_turns_()  # ~1ms, no Pty
     _try_sqaxels_views_over_()  # ~1ms, no Pty
     _try_sqaxels_tab_over_()  # ~1ms, no Pty
     _try_sqaxels_text_once_()  # ~1ms, no Pty
@@ -116,6 +117,7 @@ def main() -> None:
     _try_sqaxels_tied_fan_()  # ~1500ms, 8 Ptys at once, the slowest 2 ⇧⇥ and 3 ⏎
     _try_sqaxels_split_tab_()  # ~1300ms, 1 Pty, a ⇧⇥ in two pieces 5ms apart, and 3 ⏎
     _try_sqaxels_pty_quit_()  # ~2800ms, 4 Ptys one after another, a Child slow to ring, read, exit
+    _try_sqaxels_pty_turns_()  # ~2500ms, 1 Pty, 8 Strikes, each over 150ms
     _try_input_file_()  # ~400ms, 6 child Pythons off a Terminal at once, then 2 in turn
     _try_boss_writes_()  # ~100ms, 1 child Python off a Terminal
     _try_output_routes_()  # ~10ms, parses litpyglass.py
@@ -4476,6 +4478,96 @@ def _try_sqaxels_left_cells_() -> None:
     assert again_got == again_want, (again_got, again_want)
 
 
+def _try_sqaxels_turns_() -> None:
+    """Try sqaxels.py turning the drawing at each ↗ ↖, and flipping it at ↑↓ and →←, per specs.md § 11"""
+
+    def picture(ts: litpyglass.TerminalShadow) -> tuple[str, ...]:
+        """Read the Reverse Pairs of the Base Layer as Rows of X and ., from the West-most North-most"""
+
+        write_by_xy = ts.base.write_by_xy
+        pixel_xys = set()
+        for (x, y), (cell_styles, cell_text) in write_by_xy.items():
+            if (cell_text == " ") and ("\033[7m" in cell_styles):
+                pixel_xys.add(((x - 1) // 2, y))
+
+        lefts = list(_[0] for _ in pixel_xys)
+        tops = list(_[1] for _ in pixel_xys)
+        rows = list()
+        for y in range(min(tops), max(tops) + 1):
+            row = "".join(
+                ("X" if ((x, y) in pixel_xys) else ".") for x in range(min(lefts), max(lefts) + 1)
+            )
+            rows.append(row)
+
+        return tuple(rows)
+
+    sw = sqaxels.SqaxelsWorker()
+
+    turn_cases = (  # a drawing of an L, XXX over X.., at Row 5 Column 9
+        ("↗", ("XX", ".X", ".X")),  # turns clockwise
+        ("↘", ("XX", ".X", ".X")),
+        ("↖", ("X.", "X.", "XX")),  # turns counterclockwise
+        ("↙", ("X.", "X.", "XX")),
+        ("↑↓", ("X..", "XXX")),  # flips top to bottom
+        ("→←", ("XXX", "..X")),  # flips left to right
+    )
+    for caps, want_rows in turn_cases:
+        _, ts = _sqaxels_rows_shadow_(("XXX", "X.."))
+        place_was = ts.base.place
+
+        turn_text = sw.form_turn_text_else(ts, caps=caps)
+        assert turn_text, (caps, turn_text)
+
+        ts.str_write_base_tb(turn_text)
+        assert picture(ts) == want_rows, (picture(ts), want_rows, caps)
+        assert ts.base.place == place_was, (ts.base.place, place_was, caps)
+
+    # Move at each ENWS Arrow and each bare ↗ ↖ ↙ ↘, and turn at each Shifted one
+
+    leap_cases = (
+        ((), "→", True),
+        (("⇧",), "←", True),
+        ((), "↗", True),
+        (("⇧",), "↗", False),
+        (("⌥", "⇧"), "↙", False),
+        (("⌥",), "↘", False),
+        ((), "↑↓", False),
+        (("⇧",), "→←", False),
+    )
+    for arrow_shifts, arrow_caps, want_leap in leap_cases:
+        is_leap = sw.is_leaping_arrow(arrow_shifts, arrow_caps=arrow_caps)
+        assert is_leap == want_leap, (is_leap, want_leap, arrow_shifts, arrow_caps)
+
+    # Turn a Char with its Pixel, and never turn the Char itself
+
+    _, ts = _sqaxels_rows_shadow_(("XB", "A."))
+    ts.str_write_base_tb(sw.form_turn_text_else(ts, caps="↑↓") or "")
+    chars = "".join(_[1] for _ in ts.base.write_by_xy.values() if _[1] != " ")
+    assert sorted(chars) == ["A", "B"], (chars,)
+    flipped_chars = (ts.base.write_by_xy[(9, 5)][1], ts.base.write_by_xy[(11, 6)][1])
+    assert flipped_chars == ("A", "B"), (flipped_chars,)  # each Char stays upright, in its Pixel
+
+    # Slide a turned drawing back onto the Screen, when turning about its middle crosses an edge
+
+    _, ts = _sqaxels_rows_shadow_((20 * "X",))  # 20 Pixels wide at Row 5, so 20 high when turned
+    ts.str_write_base_tb(sw.form_turn_text_else(ts, caps="↗") or "")
+    assert picture(ts) == tuple(20 * ["X"]), (picture(ts),)
+
+    live_ys = list(
+        y for (x, y), (styles, text) in ts.base.write_by_xy.items() if "\033[7m" in styles
+    )
+    assert (min(live_ys), max(live_ys)) == (1, 20), (min(live_ys), max(live_ys))  # Rows 1..20
+
+    # Turn nothing for a drawing of nothing, and fail where the turned drawing is too big
+
+    _, ts = _sqaxels_rows_shadow_(())
+    assert sw.form_turn_text_else(ts, caps="↗") == "", (ts,)
+
+    _, ts = _sqaxels_rows_shadow_((30 * "X",))  # 30 Pixels wide, and the Screen is 24 Rows high
+    assert sw.form_turn_text_else(ts, caps="↗") is None
+    assert sw.form_turn_text_else(ts, caps="→←") is not None
+
+
 def _try_sqaxels_views_over_() -> None:
     """Try sqaxels.py writing each ⇧⇥ over the Top Layer, only where it differs, per specs.md § 11"""
 
@@ -4773,6 +4865,107 @@ def _try_sqaxels_split_tab_() -> None:
 
     bells_count = screen_decode.count("\a")
     assert bells_count == 0, (bells_count, screen_decode)  # no Bell for the 3 Returns, nor a ⎋
+
+
+def _try_sqaxels_pty_turns_() -> None:
+    """Try sqaxels.py turning at a struck ⇧↗ and flipping at ↑↓ on a Pty, as specs.md § 11 says"""
+
+    east, north, south, west = b"\033[C", b"\033[A", b"\033[B", b"\033[D"
+    shift_east = b"\033[1;2C"
+
+    # Draw an L of XXX over X.. from Pixel 5 of Row 5, and leave the Cursor on its last Pixel
+
+    steps: list[bytes] = list()
+    steps.extend(4 * [south])
+    steps.extend(5 * [east])
+    steps.extend([b" ", east, b" ", east, b" ", south, west, west, b" "])
+    draw_length = len(steps)
+
+    # Then turn it clockwise at ⇧→ ↑ struck together, then flip it at ↑ ↓ struck together
+
+    steps.append(shift_east + north)
+    turn_length = len(steps)
+    steps.append(north + south)
+
+    master_fileno, slave_fileno = pty.openpty()
+    path = os.path.join(os.path.dirname(litpyglass.__file__), "sqaxels.py")
+    argv = [sys.executable, path, "--"]  # no -I, since it imports litpyglass from beside itself
+    with tempfile.TemporaryDirectory() as cwd:
+        process = subprocess.Popen(
+            argv, stdin=slave_fileno, stdout=slave_fileno, stderr=slave_fileno, cwd=cwd
+        )
+    os.close(slave_fileno)
+
+    terminal_output = bytearray()
+    _pty_read_till_marker_(master_fileno, terminal_output, b"\033[6n\033[18t")
+    os.write(master_fileno, b"\033[1;1R\033[8;24;80t")
+    _pty_read_till_marker_(master_fileno, terminal_output, _SQAXELS_HAIL_.encode())
+    _pty_read_for_seconds_(master_fileno, terminal_output, 0.15)
+    start_length = len(terminal_output)
+
+    lengths = list()  # the Bytes written so far, after the drawing, the turn, and the flip
+    for index, data in enumerate(steps):
+        os.write(master_fileno, data)
+        _pty_read_for_seconds_(master_fileno, terminal_output, 0.2)
+        if (index + 1) in (draw_length, turn_length, len(steps)):
+            lengths.append(len(terminal_output))
+
+    os.close(master_fileno)
+    process.wait(timeout=10)  # not its exit code, since a Child with no Terminal left says 120
+
+    def pixel_rows_after(length: int) -> tuple[str, ...]:
+        """Replay the Bytes written so far, and read the Reverse Pixels as Rows of X and ."""
+
+        decode = bytes(terminal_output[:length]).decode()
+        assert "\a" not in decode[start_length:], (decode[start_length:],)  # no Bell
+
+        cell_by_xy: dict[tuple[int, int], tuple[str, bool]] = dict()
+        row_y, column_x, inverse = 1, 1, False
+        pattern = re.compile(r"\033\[([?0-9;]*)([ -/]*[@-~])|.", re.DOTALL)
+        for match in pattern.finditer(decode):
+            text = match.group(0)
+            if not text.startswith("\033["):
+                if text == "\b":
+                    column_x = max(1, column_x - 1)
+                elif text.isprintable():
+                    cell_by_xy[(column_x, row_y)] = (text, inverse)
+                    column_x += 1
+                continue
+
+            ps = match.group(1)
+            final = text[-1]
+            n = max(1, int(ps)) if ps.isdigit() else 1  # a Pn of 0 acts as 1
+            if final == "m":
+                inverse = ps == "7"
+            if final == "H":
+                row_text, _, column_text = ps.partition(";")
+                row_y, column_x = int(row_text or 1), int(column_text or 1)
+            if final == "A":
+                row_y = max(1, row_y - n)
+            if final == "B":
+                row_y = row_y + n
+            if final == "C":
+                column_x = column_x + n
+            if final == "D":
+                column_x = max(1, column_x - n)
+
+        pixels = sorted(
+            (((x - 1) // 2), y) for (x, y), (t, i) in cell_by_xy.items() if (t == " ") and i
+        )
+        pixel_set = set(pixels)
+        lefts = list(_[0] for _ in pixels)
+        tops = list(_[1] for _ in pixels)
+        rows = list()
+        for y in range(min(tops), max(tops) + 1):
+            pairs = list(((x, y) in pixel_set) for x in range(min(lefts), max(lefts) + 1))
+            rows.append("".join(("X" if _ else ".") for _ in pairs))
+
+        return tuple(rows)
+
+    drawn, turned, flipped = (pixel_rows_after(_) for _ in lengths)
+    assert drawn == ("XXX", "X.."), (drawn,)
+    assert turned == ("XX", ".X", ".X"), (turned,)  # clockwise, one Row up, from the middle
+    assert flipped == (".X", ".X", "XX"), (flipped,)  # top to bottom
 
 
 def _try_sqaxels_pty_quit_() -> None:
