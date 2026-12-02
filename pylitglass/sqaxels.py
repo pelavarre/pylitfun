@@ -116,6 +116,24 @@ if not __debug__:
     raise NotImplementedError([__debug__])  # 'better python3 without -O than with -O'
 
 
+is_google_cloud_shell = "CLOUD_SHELL" in os.environ  # which counts a Large Circle as 1 Cell
+
+
+def form_leap_text(y: int, x: int) -> str:
+    """Spell the leap to Row Y and Column X, by Column 1 and then ⎋[C in Google Cloud Shell"""
+
+    # Google Cloud Shell counts each Large Circle West of Column X as 2 Columns in ⎋[H and ⎋[G, but
+    # as 1 Cell in what it writes and ⎋[C, so its ⎋[H lands 1 Cell West per Large Circle West of X
+
+    assert litpyglass.CUP_Y_X.format(25, 80) == "\033[" "25;80H"
+    assert litpyglass.CUF_X.format(79) == "\033[" "79C"
+
+    if is_google_cloud_shell and (x > 1):
+        return litpyglass.CUP_Y_X.format(y, 1) + litpyglass.CUF_X.format(x - 1)
+
+    return litpyglass.CUP_Y_X.format(y, x)
+
+
 _HOLD_4_TABS_ = 4  # a Buffer or a Gate sends its next answer Out after 4 ⇥ of it, else after a Digit
 # todo: draw a third And Gate, of Data & Stored, into the Or Gate of each of our Twin D-Latches,
 # because a hold of 4 ⇥ hides the Lo that cycles for good when Enable rises over a stored Hi
@@ -822,17 +840,17 @@ class SqaxelsWorker:
 
         texts: list[str] = list()
         for x, y in sorted(cell_by_xy.keys()):
-            texts.append(litpyglass.CUP_Y_X.format(y, x) + plain + " ")
+            texts.append(form_leap_text(y, x) + plain + " ")
 
         for new_xy, cell in sorted(new_cell_by_xy.items()):
             new_x, new_y = new_xy
             cell_styles, cell_text = cell
             styles = reverse if (reverse in cell_styles) else plain
-            texts.append(litpyglass.CUP_Y_X.format(new_y, new_x) + styles + cell_text + plain)
+            texts.append(form_leap_text(new_y, new_x) + styles + cell_text + plain)
 
         # Leap the Cursor back to where it was
 
-        texts.append(litpyglass.CUP_Y_X.format(place.row_y, place.column_x))
+        texts.append(form_leap_text(place.row_y, place.column_x))
 
         join = "".join(texts)
         return join
@@ -909,7 +927,7 @@ class SqaxelsWorker:
         base_place = ts.base_place
         base_xy = (base_place.column_x, base_place.row_y)
         if top_xy != base_xy:
-            leap = litpyglass.CUP_Y_X.format(row_y, column_x)
+            leap = form_leap_text(row_y, column_x)
             ts.str_write_base_tb(leap)
 
     def ts_write_leap_tb(self, ts: litpyglass.TerminalShadow, leap: str) -> None:
@@ -933,7 +951,7 @@ class SqaxelsWorker:
         base_xy = (ts.base_place.column_x, ts.base_place.row_y)
         if chars and ts.top and (top_xy != base_xy):
             top_x, top_y = top_xy
-            ts.str_write_base_tb(litpyglass.CUP_Y_X.format(top_y, top_x))
+            ts.str_write_base_tb(form_leap_text(top_y, top_x))
 
         # Toggle or write into the Base Layer, in the order they came
 
@@ -993,7 +1011,7 @@ class SqaxelsWorker:
         next_base_xy = (ts.base_place.column_x, ts.base_place.row_y)
         if chars and ts.top and (next_top_xy != next_base_xy):
             next_base_x, next_base_y = next_base_xy
-            ts.str_write_top_tb(litpyglass.CUP_Y_X.format(next_base_y, next_base_x))
+            ts.str_write_top_tb(form_leap_text(next_base_y, next_base_x))
 
     def ts_take_control_tb(self, ts: litpyglass.TerminalShadow, data: bytes) -> bool:
         """Write the Control as struck if it keeps the Pixels, else a Bell, and say if we know it"""
@@ -1741,7 +1759,7 @@ class SqaxelsWorker:
         assert litpyglass.BACKGROUND_SGR_PS48_5.format(173) == "\033[" "48;5;173m"
         assert litpyglass.CUP_Y_X.format(25, 80) == "\033[" "25;80H"
 
-        back_leap = litpyglass.CUP_Y_X.format(row_y, column_x)  # leaps back to the Cursor
+        back_leap = form_leap_text(row_y, column_x)  # leaps back to the Cursor
 
         # Paint the Edges of each Buffer & each Gate Blue while it sends Lo Out, and Orange while
         # it sends Hi Out, each as a Pair of Spaces, by Row and then by Column, and paint none
@@ -1872,7 +1890,7 @@ class SqaxelsWorker:
             if styles != styles_in_force:
                 texts.append("\033[" "m" + styles)
             if (y, x) != next_yx:
-                texts.append(litpyglass.CUP_Y_X.format(y, x))
+                texts.append(form_leap_text(y, x))
 
             texts.append(chars)
 
@@ -2122,7 +2140,7 @@ class SqaxelsWorker:
         if not write_quads:
             return
 
-        back_leap = litpyglass.CUP_Y_X.format(row_y, column_x)  # leaps back to the Cursor
+        back_leap = form_leap_text(row_y, column_x)  # leaps back to the Cursor
 
         top_text = self.form_writes_text(write_quads) + back_leap
         ts.str_write_top_tb(top_text)

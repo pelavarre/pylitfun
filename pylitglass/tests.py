@@ -57,6 +57,9 @@ def main() -> None:
     #   150ms: that wait, and also the Typeahead wait per Byte, so each Byte costs 150ms
     #   ~50ms: to start each child Python and import litpyglass, which every Pty Test pays
 
+    os.environ.pop("CLOUD_SHELL", None)  # else sqaxels.py leaps below as Google Cloud Shell wants
+    sqaxels.is_google_cloud_shell = False  # likewise for the Tests that run in this Python
+
     _try_terminal_frame_decoder_()  # ~1ms
     _try_terminal_byte_frame_()  # ~330ms, mostly ~327ms _try_ends_later_ over every Char
     _try_keyboard_decoder_()  # ~1ms
@@ -116,6 +119,7 @@ def main() -> None:
     _try_sqaxels_tab_over_()  # ~1ms, no Pty
     _try_sqaxels_text_once_()  # ~1ms, no Pty
     _try_sqaxels_writes_text_()  # ~1ms, no Pty
+    _try_sqaxels_cloud_shell_()  # ~1ms, no Pty
     _try_sqaxels_gates_()  # ~2300ms, 8 Ptys at once, the slowest 6 ⇥ and 3 ⏎
     _try_sqaxels_directions_()  # ~2200ms, 38 Ptys at once, the slowest 4 ⇧⇥ and 3 ⏎
     _try_sqaxels_tied_fan_()  # ~1500ms, 8 Ptys at once, the slowest 2 ⇧⇥ and 3 ⏎
@@ -5000,6 +5004,31 @@ def _try_sqaxels_text_once_() -> None:
     close_want = "\033[2C" + "\033[m\033[7m  " + "\033[m" + "\033[4D"
     close_got = fake.writes[-1].decode()
     assert close_got == close_want, (close_got, close_want)
+
+
+def _try_sqaxels_cloud_shell_() -> None:
+    """Try sqaxels.py leaping by Column 1 and ⎋[C for Google Cloud Shell, as specs.md § 11 says"""
+
+    sw = sqaxels.SqaxelsWorker()
+    circle_quads = [(5, 10, "", " "), (5, 9, "", "🟠"), (5, 12, "", "x")]
+
+    was = sqaxels.is_google_cloud_shell
+    try:
+        sqaxels.is_google_cloud_shell = False
+        assert sqaxels.form_leap_text(5, 9) == "\033[5;9H", (sqaxels.form_leap_text(5, 9),)
+        assert sqaxels.form_leap_text(5, 1) == "\033[5;1H", (sqaxels.form_leap_text(5, 1),)
+
+        sqaxels.is_google_cloud_shell = True
+        assert sqaxels.form_leap_text(5, 9) == "\033[5;1H\033[8C", (sqaxels.form_leap_text(5, 9),)
+        assert sqaxels.form_leap_text(5, 1) == "\033[5;1H", (sqaxels.form_leap_text(5, 1),)
+
+        circles_want = "\033[m" + "\033[5;1H\033[9C " + "\033[5;1H\033[8C🟠"
+        circles_want += "\033[5;1H\033[11Cx"
+
+        circles_got = sw.form_writes_text(circle_quads)
+        assert circles_got == circles_want, (circles_got, circles_want)
+    finally:
+        sqaxels.is_google_cloud_shell = was
 
 
 def _try_sqaxels_writes_text_() -> None:

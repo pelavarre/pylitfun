@@ -980,13 +980,19 @@ _try_sqaxels_circles_:
 ```
 Spec of the ⇥ Tab of sqaxels.py over the Arrows or the Letters, in ts_take_tab_tb.
 
-We meet spec as tested by _try_sqaxels_tab_over_ and _try_sqaxels_circles_:
+We meet spec as tested by _try_sqaxels_tab_over_, _try_sqaxels_circles_, and
+_try_sqaxels_cloud_shell_:
 
     30. Write each Large Circle and each painted Edge at a ⇥ over what the Top Layer holds, the
         Arrows or the Letters included, and never clear the Top Layer first. Write each Cell once,
         and only where the Top Layer holds something else, and put the Base Layer back, in the
         same Write, at each Cell of the Arrows or the Letters that the ⇥ leaves, as items 22 and
         23 say for a ⇧⇥.
+
+    48. Leap to Column 1 of the Row and then ⎋[C to the Column, when the env var CLOUD_SHELL is
+        set, since Google Cloud Shell counts a Large Circle as 2 Columns in ⎋[H and as 1 Cell in
+        what it writes and in ⎋[C, so its ⎋[H lands 1 Cell West per Large Circle West of the
+        Column. Leap by ⎋[H alone otherwise, and at Column 1.
 ```
 
 ```
