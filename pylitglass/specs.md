@@ -1042,18 +1042,21 @@ _try_sqaxels_text_once_:
         never waiting to wrap, so that a further Char writes over that Cell. So a pasted Twin
         from Column 1 shows Twin in Columns 1 to 4 and leaves the Cursor on Column 5.
 
-    46. Take the ⌥␢, which sends U+00A0 No-Break Space, as the Char U+0020 Space, since the
-        Spacebar toggles. Write that Space as items 38 and 39 write any Char, and so toggle no
+    46. Take the ⌥␢, which sends U+00A0 No-Break Space, as the Char U+0020 Space, since a Space
+        struck alone toggles. Write that Space as items 38 and 39 write any Char, and so toggle no
         Pixel, leap nothing before it, and ring no Bell.
 
-    40. Before acting on a taken Strike that is not only Chars U+0021..U+007E, leap the Cursor from
+    40. Before acting on a taken Strike that is not only Text, leap the Cursor from
         an East Column one Column East onto the West Column of the next Pixel when a whole Pair
         fits there, else one Column West onto the West Column of its own Pixel. Do so for each
         Arrow, ⇥, ⇧⇥, each Control we forward or toss, a ⏎, and each Strike that rings the Bell,
         and leave an Open Frame not yet taken, with no Text in it, where it is.
 
-    41. Handle each Char and each Space of a paste in the order they came, and leap before each
-        Space, so that the Space toggles the Pixel it leapt onto.
+    41. Handle each Char and each Space of a paste in the order they came, and write each Space of
+        a paste as items 38 and 39 write any Char, so that a pasted Alfa Bravo shows Alfa Bravo.
+        Leap before a Space struck alone, so that it toggles the Pixel it leapt onto. Take a
+        Terminal's one Read of 2 or more Chars as a paste, as Terminal.app sends it, with or
+        without Bracketed Paste.
 
     42. Write each such leap into the Top Layer while it is on, else into the Base Layer.
 

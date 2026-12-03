@@ -12,16 +12,17 @@ quirks:
   quits when given an unprintable, 3 times in a row, but 100ms or more apart, across less than 3s
   never quits on an arrow key, since it moves the cursor instead, but turns the drawing at a
     Shifted Intercardinal Arrow and flips it at ↑↓ or →←, two opposite Arrows struck together
-  never quits on a Space, which toggles the Pixel at the Cursor between Reverse and Plain
+  never quits on a Space struck alone, which toggles the Pixel at the Cursor between Reverse and
+    Plain, but writes each Space of a paste as Text, as Alfa Bravo comes out as Alfa Bravo
   never quits on a ! or a ~ or an é or any other printable Char one Column wide, which writes
     that Char & a Space as the Plain Pair at a West Column, and rests on the East Column of
     that Pair, but writes just that Char at an East Column, and steps East to the next Pixel,
     else stays put when no Pixel fits to the East, so a pasted Twin comes out as Twin
   never quits on an ⌥␢, which sends U+00A0 No-Break Space, & writes a U+0020 Space as one of
-    those Chars, so it toggles no Pixel, leaps nothing, & rings no Bell
+    those Chars, so it toggles no Pixel, leaps nothing, & rings no Bell, as for a pasted Space
   leaps the Cursor from an East Column onto the West Column of the next Pixel, else back onto
-    its own at the East edge, before it acts on any Strike but a Char, and before each Space
-    of a paste toggles, so a Pixel is still toggled, led, and read from its West Column
+    its own at the East edge, before it acts on any Strike but a Char, and before a Space
+    struck alone toggles, so a Pixel is still toggled, led, and read from its West Column
   never quits on a ⇧⇥ Shift Tab, which writes Arrows at its first Strike, Letters at its second,
     & clears them at its third, as any other Strike but an Arrow clears them, & then starts over
   writes as its Letters C C over each Sqaxel, live or dead, that eight live
@@ -897,12 +898,20 @@ class SqaxelsWorker:
 
         # Toggle or write into the Base Layer, in the order they came
 
+        is_paste = len(chars) >= 2  # a Terminal sends a whole paste in one Read, a Key alone
+
         for char in chars:
+
+            # Take the ⌥␢, and each Space of a paste, as a Space written as Text
+
+            is_nbsp = char == b"\302\240".decode()  # U+00A0 No-Break Space, from ⌥␢
+            is_text_space = is_nbsp or ((char == " ") and is_paste)
+            text_char = " " if is_text_space else char  # writes U+0020 Space for it, as Text
 
             # Leap the Cursor of the Base Layer from an East Column onto a West Column, before
             # each Space toggles
 
-            if char == " ":
+            if (char == " ") and (not is_text_space):
                 phase_leap = self.form_phase_leap_if(ts.base_place)
                 if phase_leap:
                     ts.str_write_base_tb(phase_leap)
@@ -917,12 +926,9 @@ class SqaxelsWorker:
             cell_y = ts.base_place.row_y
             is_west = bool(cell_x % 2)  # a Pixel starts in Column 1, 3, 5, etc
 
-            is_text_space = char == b"\302\240".decode()  # U+00A0 No-Break Space, from ⌥␢
-            text_char = " " if is_text_space else char  # writes U+0020 Space for it, as Text
-
-            if char == " ":
+            if (char == " ") and (not is_text_space):
                 self.ts_toggle_pixel_tb(ts)
-            is_text = ((char != " ") and self.is_text_char(char)) or is_text_space  # and the ⌥␢
+            is_text = ((char != " ") and self.is_text_char(char)) or is_text_space
             if is_text and is_west:
                 self.ts_write_char_base_tb(ts, char=text_char)
             if is_text and (not is_west):

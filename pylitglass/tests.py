@@ -2113,25 +2113,23 @@ def _try_sqaxels_grid_() -> None:
         ),  # a pasted Text, one Strike, that comes out as Twin
         (
             b" q",
-            clean_text + pair_toggle + skid_trip + "\033[mq " + back,
-        ),  # never Reverse, not over a live Sqaxel
+            clean_text + "\033[m  " + back + skid_trip + "\033[mq",
+        ),  # a Space of a paste is Text, never Reverse, so it toggles no Pixel
         (
             b"q ",
-            clean_text + "\033[mq " + back + skid_trip + "\033[C" + skid_trip + pair_toggle,
-        ),  # a Space leaps East off the East Column, toggles the next Sqaxel, and stays put
+            clean_text + "\033[mq " + back + skid_trip + "\033[m\033[C",
+        ),  # a Space of a paste steps East over the Space already shown, and toggles nothing
         (
             b"a b",
             clean_text
             + "\033[ma "
             + back
             + skid_trip
-            + "\033[C"
+            + "\033[m\033[C"
             + skid_trip
-            + pair_toggle
-            + skid_trip
-            + "\033[mb "
+            + "\033[mb\033[C"
             + back,
-        ),  # so the 'b' lands over the Space
+        ),  # so the 'b' lands on the next Pixel, and steps over the Space beside it
         (
             b"\033[77Gqq",
             "\033[77G" + skid_trip + clean_text + "\033[mq " + back + skid_trip + "\033[mq",
@@ -2186,7 +2184,6 @@ def _try_sqaxels_grid_() -> None:
             b"~": east_leap,
             "é".encode(): east_leap,
             "€".encode(): east_leap,
-            b" q": east_leap,
             b"a b": east_leap,
             b"\033[79Gq": west_leap,
             b"\033[79Gqq": west_leap,
@@ -2320,7 +2317,8 @@ def _try_sqaxels_phase_text_() -> None:
         assert text_got == text_want, (chars, from_x, text_got, text_want)
         assert ts.base_place.column_x == column_want, (chars, from_x, ts.base_place)
 
-    # Write a Plain Space for each ⌥␢, as for any Char, West or East, and toggle no Pixel
+    # Write a Plain Space for each ⌥␢ and each Space of a paste, as for any Char, West or East, and
+    # toggle no Pixel
 
     text_space = b"\302\240".decode()  # U+00A0 No-Break Space, which the ⌥␢ sends
     space_cases = (  # (the Chars pasted, the Row 1 Text it leaves, the Column of the Cursor)
@@ -2328,6 +2326,8 @@ def _try_sqaxels_phase_text_() -> None:
         ("Tw" + text_space, "Tw  ", 4),  # the Space at a West Column rests on the East Column
         ("T" + text_space, "T ", 3),  # the Space at an East Column steps East onto the next Pixel
         (text_space + text_space, "  ", 3),
+        ("Alfa Bravo", "Alfa Bravo", 11),  # a pasted Space at a West Column, and at an East one
+        ("Bravo Charlie", "Bravo Charlie", 14),  # the Space steps East off the Pair of the 'o'
     )
     for chars, text_want, column_want in space_cases:
         _, ts = paste_chars(chars, from_x=1)
@@ -2339,12 +2339,13 @@ def _try_sqaxels_phase_text_() -> None:
         assert not any(styles_got), (chars, styles_got)  # no Reverse, so no Pixel toggled
         assert ts.base_place.column_x == column_want, (chars, ts.base_place)
 
-    # Leap off the East Column before each Space of a paste toggles, East of a Twi, else West of
+    # Leap off the East Column before a Space struck alone toggles, East of a Twi, else West of
     # a T at the last Pixel, & toggle the Pixel it lands on, whose Cells the Space leaves Reverse
 
     reverse = "\033[7m"
-    for chars, from_x, toggle_x in (("Twi ", 1, 5), ("T ", 79, 79)):
+    for chars, from_x, toggle_x in (("Twi", 1, 5), ("T", 79, 79)):
         _, ts = paste_chars(chars, from_x=from_x)
+        sw.ts_take_chars_tb(ts, chars=" ")
         write_by_xy = ts.base.write_by_xy
         for cell_x in (toggle_x, toggle_x + 1):
             write_styles, write_char = write_by_xy[(cell_x, 1)]
