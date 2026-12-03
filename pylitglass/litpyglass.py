@@ -535,9 +535,7 @@ class GlassWorker:
 
             # Choose how to hail now, before farewell later
 
-            assert CR == "\r"
             assert BS == "\b"
-            assert SHOW_CUSR_SM_PSQ25 == "\033[" "?25h"
 
             base_place = ts.base_place
             column_x = base_place.column_x
@@ -640,6 +638,9 @@ class GlassWorker:
                     assert _2_COLUMNS_ == 2
                     assert _1_ROW_ == 1
 
+                    assert SHOW_CUSR_SM_PSQ25 == "\033[" "?25h"
+                    assert HIDE_CUSR_RM_PSQ25 == "\033[" "?25l"
+
                     if not ts.base.is_shadowed_area(area_width=_2_COLUMNS_, area_height=_1_ROW_):
                         ts.str_write_base_tb(SHOW_CUSR_SM_PSQ25)
                     else:
@@ -691,17 +692,17 @@ class GlassWorker:
 
         assert SP == " "
 
-        assert CUU_Y == "\033[" "{}" "A"
-        assert CUD_Y == "\033[" "{}" "B"
-        assert CUF_X == "\033[" "{}" "C"
-        assert CUB_X == "\033[" "{}" "D"
-
         assert NO_SGR_PS == "\033[" "m"
         assert REVERSE_SGR_PS7 == "\033[" "7m"
 
         square = 2 * " "  # two Spaces side by side, one Square Pixel
         plain = NO_SGR_PS  # reverts the Text Styles
         reverse = REVERSE_SGR_PS7  # swaps to color B on F, from color F on B
+
+        assert CUU_Y == "\033[" "{}" "A"
+        assert CUD_Y == "\033[" "{}" "B"
+        assert CUF_X == "\033[" "{}" "C"
+        assert CUB_X == "\033[" "{}" "D"
 
         square_leap_by_caps = {  # for 2x1 Terminal Screen Cells  # sorted by Caps Codepoints
             "←": 2 * CUB_X.format(""),  # Back West
@@ -835,16 +836,16 @@ class InputStrikeTaker:
         """Yield each Strike with the Place the Shadow knows, but first the Held Strikes"""
 
         held_strikes = self.held_strikes
-        ts = self.ts
 
-        layer = ts.base
+        ts = self.ts
+        base = ts.base
 
         # Yield each Strike held while waiting for the Terminal to report YX HW
 
         while held_strikes:
             strike = held_strikes.pop(0)
 
-            isap = InputStrikeAtPlace(strike=strike, place=layer.place)
+            isap = InputStrikeAtPlace(strike=strike, place=base.place)
             yield isap
 
         # Yield each Strike taken since, except swallow Replies to YX HW Asks
@@ -856,7 +857,7 @@ class InputStrikeTaker:
             if reply:
                 continue
 
-            isap = InputStrikeAtPlace(strike=strike, place=layer.place)
+            isap = InputStrikeAtPlace(strike=strike, place=base.place)
             yield isap
 
     def take_input_strikes_and_yield_each(
@@ -1964,9 +1965,9 @@ class TerminalShadow:
             assert int1 >= _1_ROW_, (int1,)
             assert int2 >= _1_COLUMN_, (int2,)
 
-            area_layer = top if top else base  # the Top, once it is on
-            next_place = dataclasses.replace(area_layer.place, column_x=int2, row_y=int1)
-            area_layer.place = next_place  # replace with the next, no matter if equal or not
+            layer = top if top else base  # the Top, once it is on
+            next_place = dataclasses.replace(layer.place, column_x=int2, row_y=int1)
+            layer.place = next_place  # replace with the next, no matter if equal or not
 
         # Else calculate the X Max from the X Width
 
@@ -2005,9 +2006,9 @@ class TerminalShadow:
 
         # Require a Layer that can cast a Shadow of this Write
 
+        assert ICH_X.format("") == "\033[" "@"
         assert IL_Y.format("") == "\033[" "L"
         assert DL_Y.format("") == "\033[" "M"
-        assert ICH_X.format("") == "\033[" "@"
         assert DCH_X.format("") == "\033[" "P"
 
         assert base, (base.place, text)
@@ -2020,8 +2021,8 @@ class TerminalShadow:
 
         # Require a Write that we can shadow in full
 
-        fork_layer = base.fork_layer()
-        fork_written = fork_layer._write_some_or_all_strs_(text)
+        fork = base.fork_layer()
+        fork_written = fork._write_some_or_all_strs_(text)
         assert fork_written, (text, base.place)
 
         # Do shadow in full, into the Base Layer
@@ -2050,9 +2051,9 @@ class TerminalShadow:
 
         assert base or top, (base.place, top.place, text)
 
+        assert ICH_X.format("") == "\033[" "@"
         assert IL_Y.format("") == "\033[" "L"
         assert DL_Y.format("") == "\033[" "M"
-        assert ICH_X.format("") == "\033[" "@"
         assert DCH_X.format("") == "\033[" "P"
 
         row_or_char_edit = re.search(r"\033\[[0-9]*[@LMP]", text)  # ⎋[⇧L or ⎋[3⇧@, not ⎋[1;2⇧L
@@ -2060,12 +2061,12 @@ class TerminalShadow:
 
         # Require a Write that we can shadow in full
 
-        area_layer = top if top else base
-        fork_layer = area_layer.fork_layer()
-        assert fork_layer, (fork_layer.place,)
+        layer = top if top else base
+        fork = layer.fork_layer()
+        assert fork, (fork.place,)
 
-        fork_written = fork_layer._write_some_or_all_strs_(text)
-        assert fork_written, (text, area_layer.place)
+        fork_written = fork._write_some_or_all_strs_(text)
+        assert fork_written, (text, layer.place)
 
         # Add on a Top Layer if missing
 
@@ -2108,7 +2109,7 @@ class TerminalShadow:
 
         # Plan for a Write to rewrite every Cell written via the Top Layer
 
-        fork_layer = top.fork_layer()  # starts where the Terminal Cursor is, which is in the Top
+        fork = top.fork_layer()  # starts where the Terminal Cursor is, which is in the Top
 
         text = ""
         yx_sorted = sorted((y, x) for (x, y) in top.write_by_xy.keys())
@@ -2118,28 +2119,28 @@ class TerminalShadow:
 
             assert (x, y) in base.write_by_xy.keys(), (x, y, base_place)
 
-            leap = fork_layer._form_move_text_if_(x, y)  # to any Row, West or East
+            leap = fork._form_move_text_if_(x, y)  # to any Row, West or East
             cell_styles, cell_text = base.write_by_xy[(x, y)]
 
             # Write the Text Styles of the Cell, but not again while they stay in force
 
-            styles_text = fork_layer._form_styles_text_if_(cell_styles)
+            styles_text = fork._form_styles_text_if_(cell_styles)
 
             cell_write = leap + styles_text + cell_text
-            fork_written = fork_layer._write_some_or_all_strs_(cell_write)
-            assert fork_written, (cell_write, fork_layer.place)
+            fork_written = fork._write_some_or_all_strs_(cell_write)
+            assert fork_written, (cell_write, fork.place)
 
             text += cell_write
 
         # Plan to put the Terminal Cursor & Text Styles back to where they were
 
-        base_styles_text = fork_layer._form_styles_text_if_(base_styles)
-        leap = fork_layer._form_move_text_if_(base_place.column_x, base_place.row_y)
+        base_styles_text = fork._form_styles_text_if_(base_styles)
+        leap = fork._form_move_text_if_(base_place.column_x, base_place.row_y)
         end_text = base_styles_text + leap
 
-        fork_written = fork_layer._write_some_or_all_strs_(end_text)
-        assert fork_written, (end_text, fork_layer.place)
-        assert fork_layer.place == base_place, (fork_layer.place, base_place)
+        fork_written = fork._write_some_or_all_strs_(end_text)
+        assert fork_written, (end_text, fork.place)
+        assert fork.place == base_place, (fork.place, base_place)
 
         text += end_text
 
@@ -2160,9 +2161,9 @@ class TerminalShadow:
         base = self.base
         top = self.top
 
-        area_layer = top if top else base  # the Top while it is on, else the Base
-        area_place = area_layer.place
-        area_styles = area_layer.text_styles
+        layer = top if top else base  # the Top while it is on, else the Base
+        area_place = layer.place
+        area_styles = layer.text_styles
 
         # Duck nothing on the first Row, since no Row above it shows a Pixel Skid
 
@@ -2183,8 +2184,6 @@ class TerminalShadow:
 
         # Rewrite the Cell that showed the Cursor while waiting to wrap or not
 
-        assert NO_SGR_PS == "\033[" "m"
-
         last_xy = (area_place.x_width, area_place.row_y)
         if last_xy in top.write_by_xy.keys():
             cell_styles, cell_text = top.write_by_xy[last_xy]
@@ -2193,8 +2192,10 @@ class TerminalShadow:
         else:
             return ""  # lets the Delay till now write a Pixel Skid, above an unwritten Cell
 
+        assert NO_SGR_PS == "\033[" "m"
+
         end_text = ""
-        styles_text = area_layer._form_styles_text_if_(cell_styles)
+        styles_text = layer._form_styles_text_if_(cell_styles)
         if styles_text:
             end_text = NO_SGR_PS + "".join(area_styles)
 
@@ -2214,20 +2215,20 @@ class TerminalShadow:
         base = self.base
         top = self.top
 
-        area_layer = top if top else base  # the Top, once it is on
-        area_place = area_layer.place
+        layer = top if top else base  # the Top, once it is on
+        area_place = layer.place
 
         assert area_place.is_writable_place(), (area_place,)
 
-        fork_layer = area_layer.fork_layer()
-        fork_written = fork_layer._write_some_or_all_strs_(text)
+        fork = layer.fork_layer()
+        fork_written = fork._write_some_or_all_strs_(text)
         if not fork_written:
             return False
 
-        if fork_layer.xy_chops > 0:
+        if fork.xy_chops > 0:
             return False
 
-        fork_place = fork_layer.place
+        fork_place = fork.place
         if not fork_place.is_writable_place():
             return False
 
@@ -2240,12 +2241,12 @@ class TerminalShadow:
 
         assert base, (base.place, text)
 
-        fork_layer = base.fork_layer()
-        fork_written = fork_layer._write_some_or_all_strs_(text)
+        fork = base.fork_layer()
+        fork_written = fork._write_some_or_all_strs_(text)
         if not fork_written:
             return None
 
-        fork_place = dataclasses.replace(fork_layer.place)  # clones
+        fork_place = dataclasses.replace(fork.place)  # clones
         return fork_place
 
     def str_drop_unwritable_chars(self, text: str) -> tuple[str, int]:
@@ -2255,7 +2256,7 @@ class TerminalShadow:
 
         assert base, (base.place, text)
 
-        fork_layer = base.fork_layer()
+        fork = base.fork_layer()
 
         kept_splits: list[str] = list()
         drop_count = 0
@@ -2265,11 +2266,11 @@ class TerminalShadow:
         for m in re.finditer(r"\033\[([0-9;?]*)([@-~])|(.|\n)", text):  # skips no Char
             split = m.group(0)
 
-            place_was = dataclasses.replace(fork_layer.place)  # clones
-            styles_was = fork_layer.text_styles
-            write_count_was = len(fork_layer.write_by_xy)
+            place_was = dataclasses.replace(fork.place)  # clones
+            styles_was = fork.text_styles
+            write_count_was = len(fork.write_by_xy)
 
-            written = fork_layer._write_some_or_all_strs_(split)
+            written = fork._write_some_or_all_strs_(split)
             if written:
                 kept_splits.append(split)
                 continue
@@ -2277,9 +2278,9 @@ class TerminalShadow:
             # Drop a Char at a Place outside the Writable Area, which left the fork as it was
 
             assert len(split) == 1 and split.isprintable(), (split,)
-            assert fork_layer.place == place_was, (fork_layer.place, place_was)
-            assert fork_layer.text_styles == styles_was, (fork_layer.text_styles, styles_was)
-            assert len(fork_layer.write_by_xy) == write_count_was, (split, write_count_was)
+            assert fork.place == place_was, (fork.place, place_was)
+            assert fork.text_styles == styles_was, (fork.text_styles, styles_was)
+            assert len(fork.write_by_xy) == write_count_was, (split, write_count_was)
 
             drop_count += 1
 
@@ -2377,6 +2378,13 @@ class TerminalLayer:
     def form_dump_text(self, /, from_y: int, from_x: int) -> str:
         """Spell a Str that leaps to Row from_y Column from_x and redraws this Layer from there"""
 
+        texts = self.form_dump_texts(from_y=from_y, from_x=from_x)
+        text = "".join(texts)
+        return text
+
+    def form_dump_texts(self, /, from_y: int, from_x: int) -> list[str]:
+        """Spell form_dump_text as one Str per Row that holds a Write to dump"""
+
         place = self.place
         write_by_xy = self.write_by_xy
 
@@ -2385,7 +2393,7 @@ class TerminalLayer:
         x_width = place.x_width
         y_height = place.y_height
 
-        # Require both Cursors on the Screen, not waiting to wrap, and each Write keyed on the Screen
+        # Require both Cursors on Screen, not waiting to wrap, and each Write on Screen
 
         assert 1 <= from_x <= x_width, (from_x, x_width)
         assert 1 <= from_y <= y_height, (from_y, y_height)
@@ -2396,40 +2404,52 @@ class TerminalLayer:
             assert 1 <= x <= x_width, (x, x_width)
             assert 1 <= y <= y_height, (y, y_height)
 
-        # Prove each piece by writing it into a blank trial Layer that starts at the same Place
+        # Write into an empty Fork Layer, Row by Row, then Column by Column
+        # Along the way, pile up the Writes as Texts to write again elsewhere later
 
-        trial_place = dataclasses.replace(place)  # clones
-        trial = TerminalLayer(place=trial_place, text_styles=(), write_by_xy=dict(), xy_chops=0)
+        fork_place = dataclasses.replace(place)  # clones
+        fork = TerminalLayer(place=fork_place, text_styles=(), write_by_xy=dict(), xy_chops=0)
 
         texts: list[str] = list()
-        texts.append(trial._write_piece_(CUP_Y_X.format(from_y, from_x)))
-
-        # Write each Char in the Writable Area, by Row then by Column, moving only by relative Moves
-        # (skip each Write in Column W+1 of an odd Width, since no Char may be written there,
-        # and skip the plain Spaces at the East end of each Row, since the Terminal fills those in)
+        row_texts: list[str] = list()  # the pieces of the Row now being dumped
+        assert CUP_Y_X == "\033[" "{};{}H"
+        row_texts.append(fork._write_piece_(CUP_Y_X.format(from_y, from_x)))  # leads the first Str
+        row_y_dumped = 0
 
         yx_pairs = self._form_dump_yx_pairs_()
         for y, x in yx_pairs:
             write_styles, char = write_by_xy[(x, y)]
             assert len(char) == 1 and char.isprintable(), (x, y, char)
 
-            texts.append(trial._write_piece_(trial._form_move_text_if_(x, y)))
-            texts.append(trial._write_piece_(trial._form_styles_text_if_(write_styles)))
-            texts.append(trial._write_piece_(char))
+            # Pile up one Text per Row
 
-        # Leave the Text Styles in force and the Cursor as this Layer has them, by relative Moves
+            if (row_y_dumped >= 1) and (y > row_y_dumped):
+                texts.append("".join(row_texts))
+                row_texts = list()
 
-        texts.append(trial._write_piece_(trial._form_styles_text_if_(self.text_styles)))
-        texts.append(trial._write_piece_(trial._form_move_text_if_(column_x, row_y)))
+            row_y_dumped = y
 
-        # Prove the round trip, before saying a word
+            # Leap to the Row & Column, choose its Style, write its Text
 
-        assert trial.xy_chops == 0, (trial.xy_chops, place)
-        assert trial.place == place, (trial.place, place)
+            row_texts.append(fork._write_piece_(fork._form_move_text_if_(x, y)))
+            row_texts.append(fork._write_piece_(fork._form_styles_text_if_(write_styles)))
+            row_texts.append(fork._write_piece_(char))
 
-        trial_styles = TerminalLayer.text_styles_in_force(trial.text_styles)
+        # Write the present Cursor and Style
+
+        row_texts.append(fork._write_piece_(fork._form_move_text_if_(column_x, row_y)))
+        row_texts.append(fork._write_piece_(fork._form_styles_text_if_(self.text_styles)))
+
+        texts.append("".join(row_texts))
+
+        # Require that the Fork match Self
+
+        assert fork.xy_chops == 0, (fork.xy_chops, place)
+        assert fork.place == place, (fork.place, place)
+
+        fork_styles = TerminalLayer.text_styles_in_force(fork.text_styles)
         self_styles = TerminalLayer.text_styles_in_force(self.text_styles)
-        assert trial_styles == self_styles, (trial_styles, self_styles)
+        assert fork_styles == self_styles, (fork_styles, self_styles)
 
         want_by_xy: dict[tuple[int, int], tuple[tuple[str, ...], str]] = dict()
         for y, x in yx_pairs:
@@ -2437,13 +2457,14 @@ class TerminalLayer:
             want_by_xy[(x, y)] = (TerminalLayer.text_styles_in_force(write_styles), char)
 
         got_by_xy: dict[tuple[int, int], tuple[tuple[str, ...], str]] = dict()
-        for xy, (write_styles, char) in trial.write_by_xy.items():
+        for xy, (write_styles, char) in fork.write_by_xy.items():
             got_by_xy[xy] = (TerminalLayer.text_styles_in_force(write_styles), char)
 
         assert got_by_xy == want_by_xy, (len(got_by_xy), len(want_by_xy), place)
 
-        text = "".join(texts)
-        return text
+        # Succeed
+
+        return texts
 
     def _form_dump_yx_pairs_(self) -> list[tuple[int, int]]:
         """List the Row and Column of each Write to dump, by Row and then by Column"""
@@ -2458,6 +2479,7 @@ class TerminalLayer:
         last_x_by_y: dict[int, int] = dict()
         for (x, y), (write_styles, char) in write_by_xy.items():
             styles_in_force = TerminalLayer.text_styles_in_force(write_styles)
+
             is_plain_space = (char == " ") and not styles_in_force
             if not is_plain_space:
                 if (y not in last_x_by_y.keys()) or (x > last_x_by_y[y]):
@@ -2474,7 +2496,7 @@ class TerminalLayer:
         return yx_pairs
 
     def _write_piece_(self, text: str) -> str:
-        """Write all the Str into this trial Layer, and give the Str back"""
+        """Write all the Str into this Layer, and give the Str back"""
 
         written = self._write_some_or_all_strs_(text)
         assert written, (text, self.place)
@@ -2482,31 +2504,42 @@ class TerminalLayer:
         return text
 
     def _form_move_text_if_(self, x: int, y: int) -> str:
-        """Spell the relative Moves from the Cursor to a Column and a Row, the Column first"""
+        """Spell the Relative Move to Column X and then onto Row Y"""
 
         place = self.place
 
         assert 1 <= place.column_x <= (place.x_width + 1), (place.column_x, place.x_width)
         assert 1 <= place.row_y <= place.y_height, (place.row_y, place.y_height)
-        assert 1 <= x <= place.x_width, (x, place.x_width)
+        assert 1 <= x <= place.x_width, (x, place.x_width)  # can't move to (place.x_width + 1)
         assert 1 <= y <= place.y_height, (y, place.y_height)
 
-        # Count ⎋[⇧D from Column W+1, the only Move that counts from there
+        # Move X before Y to know how to count out cancelling X waiting to wrap
 
         text = ""
+
+        assert CUF_X == "\033[" "{}" "C"
+        assert CUB_X == "\033[" "{}" "D"
+
         if x > place.column_x:
             assert 1 <= place.column_x < x <= place.x_width, (place.column_x, x, place.x_width)
             text += CUF_X.format(x - place.column_x)
-        if x < place.column_x:
+        elif x < place.column_x:  # includes when x < place.column_x == (place.x_width + 1)
             assert 1 <= x < place.column_x <= (place.x_width + 1), (x, place.column_x)
             text += CUB_X.format(place.column_x - x)
+
+        # Move Y after X, sometimes cancelling an unchanged X waiting to wrap
+
+        assert CUU_Y == "\033[" "{}" "A"
+        assert CUD_Y == "\033[" "{}" "B"
 
         if y > place.row_y:
             assert 1 <= place.row_y < y <= place.y_height, (place.row_y, y, place.y_height)
             text += CUD_Y.format(y - place.row_y)
-        if y < place.row_y:
+        elif y < place.row_y:
             assert 1 <= y < place.row_y <= place.y_height, (y, place.row_y, place.y_height)
             text += CUU_Y.format(place.row_y - y)
+
+        # Succeed
 
         return text
 
@@ -2517,6 +2550,8 @@ class TerminalLayer:
         have_styles = TerminalLayer.text_styles_in_force(self.text_styles)
         if want_styles == have_styles:
             return ""
+
+        assert NO_SGR_PS == "\033[" "m"
 
         text = NO_SGR_PS + "".join(want_styles)
         return text
@@ -2601,8 +2636,8 @@ class TerminalLayer:
 
             # Shadow no change for Hiding or Showing the Cursor, until we need to know if it hides
 
-            assert HIDE_CUSR_RM_PSQ25 == "\033[" "?25l"
             assert SHOW_CUSR_SM_PSQ25 == "\033[" "?25h"
+            assert HIDE_CUSR_RM_PSQ25 == "\033[" "?25l"
 
             if split in (HIDE_CUSR_RM_PSQ25, SHOW_CUSR_SM_PSQ25):
                 continue
@@ -3871,19 +3906,14 @@ class TerminalByteFrame:
         stash = self.stash
         closed = self.closed
 
-        assert ESC == "\033"
-
-        assert SS3 == "\033O"
-        assert CSI == "\033["
-        assert _CLICK3_ == "\033[M"
-        assert OSC == "\033]"
-
         # Bounce while Closed
 
         if closed:
             return b
 
         # Hold 1..3 Bytes to decode later, except after ⎋[⇧M where 0x80..0xFF are raw Coords
+
+        assert _CLICK3_ == "\033[M"
 
         data = bytes(stash + b)
         text = TerminalByteFrame.bytes_decode_if(data)
@@ -3905,6 +3935,12 @@ class TerminalByteFrame:
             return extras
 
         # Take later Bytes in differently, after starts with each kind of Head
+
+        assert ESC == "\033"
+        assert SS3 == "\033O"
+        assert CSI == "\033["
+        assert _CLICK3_ == "\033[M"
+        assert OSC == "\033]"
 
         assert not encodes, (encodes,)
 
@@ -4115,7 +4151,7 @@ class TerminalByteFrame:
         backtail = self.backtail
 
         assert BEL == "\007"
-        assert ST == ("\033" + "\134")
+        assert ST == ("\033" + "\134")  # ⎋\
 
         # Close the ⎋] Osc Frame with ⎋\ ST, or bounce a held ⎋, or hold ⎋ till ⎋\ ST or Bounce
 
@@ -4633,10 +4669,10 @@ SP = "\040"  # 02/00 Space ' ' ␢
 
 
 SS3 = "\033O"  # 01/11 04/15 Single Shift Three  # ⎋O
-CSI = "\033["  # 01/11 05/11 Control Sequence Introducer  # ⎋[
-OSC = "\033]"  # 01/11 05/13 Operating System Command  # ⎋]
 
+CSI = "\033["  # 01/11 05/11 Control Sequence Introducer  # ⎋[
 ST = "\033\134"  # 01/11 05/12 String Terminator  # ⎋\
+OSC = "\033]"  # 01/11 05/13 Operating System Command  # ⎋]
 
 
 X1 = 1  # min X of Terminal Cursor

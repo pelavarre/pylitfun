@@ -5927,11 +5927,11 @@ def _try_egg_files_(
 def _layer_after_(ts: litpyglass.TerminalShadow, text: str) -> litpyglass.TerminalLayer | None:
     """Write the Str into a new Layer over the Shadow, and say that Layer, else None"""
 
-    forked_layer = ts.base.fork_layer()
-    if not forked_layer._write_some_or_all_strs_(text):
+    fork = ts.base.fork_layer()
+    if not fork._write_some_or_all_strs_(text):
         return None
 
-    return forked_layer
+    return fork
 
 
 def _try_shadow_layer_() -> None:
@@ -6005,8 +6005,8 @@ def _try_shadow_layer_() -> None:
         dict(base_layer.write_by_xy),
         tuple(base_layer.text_styles),
     )
-    trial_layer = base_layer.fork_layer()
-    assert trial_layer._write_some_or_all_strs_("xyz\033[m")
+    fork = base_layer.fork_layer()
+    assert fork._write_some_or_all_strs_("xyz\033[m")
     after = (
         dataclasses.astuple(base_layer.place),
         dict(base_layer.write_by_xy),
@@ -6510,9 +6510,9 @@ def _try_shadow_chops_() -> None:
     assert count2 == 2, log_occasion
     assert (ts.base_place.column_x, ts.base_place.row_y) == (1, 1), log_occasion
 
-    fork_layer = ts.base.fork_layer()
-    assert fork_layer.xy_chops == 0, (fork_layer.xy_chops, ts.base.xy_chops)
-    assert ts.base.xy_chops == 2, (fork_layer.xy_chops, ts.base.xy_chops)
+    fork = ts.base.fork_layer()
+    assert fork.xy_chops == 0, (fork.xy_chops, ts.base.xy_chops)
+    assert ts.base.xy_chops == 2, (fork.xy_chops, ts.base.xy_chops)
 
     # Shadow 8: clear_layer puts the count back to 0
 
@@ -6819,7 +6819,7 @@ def _try_shadow_yx_leap_() -> None:
     assert ts.base.xy_chops == 0, (
         ts.base.xy_chops,
         ts.base_place,
-    )  # a trial counts its chops in a fork, never in .base
+    )  # a Fork counts its chops, never .base
 
     # The Top Layer takes a leap as the Base Layer does, and the Base Layer stays where it was
 
@@ -7703,7 +7703,7 @@ def _try_shadow_dump_() -> None:
     assert sorted(_shadow_dump_cells_(east_layer).keys()) == [
         (x, 1) for x in range(1, 7)
     ], east_occasion
-    east_want = f"\033[1;1H{plain}{reverse}  {plain}  {plain}{reverse}  {plain}\033[6D\033[3B"
+    east_want = f"\033[1;1H{plain}{reverse}  {plain}  {plain}{reverse}  \033[6D\033[3B{plain}"
     assert east_dump == east_want, (east_want, east_occasion)
 
     # Cells that a dump redraws do not depend on the Row and the Column it was given

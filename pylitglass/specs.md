@@ -702,10 +702,10 @@ _try_shadow_dump_:
         in after ⎋[⇧L and ⎋[⇧M, and keep each plain Space West of that Write. Spell each Move with a
         Pn of 1 or more, never a Move of nothing, and spell the Column Move before the Row Move,
         since only ⎋[⇧D counts from a Cursor waiting to wrap. Spell ⎋[M and the Text Styles of a
-        Write only when they differ from the Text Styles in force. End by restoring the Text Styles
-        of the Layer and moving to the Cursor of the Layer, so the Cells the Str redraws never
-        depend on the Row and the Column given to leap to first. Prove each piece in a blank trial
-        Layer on every call, and fail an assert unless the trial counted 0 chops, and ended at the
+        Write only when they differ from the Text Styles in force. End by moving to the Cursor of
+        the Layer and restoring the Text Styles of the Layer, so the Cells the Str redraws never
+        depend on the Row and the Column given to leap to first. Prove each piece in an empty Fork
+        Layer on every call, and fail an assert unless the Fork counted 0 chops, and ended at the
         Place and in the Text Styles of the Layer, holding the Writes of the Layer that it did not
         skip. Change nothing in the Layer.
 
@@ -753,7 +753,7 @@ _try_shadow_delete_chars_, _try_shadow_forget_hold_, and _try_shadow_drop_:
     3. Fail an assert before any Byte goes out, on any write made before the Terminal replies, even
        one of no Char.
 
-    4. In str_write_base_tb, take each Write through a new Layer made from .base as a trial.
+    4. In str_write_base_tb, take each Write through a new Layer made from .base as a Fork.
        Assert the Write can be made, then take the same Write into .base itself, and only then
        write the Bytes to the Terminal. Fail an assert before any Byte goes out on a Write that
        cannot be made, and leave the Shadow as it was.
@@ -766,7 +766,7 @@ _try_shadow_delete_chars_, _try_shadow_forget_hold_, and _try_shadow_drop_:
 
     6. Call .top off when its Place is 1 by 1, as at the start, and on once str_write_top_tb has
        written through it. In str_write_top_tb, take each Write through a new Layer made from .top
-       while .top is on, else from .base, as a trial. Assert the Write can be made. Turn .top on
+       while .top is on, else from .base, as a Fork. Assert the Write can be made. Turn .top on
        at the Place and Text Styles of .base while it is off, then take the same Write into .top
        itself. Leave .base as it was, its Place and its Text Styles too.
 
