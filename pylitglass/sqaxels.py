@@ -13,7 +13,7 @@ quirks:
   never quits on an arrow key, since it moves the cursor instead, but turns the drawing at a
     Shifted Intercardinal Arrow and flips it at ↑↓ or →←, two opposite Arrows struck together
   never quits on a Space, which toggles the Pixel at the Cursor between Reverse and Plain
-  never quits on a ! or a ~ or any other of the U+0021..U+007E US Ascii Chars, which writes
+  never quits on a ! or a ~ or an é or any other printable Char one Column wide, which writes
     that Char & a Space as the Plain Pair at a West Column, and rests on the East Column of
     that Pair, but writes just that Char at an East Column, and steps East to the next Pixel,
     else stays put when no Pixel fits to the East, so a pasted Twin comes out as Twin
@@ -80,7 +80,7 @@ quirks:
   rings the Bell and does nothing for an input that would leave the grid of Pixels, so for
     an odd count of Columns, as ⎋[⇧@ or ⎋[3⇧C, for a Column that starts no Pixel, as ⎋[8⇧G,
     or for a Move that an edge would chop, as ⎋[32100⇧C
-  rings the Bell and does nothing for any other Strike, as for an é or ⎋[g
+  rings the Bell and does nothing for any other Strike, as for a 中 or ⎋[g
   rings no Bell and does nothing for a Return, which still counts toward the quit
   redraws io.typescript from the upper left of the Screen, and keeps what the Screen holds at quit
   moves the Cursor at quit to Column 1 of the Row 2 below the last Row drawn, else 1, else 0,
@@ -103,6 +103,7 @@ import os
 import re
 import sys
 import textwrap
+import unicodedata
 
 import litpyglass  # beside this file
 
@@ -480,7 +481,7 @@ class SqaxelsWorker:
             strike_shifts, strike_arrow = shifts_arrow or ((), "")  # no Arrow, no shifts
             is_moving_arrow = taken and self.is_leaping_arrow(strike_shifts, arrow_caps=strike_arrow)
 
-            is_only_ascii = bool(printables) and all((" " <= _ <= "~") for _ in printables)
+            is_only_text = bool(printables) and all(self.is_text_char(_) for _ in printables)
 
             # Take the ⌥␢ as Text, as the U+0020 Space that the Spacebar no longer writes
 
@@ -489,9 +490,9 @@ class SqaxelsWorker:
             # todo: We gave away Spacebar, so we take back ⌥␢ to mean U+0020 Space
 
             # Leap the Cursor from an East Column onto a West Column, before a taken Strike acts
-            # that is not only US Ascii Text, such as an Arrow, a Control, a Return, or an 'é'
+            # that is not only Text, such as an Arrow, a Control, a Return, or a wide '中'
 
-            if taken and data and (not is_only_ascii) and (not is_text_space):
+            if taken and data and (not is_only_text) and (not is_text_space):
                 self.ts_leap_into_phase_tb(ts)
 
             # Clear the Arrows or Letters out of the Top Layer, if any, before a taken Frame acts,
@@ -586,12 +587,12 @@ class SqaxelsWorker:
 
             self.ts_take_chars_tb(ts, chars=fresh_decode)
 
-            # Toss with a Bell each taken Strike that is neither an Arrow, nor US Ascii Text, nor
-            # a Control we forward, but toss a Return in silence, which still counts toward the quit
+            # Toss with a Bell each taken Strike that is neither an Arrow, nor Text, nor a Control
+            # we forward, but toss a Return in silence, which still counts toward the quit
 
             is_return = data == b"\r"
-            is_text_strike = is_only_ascii or is_text_space
-            if taken and data and (not is_text_strike) and (not is_return):  # rings for 'é', & 'aé'
+            is_text_strike = is_only_text or is_text_space
+            if taken and data and (not is_text_strike) and (not is_return):  # rings for '中'
                 self.ts_ring_bell_tb(ts)
 
             # Write the Large Circles over the Top Layer after Chars came under it, and write
@@ -613,6 +614,20 @@ class SqaxelsWorker:
 
         base_place = ts.base_place
         assert self.is_either_column_place(base_place), (base_place,)  # after the last input
+
+    def is_text_char(self, char: str) -> bool:
+        """Say if the Char is one printable Char that fills one Column, as 'é' does, '中' does not"""
+
+        assert len(char) == 1, (len(char),)
+
+        width_kind = unicodedata.east_asian_width(char)  # 'W' for '中', 'F' for 'Ａ', 'N' for 'é'
+        mark_kind = unicodedata.category(char)  # 'Mn' for the U+0301 in 'é' spelled as 'e' U+0301
+
+        is_wide = width_kind in ("W", "F")
+        is_mark = mark_kind in ("Mn", "Mc", "Me")
+
+        is_text = char.isprintable() and (not is_wide) and (not is_mark)  # not U+007F
+        return is_text
 
     def is_leaping_arrow(self, arrow_shifts: tuple[str, ...], arrow_caps: str) -> bool:
         """Say if the Arrow moves the Cursor, as any ENWS Arrow does, or a bare ↗ ↖ ↙ ↘"""
@@ -867,7 +882,7 @@ class SqaxelsWorker:
         ts.str_write_base_tb(leap)
 
     def ts_take_chars_tb(self, ts: litpyglass.TerminalShadow, chars: str) -> None:
-        """Toggle at each Space, & write each other US Ascii Char, under the Top Layer if it is on"""
+        """Toggle at each Space, & write each other narrow Char, under the Top Layer if it is on"""
 
         assert litpyglass.CUP_Y_X.format(25, 80) == "\033[" "25;80H"
 
@@ -907,7 +922,7 @@ class SqaxelsWorker:
 
             if char == " ":
                 self.ts_toggle_pixel_tb(ts)
-            is_text = ("!" <= char <= "~") or is_text_space  # U+0021..U+007E, and the ⌥␢
+            is_text = ((char != " ") and self.is_text_char(char)) or is_text_space  # and the ⌥␢
             if is_text and is_west:
                 self.ts_write_char_base_tb(ts, char=text_char)
             if is_text and (not is_west):
@@ -1238,7 +1253,7 @@ class SqaxelsWorker:
         assert litpyglass.SP == " "
         assert litpyglass.NO_SGR_PS == "\033[" "m"
 
-        assert " " <= char <= "~", (char,)  # U+0020..U+007E, the Space only for an ⌥␢
+        assert self.is_text_char(char), (char,)  # the Space only for an ⌥␢
 
         assert litpyglass.CUF_X.format("") == "\033[" "C"
         assert litpyglass.CUB_X.format("") == "\033[" "D"
@@ -1286,7 +1301,7 @@ class SqaxelsWorker:
 
         assert litpyglass.NO_SGR_PS == "\033[" "m"
 
-        assert " " <= char <= "~", (char,)  # U+0020..U+007E, the Space only for an ⌥␢
+        assert self.is_text_char(char), (char,)  # the Space only for an ⌥␢
 
         assert litpyglass.CUF_X.format("") == "\033[" "C"
         assert litpyglass.CUB_X.format("") == "\033[" "D"

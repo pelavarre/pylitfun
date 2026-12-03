@@ -2095,7 +2095,9 @@ def _try_sqaxels_grid_() -> None:
         (b" ", clean_text + pair_toggle),  # a Space, with no Bell
         (b"q", clean_text + "\033[mq " + back),  # a Char & a Space as a Plain Pair, and no Bell
         (b"!", clean_text + "\033[m! " + back),  # U+0021, the first of them
-        (b"~", clean_text + "\033[m~ " + back),  # U+007E, the last of them
+        (b"~", clean_text + "\033[m~ " + back),  # U+007E, the last US Ascii
+        ("é".encode(), clean_text + "\033[mé " + back),  # U+00E9, a Char above them
+        ("€".encode(), clean_text + "\033[m€ " + back),  # U+20AC
         (
             b"Twin",
             clean_text
@@ -2151,9 +2153,9 @@ def _try_sqaxels_grid_() -> None:
             + back
             + 2 * (skid_trip + "\033[mq" + back),
         ),  # a third 'q' writes over the second
-        ("é".encode(), bell),  # no US Ascii
+        ("中".encode(), bell),  # two Columns wide
         (b"\t", bell),  # a ⇥ Tab, with no Pin to feed a Large Circle into
-        ("aé".encode(), clean_text + "\033[ma " + back + east_leap + skid_trip + bell),  # then rings
+        ("a中".encode(), clean_text + "\033[ma " + back + east_leap + skid_trip + bell),  # rings
         (b"\033[g", bell),  # a lowercase g, not the ⎋[⇧G that leaps to a Column
     )
 
@@ -2182,6 +2184,8 @@ def _try_sqaxels_grid_() -> None:
             b"q": east_leap,
             b"!": east_leap,
             b"~": east_leap,
+            "é".encode(): east_leap,
+            "€".encode(): east_leap,
             b" q": east_leap,
             b"a b": east_leap,
             b"\033[79Gq": west_leap,
@@ -2205,13 +2209,13 @@ def _try_sqaxels_grid_() -> None:
 
 
 def _try_sqaxels_return_() -> None:
-    """Try sqaxels.py quitting at ⏎ ⏎ ⏎ with no Bell, while an é rings one, as specs.md § 11 says"""
+    """Try sqaxels.py quitting at ⏎ ⏎ ⏎ with no Bell, while a 中 rings one, as specs.md § 11 says"""
 
     replies = b"\033[5;9R\033[8;24;80t"  # Row 5 Column 9, on a Screen 24 high, 80 wide
 
     cases = (  # (the Bytes struck before the 3 Returns, the Bells written in all)
         ((), 0),
-        (("é".encode(),), 1),
+        (("中".encode(),), 1),
     )
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=len(cases)) as executor:
@@ -2408,7 +2412,7 @@ def _try_sqaxels_phase_() -> None:
         (b"\033[Z", east_leap, west_leap),  # no Sqaxel to write Arrows over
         (b"\033[2C", east_leap + skid_trip + "\033[2C", west_leap + skid_trip + bell),  # an edge
         (b"\r", east_leap, west_leap),  # a Return does nothing else
-        ("é".encode(), east_leap + skid_trip + bell, west_leap + skid_trip + bell),
+        ("中".encode(), east_leap + skid_trip + bell, west_leap + skid_trip + bell),
     )
 
     # Strike each case after Twi, and again after T at Column 79
