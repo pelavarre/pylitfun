@@ -324,7 +324,7 @@ class SqaxelsWorker:
 
                 # Keep every Move relative, from the Row 1 Column 1 where each launch starts
 
-                dump_text = ts.base.form_dump_text(from_y=1, from_x=1)
+                dump_text = self.form_clean_dump_text(ts.base)
                 assert dump_text.startswith("\033[" "1;1H"), (dump_text[:16],)
 
                 removeprefix = dump_text.removeprefix("\033[" "1;1H")
@@ -383,6 +383,59 @@ class SqaxelsWorker:
 
         park_text = "\r" + move_text
         return park_text
+
+    def form_clean_dump_text(self, layer: litpyglass.TerminalLayer) -> str:
+        """Spell the dump of the Layer, with ⎋[⇧M ⎋[⇧L to clean each Row before its Writes"""
+
+        assert litpyglass.DL_Y.format("") == "\033[" "M"
+        assert litpyglass.IL_Y.format("") == "\033[" "L"
+
+        # Write a plain Space into each Cell West of the last Write of a Row, as ⎋[⇧L fills a Row,
+        # so a dump of what a replay of the dump holds spells the same Bytes again
+
+        last_x_by_y: dict[int, int] = dict()
+        for (x, y), (write_styles, char) in layer.write_by_xy.items():
+            styles_in_force = litpyglass.TerminalLayer.text_styles_in_force(write_styles)
+            if (char != " ") or styles_in_force:
+                if (y not in last_x_by_y.keys()) or (x > last_x_by_y[y]):
+                    last_x_by_y[y] = x
+
+        write_by_xy = dict(layer.write_by_xy)
+        for y, last_x in last_x_by_y.items():
+            for x in range(1, min(last_x, layer.place.x_max) + 1):
+                if (x, y) not in write_by_xy.keys():
+                    write_by_xy[(x, y)] = ((), " ")
+
+        kept_layer = litpyglass.TerminalLayer(
+            place=dataclasses.replace(layer.place),
+            text_styles=layer.text_styles,
+            write_by_xy=write_by_xy,
+            xy_chops=0,
+        )
+
+        row_texts = kept_layer.form_dump_texts(from_y=1, from_x=1)
+
+        # Put the clean after the Moves that enter the Row
+
+        clean_text = "\033[" "M" "\033[" "L"  # leaves the Row blank
+
+        clean_row_texts: list[str] = list()
+        for row_text in row_texts:
+            enters = re.match(r"(?:\033\[[0-9;]*[ABCDH])*", row_text)
+            assert enters, (row_text[:16],)
+
+            enter_text = enters.group()
+            writes_text = row_text[len(enter_text) :]
+
+            has_char = re.sub(r"\033\[[0-9;]*[A-Za-z]", "", writes_text)  # not just Styles and Moves
+            if has_char:
+                writes_text = clean_text + writes_text
+
+            clean_row_text = enter_text + writes_text
+            clean_row_texts.append(clean_row_text)
+
+        text = "".join(clean_row_texts)
+        return text
 
     def take_strikes_tb(
         self,
@@ -745,8 +798,8 @@ class SqaxelsWorker:
     def ts_leap_into_phase_tb(self, ts: litpyglass.TerminalShadow) -> None:
         """Leap the Cursor from an East Column onto a West Column, else write nothing"""
 
-        area_layer = ts.top if ts.top else ts.base  # the Top, once it is on
-        phase_leap = self.form_phase_leap_if(area_layer.place)
+        layer = ts.top if ts.top else ts.base  # the Top, once it is on
+        phase_leap = self.form_phase_leap_if(layer.place)
         if phase_leap:
             self.ts_write_leap_tb(ts, leap=phase_leap)
 
@@ -831,6 +884,12 @@ class SqaxelsWorker:
                 phase_leap = self.form_phase_leap_if(ts.base_place)
                 if phase_leap:
                     ts.str_write_base_tb(phase_leap)
+
+            # Close the Top Layer, if it is on, before a Write that cleans its Row, since the
+            # Top Layer forbids editing Rows, and leaves the Cursor where Arrows moved it
+
+            if ts.top and self.form_clean_row_text_if(ts):
+                self.ts_close_top_tb(ts)
 
             cell_x = ts.base_place.column_x
             cell_y = ts.base_place.row_y
@@ -1096,14 +1155,32 @@ class SqaxelsWorker:
         gw = litpyglass.GlassWorker()
         back = gw.form_back_text(base_place)
 
+        clean_text = self.form_clean_row_text_if(ts)
+
         if not self.is_reverse_place(ts):
-            base_text = f"{reverse}{square}{plain}{back}"
+            base_text = f"{clean_text}{reverse}{square}{plain}{back}"
         else:
-            base_text = f"{plain}{square}{back}"
+            base_text = f"{clean_text}{plain}{square}{back}"
 
         # Write the Pair into the Base Layer, and back up to the Cursor
 
         ts.str_write_base_tb(base_text)
+
+    def form_clean_row_text_if(self, ts: litpyglass.TerminalShadow) -> str:
+        """Spell ⎋[⇧M ⎋[⇧L to blank the Cursor Row, if the Base Layer holds no Cell in it"""
+
+        assert litpyglass.DL_Y.format("") == "\033[" "M"
+        assert litpyglass.IL_Y.format("") == "\033[" "L"
+
+        base = ts.base
+        row_y = base.place.row_y
+
+        row_ys = set(y for (x, y) in base.write_by_xy.keys())
+        if row_y in row_ys:
+            return ""
+
+        clean_text = "\033[" "M" "\033[" "L"  # leaves the Row blank, at the Column it was in
+        return clean_text
 
     def is_reverse_place(self, ts: litpyglass.TerminalShadow) -> bool:
         """Say if the Cell at the Cursor holds a Space written in Reverse"""
@@ -1169,7 +1246,9 @@ class SqaxelsWorker:
             if self.is_plain_cell_shown(ts, xy=east_xy, char=" "):
                 east_text = step
 
-        base_text = f"{plain}{west_text}{east_text}{back}"
+        clean_text = self.form_clean_row_text_if(ts)
+
+        base_text = f"{clean_text}{plain}{west_text}{east_text}{back}"
 
         ts.str_write_base_tb(base_text)
 
@@ -1209,9 +1288,11 @@ class SqaxelsWorker:
         if is_east_fit and self.is_plain_cell_shown(ts, xy=xy, char=char):
             char_text = step
 
-        base_text = f"{plain}{char_text}{back}"
+        clean_text = self.form_clean_row_text_if(ts)
+
+        base_text = f"{clean_text}{plain}{char_text}{back}"
         if is_east_fit:
-            base_text = f"{plain}{char_text}"
+            base_text = f"{clean_text}{plain}{char_text}"
 
         ts.str_write_base_tb(base_text)
 
@@ -1563,9 +1644,9 @@ class SqaxelsWorker:
 
         held_by_xy = self.form_held_by_xy(top)
 
-        area_layer = top if top else base  # the Top, once it is on
-        column_x = area_layer.place.column_x
-        row_y = area_layer.place.row_y
+        layer = top if top else base  # the Top, once it is on
+        column_x = layer.place.column_x
+        row_y = layer.place.row_y
 
         assert litpyglass.SP == " "
         assert litpyglass.NO_SGR_PS == "\033[" "m"
@@ -1825,9 +1906,9 @@ class SqaxelsWorker:
         base = ts.base
         top = ts.top
 
-        area_layer = top if top else base  # the Top, once it is on
-        column_x = area_layer.place.column_x
-        row_y = area_layer.place.row_y
+        layer = top if top else base  # the Top, once it is on
+        column_x = layer.place.column_x
+        row_y = layer.place.row_y
 
         assert litpyglass.SP == " "
         assert litpyglass.NO_SGR_PS == "\033[" "m"

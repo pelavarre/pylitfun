@@ -979,17 +979,23 @@ We meet spec as tested by _try_sqaxels_tab_over_ and _try_sqaxels_circles_:
 ```
 
 ```
-Spec of the launch, the park, and io.typescript of sqaxels.py, in show_sqaxels and form_park_text.
+Spec of the launch, the park, and io.typescript of sqaxels.py, in show_sqaxels, form_park_text,
+form_clean_dump_text, and form_clean_row_text_if.
 
-We meet spec as tested by _try_sqaxels_park_, _try_sqaxels_launch_, _try_sqaxels_chars_, and
-_try_sqaxels_grid_:
+We meet spec as tested by _try_sqaxels_park_, _try_sqaxels_launch_, _try_sqaxels_chars_,
+_try_sqaxels_clean_dump_, _try_sqaxels_clean_row_, and _try_sqaxels_grid_:
 
     31. At Launch, once both Replies have come, revert the Text Styles, show the Real Cursor, and
         leap to Row 1 Column 1, whatever Row and Column the Reply of the Cursor said. Write no
         Backspace, since Column 1 starts a Pixel.
 
-    32. At Quit, save io.typescript as the Str that form_dump_text spells for Row 1 Column 1, less
-        its first ⎋[1;1⇧H, and then the park. Spell no Leap in io.typescript, only relative Moves.
+    32. At Quit, save io.typescript as the Str that form_clean_dump_text spells for Row 1 Column 1,
+        less its first ⎋[1;1⇧H, and then the park. Spell no Leap in io.typescript, only relative
+        Moves. Build form_clean_dump_text from the Rows that form_dump_texts spells: write a plain
+        Space into each Cell West of the last Write of a Row that holds none, as ⎋[⇧L fills a Row,
+        and put ⎋[⇧M ⎋[⇧L after the Moves that enter each Row that holds a Write, so the Row comes
+        back blank. Clean no Row for a Shadow with no Write. Dump the Shadow of a replay to spell the
+        same Bytes again.
 
     33. Spell the park as a Return and then the Move from the Row of the Cursor to the Row 2 below
         the last Row drawn, else 1 below, else the same Row: ⎋[nB down, ⎋[nA up, and no Move at all
@@ -1001,6 +1007,11 @@ _try_sqaxels_grid_:
     35. At Launch, replay io.typescript less the park at its end, a Return and then at most one
         ⎋[nA or ⎋[nB, so that the Cursor stays where the last Quit left it. A Return starts the
         park and no other Move does, since form_dump_text spells no Return.
+
+    50. Put ⎋[⇧M ⎋[⇧L first in the Write of each Pixel or Char that lands in a Row where the Base
+        Layer holds no Cell, so the Row comes back blank, as a Replay of io.typescript leaves it,
+        and put nothing first in a Write into a Row that holds a Cell. Close the Top Layer before
+        such a Write, since the Top Layer forbids editing Rows, and leave it on for any other.
 ```
 
 ```
@@ -1052,7 +1063,7 @@ _try_sqaxels_text_once_:
 
     44. Save a Cursor that rests on an East Column in io.typescript as relative Moves, as for any
         Column, and replay it there at launch, so that the same Bytes save again, and the
-        io.typescript of a drawing made before these items replays and saves the same Bytes.
+        io.typescript of a drawing made before these items replays and saves the same drawing.
 
     45. Read no Char in an East Column. Keep the mark of a Pixel, and the hold read from the Chars
         near a Pin, as the Char in its West Column, so that a Char in an East Column changes no

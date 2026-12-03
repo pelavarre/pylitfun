@@ -95,6 +95,8 @@ def main() -> None:
     _try_sqaxels_phase_quit_()  # ~2500ms, 3 Ptys one after another, closed in place of 3 ⏎
     _try_sqaxels_owner_drawing_()  # ~1500ms, 1 Pty, 40 Rows by 101 Columns
     _try_sqaxels_east_char_ignored_()  # ~1ms, no Pty
+    _try_sqaxels_clean_dump_()  # ~1ms, no Pty
+    _try_sqaxels_clean_row_()  # ~1ms, no Pty
     _try_sqaxels_park_()  # ~20000ms, 14 Ptys one after another
     _try_sqaxels_launch_()  # ~2500ms, 2 Ptys at once
     _try_sqaxels_chars_()  # ~3700ms, 2 Ptys one after another, the first of 8 strikes and 3 ⏎
@@ -2047,6 +2049,9 @@ def _try_sqaxels_grid_() -> None:
     leap_5_9 = "\033[5;9H"  # the first Strike of each case, since each launch starts at Row 1
 
     back = "\033[D"  # a Char at a West Column leaves the Cursor on its East Column
+    clean_text = (
+        "\033[M\033[L"  # the first Write into Row 5 cleans it, which holds a Space in each Cell
+    )
     east_leap = skid_trip + "\033[C"  # the first Return leaps East from an East Column
     west_leap = skid_trip + "\033[D"  # but West, from the East Column of the last Pixel
 
@@ -2086,33 +2091,35 @@ def _try_sqaxels_grid_() -> None:
         (b"\033[32100C", bell),
         (b"\033[32100B", bell),  # the edge chops it
         (b"\033[C", "\033[C\033[C"),  # the → Key, a step of one Pixel
-        (b" ", pair_toggle),  # a Space, with no Bell
-        (b"q", "\033[mq " + back),  # a Char & a Space as a Plain Pair, and no Bell
-        (b"!", "\033[m! " + back),  # U+0021, the first of them
-        (b"~", "\033[m~ " + back),  # U+007E, the last of them
+        (b" ", clean_text + pair_toggle),  # a Space, with no Bell
+        (b"q", clean_text + "\033[mq " + back),  # a Char & a Space as a Plain Pair, and no Bell
+        (b"!", clean_text + "\033[m! " + back),  # U+0021, the first of them
+        (b"~", clean_text + "\033[m~ " + back),  # U+007E, the last of them
         (
             b"Twin",
-            "\033[mT "
+            clean_text
+            + "\033[mT "
             + back
             + skid_trip
             + "\033[mw"
             + skid_trip
-            + "\033[mi "
+            + "\033[mi\033[C"
             + back
             + skid_trip
             + "\033[mn",
         ),  # a pasted Text, one Strike, that comes out as Twin
         (
             b" q",
-            pair_toggle + skid_trip + "\033[mq " + back,
+            clean_text + pair_toggle + skid_trip + "\033[mq " + back,
         ),  # never Reverse, not over a live Sqaxel
         (
             b"q ",
-            "\033[mq " + back + skid_trip + "\033[C" + skid_trip + pair_toggle,
+            clean_text + "\033[mq " + back + skid_trip + "\033[C" + skid_trip + pair_toggle,
         ),  # a Space leaps East off the East Column, toggles the next Sqaxel, and stays put
         (
             b"a b",
-            "\033[ma "
+            clean_text
+            + "\033[ma "
             + back
             + skid_trip
             + "\033[C"
@@ -2124,23 +2131,28 @@ def _try_sqaxels_grid_() -> None:
         ),  # so the 'b' lands over the Space
         (
             b"\033[77Gqq",
-            "\033[77G" + skid_trip + "\033[mq " + back + skid_trip + "\033[mq",
+            "\033[77G" + skid_trip + clean_text + "\033[mq " + back + skid_trip + "\033[mq",
         ),  # the second 'q' fills the East Column of Pixel 77 and steps East to Column 79
         (
             b"\033[79Gq",
-            "\033[79G" + skid_trip + "\033[mq " + back,
+            "\033[79G" + skid_trip + clean_text + "\033[mq " + back,
         ),  # the last Pixel of the Row, which leaves the Cursor on Column 80
         (
             b"\033[79Gqq",
-            "\033[79G" + skid_trip + "\033[mq " + back + skid_trip + "\033[mq" + back,
+            "\033[79G" + skid_trip + clean_text + "\033[mq " + back + skid_trip + "\033[mq" + back,
         ),  # no Pixel fits East of Column 80, so the Cursor stays on it, and not waiting to wrap
         (
             b"\033[79Gqqq",
-            "\033[79G" + skid_trip + "\033[mq " + back + 2 * (skid_trip + "\033[mq" + back),
+            "\033[79G"
+            + skid_trip
+            + clean_text
+            + "\033[mq "
+            + back
+            + 2 * (skid_trip + "\033[mq" + back),
         ),  # a third 'q' writes over the second
         ("é".encode(), bell),  # no US Ascii
         (b"\t", bell),  # a ⇥ Tab, with no Pin to feed a Large Circle into
-        ("aé".encode(), "\033[ma " + back + east_leap + skid_trip + bell),  # leaps, then rings
+        ("aé".encode(), clean_text + "\033[ma " + back + east_leap + skid_trip + bell),  # then rings
         (b"\033[g", bell),  # a lowercase g, not the ⎋[⇧G that leaps to a Column
     )
 
@@ -2227,7 +2239,7 @@ def _try_sqaxels_text_space_() -> None:
 
     # Find the T, the Space, and the D side by side from Row 1 Column 1, and the park after them
 
-    assert typescript.startswith("T D"), (typescript,)
+    assert typescript.startswith("\033[M\033[L" "T D"), (typescript,)  # the Row cleaned, then T D
     assert "\033[7m" not in typescript, (typescript,)  # no Pixel toggled
     assert "\a" not in screen_decode, (screen_decode,)  # no Bell rung
 
@@ -2255,7 +2267,10 @@ def _try_sqaxels_phase_text_() -> None:
     assert "".join(write_by_xy[(_, 1)][1] for _ in range(1, 5)) == "Twin", (write_by_xy,)
     assert ts.base_place.column_x == 5, (ts.base_place,)
 
-    writes_want = [b"\033[1;1H", b"\033[mT \033[D", b"\033[mw", b"\033[mi \033[D", b"\033[mn"]
+    # The first Write into a Row cleans it, which holds a Space in each Cell, so 'i' steps over one
+
+    writes_want = [b"\033[1;1H", b"\033[M\033[L" b"\033[mT \033[D", b"\033[mw"]
+    writes_want.extend([b"\033[mi\033[C\033[D", b"\033[mn"])
     assert fake.writes == writes_want, (fake.writes, writes_want)
 
     # Leave the Space after the last Char of Twi in the East Column, and the Cursor on it
@@ -2351,8 +2366,13 @@ def _try_sqaxels_phase_() -> None:
     # to Column 13 first, or after a T at Column 79, which leaves the Cursor on Column 80, so that
     # each Strike leaps West to Column 79 first
 
-    twi_text = skid_trip + "\033[mT \033[D" + skid_trip + "\033[mw" + skid_trip + "\033[mi \033[D"
-    east_text = skid_trip + "\033[79G" + skid_trip + "\033[mT \033[D"
+    clean_text = (
+        "\033[M\033[L"  # the first Write into Row 5 cleans it, which holds a Space in each Cell
+    )
+
+    twi_text = skid_trip + clean_text + "\033[mT \033[D" + skid_trip + "\033[mw"
+    twi_text += skid_trip + "\033[mi\033[C\033[D"
+    east_text = skid_trip + "\033[79G" + skid_trip + clean_text + "\033[mT \033[D"
 
     east_leap = skid_trip + "\033[C"
     west_leap = skid_trip + "\033[D"
@@ -2406,10 +2426,10 @@ def _try_sqaxels_phase_quit_() -> None:
         with open(os.path.join(cwd, "io.typescript"), "rb") as f:
             typescript = f.read().decode()
 
-        # Move relative from Row 1 Column 1 to Column 9 Row 5, write Twi, and rest on Column 12
-        # with no Move more, then park as ever, from Row 5
+        # Move relative from Row 1 Column 1 to Row 5, clean it, fill 8 Spaces West of the Twi, write
+        # the Twi, and rest on Column 12 with no Move more, then park as ever, from Row 5
 
-        want = "\033[8C\033[4BTwi\r\033[2B"
+        want = "\033[4B" "\033[M\033[L" "        Twi\r\033[2B"
         assert typescript == want, (typescript, want)
 
         # Replay it there, and save the same Bytes again, from another launch place, twice
@@ -2427,7 +2447,7 @@ def _try_sqaxels_phase_quit_() -> None:
         with open(os.path.join(cwd, "io.typescript"), "rb") as f:
             leaped = f.read().decode()
 
-    leaped_want = "\033[8C\033[4BTwi\033[1C\r\033[2B"
+    leaped_want = "\033[4B" "\033[M\033[L" "        Twi\033[1C\r\033[2B"
     assert leaped == leaped_want, (leaped, leaped_want)
 
 
@@ -2520,6 +2540,107 @@ def _try_sqaxels_east_char_ignored_() -> None:
 
     hold_got = _sqaxels_base_hold_tabs_got_else_(ts.base)
     assert hold_got == hold_want, (hold_got, hold_want)
+
+
+def _try_sqaxels_clean_dump_() -> None:
+    """Try sqaxels.py cleaning each Row before its Writes in the dump it saves, per specs.md § 11"""
+
+    sw = sqaxels.SqaxelsWorker()
+
+    def shadow_of(text: str) -> litpyglass.TerminalShadow:
+        """Write the Text from Row 1 Column 1 of a Shadow of 20 Columns and 5 Rows"""
+
+        ts = litpyglass.TerminalShadow(typing.cast(litpyglass.TerminalBoss, FakeWriteBoss()))
+        ts.shadow_read_data_else(b"\033[1;1R")
+        ts.shadow_read_data_else(b"\033[8;5;20t")
+        ts.shadow_read_data_else(b"\033[1;1R")
+        ts.str_write_base_tb(text)
+        return ts
+
+    # Write 'ab' in Row 2 and a Pixel and 'cd' in Row 4, and nothing in Rows 1, 3, and 5
+
+    ts = shadow_of("\033[2;4Hab\033[4;1H\033[7m  \033[m\033[3Ccd")
+    dump = sw.form_clean_dump_text(ts.base)
+
+    # Clean each Row that holds a Write, after the Moves that enter it, and fill each Cell West of
+    # its last Write with a plain Space, and clean no other Row
+
+    want = (
+        "\033[1;1H"
+        "\033[1B"
+        "\033[M\033[L"
+        "   ab"
+        "\033[5D\033[2B"
+        "\033[M\033[L"
+        "\033[m\033[7m  \033[m"
+        "   cd"
+    )
+    assert dump == want, (dump, want)
+
+    # Dump again the Shadow of the dump, to spell the same Bytes, since ⎋[⇧L fills each Row
+
+    again = sw.form_clean_dump_text(shadow_of(dump).base)
+    assert again == dump, (again, dump)
+
+    # Clean nothing for a Shadow with no Write, since there is no Row to clean
+
+    empty = sw.form_clean_dump_text(shadow_of("").base)
+    assert empty == "\033[1;1H", (empty,)
+
+
+def _try_sqaxels_clean_row_() -> None:
+    """Try sqaxels.py cleaning a Row before the first Pixel or Char into it, per specs.md § 11"""
+
+    sw = sqaxels.SqaxelsWorker()
+    clean_data = b"\033[M\033[L"
+
+    def shadow_at(text: str) -> tuple[FakeWriteBoss, litpyglass.TerminalShadow]:
+        """Write the Text from Row 1 Column 1 of a Shadow of 20 Columns and 5 Rows"""
+
+        fake = FakeWriteBoss()
+        ts = litpyglass.TerminalShadow(typing.cast(litpyglass.TerminalBoss, fake))
+        ts.shadow_read_data_else(b"\033[1;1R")
+        ts.shadow_read_data_else(b"\033[8;5;20t")
+        ts.shadow_read_data_else(b"\033[1;1R")
+        ts.str_write_base_tb(text)
+        fake.writes.clear()
+        return (fake, ts)
+
+    # Clean the Row before the first Pixel, and again for a first Char in another Row, but not
+    # before a later Write into a Row that holds a Cell
+
+    fake, ts = shadow_at("\033[3;1H")
+    sw.ts_take_chars_tb(ts, chars=" ")
+    sw.ts_take_chars_tb(ts, chars=" ")  # toggles the same Pixel back
+    sw.ts_take_chars_tb(ts, chars="q")
+    starts = list(write.startswith(clean_data) for write in fake.writes)
+    assert starts == [True, False, False], (starts, fake.writes)
+
+    fake, ts = shadow_at("\033[3;1H")
+    sw.ts_take_chars_tb(ts, chars="q")
+    ts.str_write_base_tb("\033[5;1H")
+    sw.ts_take_chars_tb(ts, chars="q")
+    starts = list(write.startswith(clean_data) for write in fake.writes)
+    assert starts == [True, False, True], (starts, fake.writes)  # the middle Write is the leap
+
+    # Close the Top Layer first, rather than assert, when the Write cleans a Row, and leave it on
+    # when the Row holds a Cell already
+
+    fake, ts = shadow_at("\033[3;1H\033[7m  \033[m")  # a Pixel, which the Top Layer writes over
+    ts.str_write_top_tb("\033[3;1Hab\033[4;5H")  # & leaves the Cursor in Row 4, which is new
+    assert ts.top, (ts.top.place,)
+    sw.ts_take_chars_tb(ts, chars="q")
+    assert not ts.top, (ts.top.place,)
+    assert any(write.startswith(clean_data) for write in fake.writes), (fake.writes,)
+    assert ts.base.write_by_xy[(5, 4)][1] == "q", (ts.base.write_by_xy,)
+
+    fake, ts = shadow_at("\033[4;5H")
+    sw.ts_take_chars_tb(ts, chars="q")
+    ts.str_write_top_tb("\033[4;5Hab\033[4;9H")  # the Top Layer is on, over Row 4, which holds Cells
+    fake.writes.clear()
+    sw.ts_take_chars_tb(ts, chars="r")
+    assert ts.top, (ts.top.place,)
+    assert not any(write.startswith(clean_data) for write in fake.writes), (fake.writes,)
 
 
 def _try_sqaxels_park_() -> None:
@@ -2626,16 +2747,20 @@ def _try_sqaxels_chars_() -> None:
         # Keep each Char Plain, with a Plain Space after the Char at a West Column, which the next
         # Char at the East Column writes over, but keep no Plain Space at the East end of a Row
 
-        # Keep every Move relative, from Row 1 Column 1 to the Pixel at Row 5 Column 9, and so on,
-        # then park with a Return and a Move down 2 Rows, from Row 6 to Row 8
+        # Keep every Move relative, from Row 1 Column 1 to Row 5, clean each Row and fill it West of
+        # its last Write, and so on, then park with a Return and a Move down 2 Rows, from Row 6 to
+        # Row 8
 
         want = (
-            "\033[8C\033[4B"
+            "\033[4B"
+            "\033[M\033[L"
+            "        "
             "\033[m"
             "\033[7m  \033[m"
             "Twin"
-            "\033[2D\033[1B"
-            "_ -"
+            "\033[14D\033[1B"
+            "\033[M\033[L"
+            "            _ -"
             "\033[1D\r\033[2B"
         )
         assert typescript == want, (typescript, want)
@@ -8094,7 +8219,7 @@ def _try_shadow_top_layer_() -> None:
 
     # An Area is writeable only when every Cell of it lies in the Writable Area
 
-    area_layer = ts.base.fork_layer()
+    fork = ts.base.fork_layer()
     for column_x, row_y, area_width, area_height, x_width, want in (
         (19, 1, 2, 1, 20, True),  # the last Pair of a Screen 20 wide
         (20, 1, 2, 1, 20, False),  # its right Cell would be Column 21
@@ -8105,10 +8230,8 @@ def _try_shadow_top_layer_() -> None:
         (1, 1, 20, 5, 20, True),  # the whole Screen
         (1, 1, 21, 5, 20, False),
     ):
-        area_layer.place = dataclasses.replace(
-            area_layer.place, column_x=column_x, row_y=row_y, x_width=x_width
-        )
-        writeable = area_layer.is_writeable_area(area_width=area_width, area_height=area_height)
+        fork.place = dataclasses.replace(fork.place, column_x=column_x, row_y=row_y, x_width=x_width)
+        writeable = fork.is_writeable_area(area_width=area_width, area_height=area_height)
         assert writeable == want, (column_x, row_y, area_width, area_height, x_width, writeable)
 
     # A written Cell is a shadowed Cell, whether written plain or in Reverse
