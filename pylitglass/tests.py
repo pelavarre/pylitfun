@@ -2624,14 +2624,17 @@ def _try_sqaxels_clean_dump_() -> None:
     dump = sw.form_clean_dump_text(ts.base)
 
     # Clean each Row that holds a Write, after the Moves that enter it, and fill each Cell West of
-    # its last Write with a plain Space, and clean no other Row
+    # its last Write with a plain Space, and clean each blank Row between the first and the last
+    # Row that hold a Write, Row 3 here, but not Row 1 above them nor Row 5 below them
 
     want = (
         "\033[1;1H"
         "\033[1B"
         "\033[M\033[L"
         "   ab"
-        "\033[5D\033[2B"
+        "\033[5D\033[1B"
+        "\033[M\033[L"
+        "\033[1B"
         "\033[M\033[L"
         "\033[m\033[7m  \033[m"
         "   cd"

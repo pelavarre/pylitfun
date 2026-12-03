@@ -430,6 +430,13 @@ class SqaxelsWorker:
 
         clean_text = "\033[" "M" "\033[" "L"  # leaves the Row blank
 
+        def form_down_clean_text(down_match: re.Match[str]) -> str:
+            """Spell ⎋[2⇧B as ⎋[1⇧B and a clean and ⎋[1⇧B, so each Row it passes over is clean"""
+
+            down_count = int(down_match.group(1) or "1")
+            assert down_count >= 1, (down_count,)
+            return ("\033[" "1B" + clean_text) * (down_count - 1) + "\033[" "1B"
+
         clean_row_texts: list[str] = list()
         for row_text in row_texts:
             enters = re.match(r"(?:\033\[[0-9;]*[ABCDH])*", row_text)
@@ -437,6 +444,13 @@ class SqaxelsWorker:
 
             enter_text = enters.group()
             writes_text = row_text[len(enter_text) :]
+
+            # Clean each Row that the Moves of the Dump pass over below the first Row that holds a
+            # Write, so the old Screen never shows through the drawing, but leave the Rows above it
+
+            assert litpyglass.CUD_Y.format(1) == "\033[" "1B"
+            if clean_row_texts:
+                enter_text = re.sub(r"\033\[([0-9]*)B", form_down_clean_text, enter_text)
 
             has_char = re.sub(r"\033\[[0-9;]*[A-Za-z]", "", writes_text)  # not just Styles and Moves
             if has_char:

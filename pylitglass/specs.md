@@ -996,8 +996,10 @@ _try_sqaxels_clean_dump_, _try_sqaxels_clean_row_, and _try_sqaxels_grid_:
         Moves. Build form_clean_dump_text from the Rows that form_dump_texts spells: write a plain
         Space into each Cell West of the last Write of a Row that holds none, as ⎋[⇧L fills a Row,
         and put ⎋[⇧M ⎋[⇧L after the Moves that enter each Row that holds a Write, so the Row comes
-        back blank. Clean no Row for a Shadow with no Write. Dump the Shadow of a replay to spell the
-        same Bytes again.
+        back blank. Clean as well each Row between the first Row and the last Row that hold a Write
+        and holds none itself, by Moving down one Row at a time. Clean no Row for a Shadow with no
+        Write, nor any Row above the first or below the last Row that holds a Write. Dump the Shadow of a replay to
+        spell the same Bytes again.
 
     33. Spell the park as a Return and then the Move from the Row of the Cursor to the Row 2 below
         the last Row drawn, else 1 below, else the same Row: ⎋[nB down, ⎋[nA up, and no Move at all
