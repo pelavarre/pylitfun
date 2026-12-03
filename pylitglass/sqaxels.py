@@ -51,10 +51,11 @@ quirks:
     dead C C, & leaping across each Gate of just 1 I I as across a Buffer,
     till it rolls off the end of the wire, or off an I I,
     else rings the Bell & rolls none, when any such P P has no 0 or 1 or X or x, or other Chars,
-    or when the Chars in the 24 Sqaxels within 2 Sqaxels of the P P that don't flow into the
-    drawing are other than one same Digit 1..9, or X or x, & holds what each Buffer & each
-    Gate sends Out till its Inputs have decided otherwise for as many ⇥ in a row as that Digit
-    says, else for 4 ⇥ in a row when no Char is there, or only X or x, & paints its E E Blue
+    or when the Digits and X or x in the 24 Sqaxels within 2 Sqaxels of the P P that don't flow
+    into the drawing are other than one same Digit 1..9, or X or x, & holds what each Buffer &
+    each Gate sends Out till its Inputs have decided otherwise for as many ⇥ in a row as that
+    Digit says, else for 4 ⇥ in a row when no Digit is there, or only X or x, so a caption
+    Letter there holds nothing, & paints its E E Blue
     while it sends Lo Out, & Orange while it sends Hi Out, & changes them a few at each ⇥ of
     the hold, the last as it sends the next Out,
     & shows them over the drawing while other Strikes move the Cursor or write Chars,
@@ -1535,9 +1536,10 @@ class SqaxelsWorker:
         marks: list[str] = list()
         for out_pin_xy in out_pin_xys:
             wide_xys = self.form_wide_neighbor_xys(out_pin_xy)
-            marks.extend(self.form_around_marks(write_by_xy, around_xys=wide_xys))
+            around_marks = self.form_around_marks(write_by_xy, around_xys=wide_xys)
+            marks.extend(_ for _ in around_marks if _ in "0123456789Xx")  # not a caption Letter
 
-        # Hold for 4 ⇥ when no Char is there, or only X or x, else for as many as the one same
+        # Hold for 4 ⇥ when no Digit is there, or only X or x, else for as many as the one same
         # Digit 1..9 there says, else fail
 
         if all((_ in "Xx") for _ in marks):  # true of no Char at all

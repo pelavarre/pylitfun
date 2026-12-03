@@ -4188,8 +4188,8 @@ def _try_sqaxels_hold_digit_() -> None:
     hold_tabs_cases.extend(
         [
             (and_rows[:1] + ("XXXXXX.0",) + and_rows[2:], None),
-            (and_rows[:1] + ("XXXXXX.q",) + and_rows[2:], None),
-            (and_rows[:1] + ("XXXXXX.+",) + and_rows[2:], None),
+            (and_rows[:1] + ("XXXXXX.q",) + and_rows[2:], 4),  # a caption Letter holds no Digit
+            (and_rows[:1] + ("XXXXXX.+",) + and_rows[2:], 4),
             (and_rows[:1] + ("XXXXXX.2",) + and_rows[2:3] + ("XXXXXX.2",) + and_rows[4:], 2),
             (and_rows[:1] + ("XXXXXX.2",) + and_rows[2:3] + ("XXXXXX.3",) + and_rows[4:], None),
             (and_rows[:1] + ("XXXXXX.2",) + and_rows[2:3] + ("XXXXXX.é",) + and_rows[4:], 2),
@@ -4200,7 +4200,8 @@ def _try_sqaxels_hold_digit_() -> None:
             ),  # a Char X, since an X draws a live one
             (and_rows[:1] + ("XXXXXX.χ",) + and_rows[2:3] + ("XXXXXX.x",) + and_rows[4:], 4),
             (and_rows[:1] + ("XXXXXX.χ",) + and_rows[2:3] + ("XXXXXX.2",) + and_rows[4:], None),
-            (and_rows[:1] + ("XXXXXX.x",) + and_rows[2:3] + ("XXXXXX.q",) + and_rows[4:], None),
+            (and_rows[:1] + ("XXXXXX.x",) + and_rows[2:3] + ("XXXXXX.q",) + and_rows[4:], 4),
+            (and_rows[:1] + ("XXXXXX.2",) + and_rows[2:3] + ("XXXXXX.q",) + and_rows[4:], 2),
             (("1......2",) + and_rows[1:], 2),  # 2 Rows North of the Output Pin, so within 2
             (and_rows[:2] + ("...X.XXX3",) + and_rows[3:], 3),  # touching, to the East
             (and_rows[:2] + ("...X.XXX.3",) + and_rows[3:], 3),  # 1 blank Sqaxel off, to the East
@@ -4250,7 +4251,6 @@ def _try_sqaxels_hold_digit_() -> None:
 
     for bad_rows in (
         and_rows[:1] + ("XXXXXX.0",) + and_rows[2:],
-        and_rows[:1] + ("XXXXXX.q",) + and_rows[2:],
         and_rows[:1] + ("XXXXXX.2",) + and_rows[2:3] + ("XXXXXX.3",) + and_rows[4:],
         and_rows[:1] + ("XXXXXX.2",) + and_rows[2:3] + ("XXXXXX.χ",) + and_rows[4:],
     ):

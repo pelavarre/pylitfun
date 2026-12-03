@@ -859,17 +859,19 @@ _try_sqaxels_hold_digit_, _try_sqaxels_feed_marks_, _try_sqaxels_tied_fan_, and 
     1. Hold what each Buffer and each Gate sends Out till its Inputs have decided otherwise for as
        many ⇥ in a row as the hold says, and then send the answer Out.
 
-    2. Read the hold from the Chars U+0021..U+007E in the 24 Sqaxels within 2 Sqaxels of each
-       Output Pin, the 5 by 5 block of Sqaxels around it less itself, so a Digit may touch the Pin
-       or stand one blank Sqaxel off, and a Digit 2 blank Sqaxels off is not read. An Output Pin is
-       a Pin that does not flow into the drawing.
+    2. Read the hold from the Digits and the X and x among the Chars U+0021..U+007E in the 24
+       Sqaxels within 2 Sqaxels of each Output Pin, the 5 by 5 block of Sqaxels around it less
+       itself, so a Digit may touch the Pin or stand one blank Sqaxel off, and a Digit 2 blank
+       Sqaxels off is not read. Read no other Char, so a caption such as Gate Delay holds nothing.
+       An Output Pin is a Pin that does not flow into the drawing.
 
-    3. Take a hold of 4 when no Char is there, and when each Char there is X or x.
+    3. Take a hold of 4 when no Digit is there, and when each Digit or X or x there is X or x.
 
-    4. Take a hold of 1..9 when each Char there is one same Digit 1..9, so a 2 means 2 ⇥ in a row.
+    4. Take a hold of 1..9 when each Digit or X or x there is one same Digit 1..9, so a 2 means 2
+       ⇥ in a row.
 
-    5. Ring the Bell and roll nothing at a ⇥ when any Char there is a 0, a Letter other than X or
-       x, a Mark, two different Digits, or a Digit with an X.
+    5. Ring the Bell and roll nothing at a ⇥ when the Chars read there include a 0, two different
+       Digits, or a Digit with an X.
 
     6. Read the hold again at each ⇥, so a Digit struck over another changes the hold, and let
        the count of ⇥ carry on: send the answer Out once the count reaches the new hold.
