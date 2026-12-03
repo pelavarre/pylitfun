@@ -19,4 +19,12 @@ screenshots on 2/Dec/2026, run with `python3 docs/gshell/p16.py` in the Shell it
 Whether one rule covers east, between, west, and after a removal: leap to Column X plus k, where k
 is the count of 🟠 on screen that the leap passes.
 
+## What p22/ holds
+
+A copy of `sqaxels.py`, `litpyglass.py`, and `io.typescript`, as they stood on 2/Dec/2026 once
+`sqaxels.py` began to clean each Row with `⎋[⇧M ⎋[⇧L` before its Writes. They run the app itself in
+the Shell, with no other branch. Run it in a scratch folder, since a quit saves `io.typescript`:
+
+    ( mkdir -p ~/s && cp -p docs/gshell/p22/io.typescript ~/s/ && cd ~/s && python3 ~/Public/pylitfun/docs/gshell/p22/sqaxels.py -- )
+
 ⚠️ ↑↑↑ Above written by Claude·Ai, reviewed by almost no living people
