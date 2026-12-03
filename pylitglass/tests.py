@@ -89,6 +89,7 @@ def main() -> None:
     _try_skater_fuzz_()  # ~3500ms, 24 Ptys at once, the slowest 10 steps at 150ms apart + 500ms
     _try_skater_edge_()  # ~3500ms, 4 Ptys at once, the slowest 10 → at 150ms apart + 500ms, then 3
     _try_skater_launch_edge_()  # 10 Ptys at once
+    _try_sqaxels_redraw_()  # ~1500ms, 1 Pty, of T, ⌃L, D and 3 ⏎
     _try_sqaxels_phase_text_()  # ~1ms, no Pty
     _try_sqaxels_text_space_()  # ~1500ms, 1 Pty, of 3 ⏎ at 300ms apart
     _try_sqaxels_phase_()  # ~2500ms, 14 Ptys at once, each a Twi and then another Strike and 3 ⏎
@@ -2242,6 +2243,29 @@ def _try_sqaxels_text_space_() -> None:
     assert typescript.startswith("\033[M\033[L" "T D"), (typescript,)  # the Row cleaned, then T D
     assert "\033[7m" not in typescript, (typescript,)  # no Pixel toggled
     assert "\a" not in screen_decode, (screen_decode,)  # no Bell rung
+
+
+def _try_sqaxels_redraw_() -> None:
+    """Try sqaxels.py erasing the Screen and writing it back at ⌃L, with no Bell, as specs.md § 11 says"""
+
+    replies = b"\033[5;9R\033[8;24;80t"  # Row 5 Column 9, on a Screen 24 high, 80 wide
+    steps = (b"T", b"\014", b"D")  # a T, a ⌃L, and a D
+
+    with tempfile.TemporaryDirectory() as cwd:
+        quit, terminal_bytes = _try_sqaxels_pty_in_(steps, replies, cwd)
+        with open(os.path.join(cwd, "io.typescript"), "rb") as f:
+            typescript = f.read().decode()
+
+    screen_decode = terminal_bytes.decode(errors="replace")
+    assert quit, (screen_decode,)
+
+    # Find the Erase and the Write of the T after it, and the D after the ⌃L still written
+
+    erase_at = screen_decode.find("\033[m\033[2J")
+    assert erase_at >= 0, (screen_decode,)
+    assert "T" in screen_decode[erase_at:], (screen_decode,)
+    assert typescript.startswith("\033[M\033[L" "T D"), (typescript,)
+    assert "\a" not in screen_decode, (screen_decode,)
 
 
 def _try_sqaxels_phase_text_() -> None:

@@ -76,6 +76,7 @@ quirks:
   never quits on ⎋[⇧G, which leaps the Cursor to the Pixel at Column 1, as ⎋[7⇧G to Column 7
   never quits on ⎋[;⇧H, which leaps to the Pixel at Row 1 Column 1, as ⎋[5;7⇧H to Row 5 Column 7
   never quits on ⎋[4⇧C or ⎋[2⇧B, which move the Cursor by Columns or by Rows, as ⎋[2⇧D or ⎋[3⇧A do
+  redraws the Screen from what it holds, at ⌃L, and never quits on it
   rings the Bell and does nothing for an input that would leave the grid of Pixels, so for
     an odd count of Columns, as ⎋[⇧@ or ⎋[3⇧C, for a Column that starts no Pixel, as ⎋[8⇧G,
     or for a Move that an edge would chop, as ⎋[32100⇧C
@@ -228,7 +229,13 @@ class SqaxelsWorker:
 
         tab_stalwarts = (rb"\t", rb"\033\[Z")
 
-        stalwarts = arrow_stalwarts + csi_stalwarts + tab_stalwarts  # each a Regex of a whole Frame
+        # Choose the ⌃L that redraws the Screen to not tell us to quit
+
+        redraw_stalwarts = (rb"\014",)
+
+        stalwarts = (
+            arrow_stalwarts + csi_stalwarts + tab_stalwarts + redraw_stalwarts
+        )  # each a Regex of a whole Frame
 
         # Choose what to write at exit
 
@@ -931,6 +938,13 @@ class SqaxelsWorker:
     def ts_take_control_tb(self, ts: litpyglass.TerminalShadow, data: bytes) -> bool:
         """Write the Control as struck if it keeps the Pixels, else a Bell, and say if we know it"""
 
+        # Redraw the Screen at ⌃L, from the Base Layer, after clearing the Top Layer, if it is on
+
+        if data == b"\014":
+            self.ts_close_top_tb(ts)
+            self.ts_redraw_base_tb(ts)
+            return True
+
         # Clear the Top Layer, if it is on, before each Control that writes or that leaps from
         # the Cursor, to take the Cursor that Arrows moved into the Base Layer
 
@@ -1018,6 +1032,17 @@ class SqaxelsWorker:
             return True
 
         return False
+
+    def ts_redraw_base_tb(self, ts: litpyglass.TerminalShadow) -> None:
+        """Erase the Screen, then write the Base Layer back, and the Cursor to where it was"""
+
+        assert litpyglass.ED_PS == "\033[" "{}" "J"
+        assert litpyglass.NO_SGR_PS == "\033[" "m"
+
+        dump_text = ts.base.form_dump_text(from_y=1, from_x=1)  # ends at the Cursor and its Styles
+        redraw_text = "\033[" "m" "\033[" "2" "J" + dump_text
+
+        ts.tb.bytes_write_flush(redraw_text.encode())  # the Shadow already holds every Cell
 
     def is_even_pn_digits(self, digits: bytes) -> bool:
         """Say if the Pn spelled by these decimal digits counts an even number, a Pn of 0 as 1"""
