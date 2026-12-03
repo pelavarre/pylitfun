@@ -78,7 +78,8 @@ quirks:
   never quits on ⎋[⇧G, which leaps the Cursor to the Pixel at Column 1, as ⎋[7⇧G to Column 7
   never quits on ⎋[;⇧H, which leaps to the Pixel at Row 1 Column 1, as ⎋[5;7⇧H to Row 5 Column 7
   never quits on ⎋[4⇧C or ⎋[2⇧B, which move the Cursor by Columns or by Rows, as ⎋[2⇧D or ⎋[3⇧A do
-  redraws the Screen from what it holds, at ⌃L, and never quits on it
+  redraws the Screen from what it holds, at ⌃L, and never quits on it, and then flips the Cursor
+    between the West Column and the East Column of its Pixel, so a ⌃L ⌃L comes back to where it began
   rings the Bell and does nothing for an input that would leave the grid of Pixels, so for
     an odd count of Columns, as ⎋[⇧@ or ⎋[3⇧C, for a Column that starts no Pixel, as ⎋[8⇧G,
     or for a Move that an edge would chop, as ⎋[32100⇧C
@@ -494,7 +495,10 @@ class SqaxelsWorker:
             # Leap the Cursor from an East Column onto a West Column, before a taken Strike acts
             # that is not only Text, such as an Arrow, a Control, a Return, or a wide '中'
 
-            if taken and data and (not is_only_text) and (not is_text_space):
+            # but not before a ⌃L, which flips the Phase itself, after it redraws
+
+            is_redraw = data == b"\014"
+            if taken and data and (not is_only_text) and (not is_text_space) and (not is_redraw):
                 self.ts_leap_into_phase_tb(ts)
 
             # Clear the Arrows or Letters out of the Top Layer, if any, before a taken Frame acts,
@@ -827,6 +831,26 @@ class SqaxelsWorker:
         if phase_leap:
             self.ts_write_leap_tb(ts, leap=phase_leap)
 
+    def ts_flip_phase_tb(self, ts: litpyglass.TerminalShadow) -> None:
+        """Step the Cursor from a West Column onto its East Column, else back onto its West Column"""
+
+        place = ts.base_place
+        assert self.is_either_column_place(place), (place,)
+
+        is_west = bool(place.column_x % 2)  # a Pixel starts in Column 1, 3, 5, etc
+
+        # Step East within the Pixel from a West Column, which always has its East Column beside it
+
+        assert litpyglass.CUF_X.format("") == "\033[" "C"
+        if is_west:
+            ts.str_write_base_tb("\033[" "C")
+
+        # Step West within the Pixel from an East Column, so a ⌃L ⌃L comes back to where it began
+
+        assert litpyglass.CUB_X.format("") == "\033[" "D"
+        if not is_west:
+            ts.str_write_base_tb("\033[" "D")
+
     def form_phase_leap_if(self, place: litpyglass.TerminalPlace) -> str:
         """Spell the leap from an East Column onto the next West Column, else back, else nothing"""
 
@@ -965,6 +989,7 @@ class SqaxelsWorker:
         if data == b"\014":
             self.ts_close_top_tb(ts)
             self.ts_redraw_base_tb(ts)
+            self.ts_flip_phase_tb(ts)
             return True
 
         # Clear the Top Layer, if it is on, before each Control that writes or that leaps from

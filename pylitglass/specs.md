@@ -1099,11 +1099,15 @@ We meet spec as tested by _try_sqaxels_turns_:
 
 Spec of the ⌃L of sqaxels.py, in take_strikes_tb, ts_take_control_tb, and ts_redraw_base_tb.
 
-We meet spec as tested by _try_sqaxels_redraw_:
+We meet spec as tested by _try_sqaxels_redraw_ and _try_sqaxels_redraw_phase_:
 
     50. Erase the Screen at ⌃L, and write every Cell of the Base Layer back, then leap the Cursor
         back to where it was, in the Text Styles in force. Clear the Arrows or the Letters from the
         Top Layer first. Ring no Bell, change no Pixel, and take ⌃L as no Strike toward the quit.
+
+    51. Flip the Cursor Phase at ⌃L, after the redraw: step East onto the East Column of the same
+        Pixel from a West Column, and step West onto its West Column from an East Column, so that
+        two ⌃L in a row leave the Cursor where it began.
 ```
 
 ⚠️ ↑↑↑ Above written by Claude·Ai, reviewed by almost no living people
