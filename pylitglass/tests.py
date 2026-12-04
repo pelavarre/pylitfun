@@ -1494,6 +1494,43 @@ def _try_skater_quits_() -> None:
             False,
         ),
         ((b"\033",) + (b"\r",) * 4, True, {(1, 1): ("O", False)}, None, False),  # ⎋ then ⏎ x4
+        ((b"\033[L",) * 3, False, reverse(), (1, 1), True),  # ⎋[⇧L x3 write as struck, no quit
+        ((b"\033[2L",) * 3, False, reverse(), (1, 1), True),  # ⎋[2⇧L x3, with a Pn
+        (  # ⎋ [ ⇧M x3 typed apart, each closing as Delete Row, no quit
+            (b"\033", b"[", b"M") * 3,
+            False,
+            reverse(),
+            (1, 1),
+            False,
+        ),
+        (  # ↓ ↓ ↑ leaves Pairs in Rows 1 to 3 and the Cursor over the 2nd, then ⎋[⇧L opens Row 2
+            (b"\033[B", b"\033[B", b"\033[A", b"\033[L"),
+            False,
+            reverse((1, 1), (3, 1), (4, 1)),
+            (2, 1),
+            True,
+        ),
+        (  # the same, then ⎋[2⇧L opens Rows 2 and 3
+            (b"\033[B", b"\033[B", b"\033[A", b"\033[2L"),
+            False,
+            reverse((1, 1), (4, 1), (5, 1)),
+            (2, 1),
+            True,
+        ),
+        (  # the same, then ⎋ [ ⇧M typed apart deletes Row 2, and a Plain Pair covers the Cursor
+            (b"\033[B", b"\033[B", b"\033[A", b"\033", b"[", b"M"),
+            False,
+            reverse((1, 1)),
+            (2, 1),
+            True,
+        ),
+        (  # the same, then ⎋[2⇧M deletes Rows 2 and 3
+            (b"\033[B", b"\033[B", b"\033[A", b"\033[2M"),
+            False,
+            reverse((1, 1)),
+            (2, 1),
+            False,
+        ),
     )
 
     # Each Shifted Cardinal Arrow, struck 3 times, moves as its bare Arrow does and never quits
@@ -8597,6 +8634,27 @@ def _try_screen_replay_() -> None:
     assert (row_y, column_x, wrap_pending) == (2, 4, False), (row_y, column_x, wrap_pending)
 
 
+def _screen_rows_edit_(
+    screen_cells: list[list[tuple[str, bool]]], row_y: int, row_count: int, final: str
+) -> None:
+    """Insert ⎋[⇧L or delete ⎋[⇧M Rows at the Cursor Row, as macOS Terminal does, with blank Rows"""
+
+    assert final in ("L", "M"), (final,)
+
+    screen_width = len(screen_cells[0])
+    screen_height = len(screen_cells)
+
+    for _ in range(min(row_count, screen_height - row_y + 1)):
+        blank_row = list((" ", False) for _ in range(screen_width))
+        if final == "L":
+            screen_cells.pop()  # drops the last Row
+            screen_cells.insert(row_y - 1, blank_row)
+        else:
+            assert final == "M", (final,)
+            screen_cells.pop(row_y - 1)
+            screen_cells.append(blank_row)
+
+
 def _screen_of_(
     screen_decode: str, screen_width: int, screen_height: int
 ) -> tuple[list[list[tuple[str, bool]]], int, int, bool]:
@@ -8627,9 +8685,11 @@ def _screen_of_(
                 assert ps in ("", "7"), repr(text)  # models only no Style and Reverse
                 inverse = ps == "7"
             else:
-                assert final in "ABCD", repr(text)  # models no other Csi
+                assert final in "ABCDLM", repr(text)  # models no other Csi
                 assert ps.isdigit() or (not ps), repr(text)  # models only a lone Pn
-                if final == "A":
+                if final in ("L", "M"):  # leaves the Cursor, wherever it waits
+                    _screen_rows_edit_(screen_cells, row_y=row_y, row_count=n, final=final)
+                elif final == "A":
                     row_y = max(1, row_y - n)
                     wrap_pending = False  # ⎋[⇧A ends the wait, in the last Column
                 elif final == "B":

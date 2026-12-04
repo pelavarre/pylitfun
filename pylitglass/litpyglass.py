@@ -493,7 +493,9 @@ class GlassWorker:
         xterm_encodes = tuple(_.encode() for _ in kd.xterm_decode_by_echo.values())  # ⎋[1;3⇧D
         stalwart_encodes = macos_encodes + xterm_encodes
 
-        stalwarts = tuple(re.escape(_) for _ in stalwart_encodes)  # whole Frames
+        arrow_stalwarts = tuple(re.escape(_) for _ in stalwart_encodes)  # whole Frames
+        row_stalwarts = (rb"\033\[[0-9]*[LM]",)  # whole Frames, of any Pn
+        stalwarts = arrow_stalwarts + row_stalwarts
 
         for stalwart_caps in stalwarts_list:
             stalwart_split = InputStrikeTaker.caps_split_arrow_else(stalwart_caps)
@@ -632,22 +634,23 @@ class GlassWorker:
                     # Write the Reverse Pair into the Base Layer, and leap ahead or bounce back
 
                     ts.str_write_base_tb(base_text)
-
-                    # Write a Plain Pair into the Top Layer, but only over a written Cell
-
-                    assert _2_COLUMNS_ == 2
-                    assert _1_ROW_ == 1
-
-                    assert SHOW_CUSR_SM_PSQ25 == "\033[" "?25h"
-                    assert HIDE_CUSR_RM_PSQ25 == "\033[" "?25l"
-
-                    if not ts.base.is_shadowed_area(area_width=_2_COLUMNS_, area_height=_1_ROW_):
-                        ts.str_write_base_tb(SHOW_CUSR_SM_PSQ25)
-                    else:
-                        top_text = self.form_top_text(ts)
-                        ts.str_write_top_tb(HIDE_CUSR_RM_PSQ25 + top_text)
+                    self.ts_write_pair_prompt_tb(ts)
 
                     # Restart the Open Frame Prompt, after each Meaningful Frame
+
+                    i = "0"
+                    continue
+
+                # Write as struck the ⎋[⇧L that inserts Rows at the Cursor, or the ⎋[⇧M that deletes
+                # them, of any Pn, after undoing the Prompts, since neither moves the Cursor or spills
+
+                assert IL_Y.format("") == "\033[" "L"
+                assert DL_Y.format("") == "\033[" "M"
+
+                if re.fullmatch(rb"\033\[[0-9]*[LM]", data):
+                    self.ts_undo_enough_top_tb(ts)
+                    ts.str_write_base_tb(data.decode())
+                    self.ts_write_pair_prompt_tb(ts)
 
                     i = "0"
                     continue
@@ -670,6 +673,21 @@ class GlassWorker:
             # redraws the Base Layer over our Prompts, such as at our Quit Signal
 
         return tb
+
+    def ts_write_pair_prompt_tb(self, ts: TerminalShadow) -> None:
+        """Show the Real Cursor, or hide it under a Plain Pair over a written Cell, as after an Arrow"""
+
+        assert _2_COLUMNS_ == 2
+        assert _1_ROW_ == 1
+
+        assert SHOW_CUSR_SM_PSQ25 == "\033[" "?25h"
+        assert HIDE_CUSR_RM_PSQ25 == "\033[" "?25l"
+
+        if not ts.base.is_shadowed_area(area_width=_2_COLUMNS_, area_height=_1_ROW_):
+            ts.str_write_base_tb(SHOW_CUSR_SM_PSQ25)
+        else:
+            top_text = self.form_top_text(ts)
+            ts.str_write_top_tb(HIDE_CUSR_RM_PSQ25 + top_text)
 
     def ts_undo_enough_top_tb(self, ts: TerminalShadow) -> None:
         """Work hard to undo enough of the Prompts, just before moving on or quitting"""

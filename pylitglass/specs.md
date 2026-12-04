@@ -515,6 +515,15 @@ We meet spec as tested by _try_arrow_wait_:
         and Google Cloud Shell commonly exceeds the ~82..84 ms of a MacBook repeated Key for Keys
         mashed together.
 
+We meet spec as tested by _try_skater_quits_, running --egg=skater on a macOS pty:
+
+    28. In --egg=skater, undo the Prompts, then write as struck each ⎋[⇧L that inserts Rows at the
+        Cursor and each ⎋[⇧M that deletes them, of any Pn, and leave the Cursor where it is. Take
+        each as no Strike toward the quit. Take a ⎋[⇧M as Delete Row when its ⇧M comes alone in
+        its read, 10 ms or more after the Byte before it, never as the head of a ⎋[⇧M{b}{x}{y}
+        Mouse report. After it, show the Real Cursor, or hide it under a Plain Pair over a written
+        Cell, as after an Arrow.
+
 Items 1 and 2 measured 24/Oct/2026 on a macOS pty running --egg=strikes, with the 3 ⏎ 150 ms apart.
 ```
 
