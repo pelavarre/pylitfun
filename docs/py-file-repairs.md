@@ -32,7 +32,7 @@ As soon as you look away from the lines in front of you, the glance is over.
 We respect how small your glance is.
 We try to never give you the feeling that you must flip back and forth to make sense of a screen.
 
-Our work serves you even better
+All the same, our work can serve you better
 when you do put up a portrait screen in place of a landscape screen.
 For example, you can glance over 70 lines of code at a time, in place of 35.
 Bigger displays and younger eyes can take more lines into a glance.
@@ -44,17 +44,17 @@ Bigger displays and younger eyes can take more lines into a glance.
 We succeed at listening.
 We hear you so very well that we come out delivering early, under budget, and beyond spec.
 We take a series of quick sure correct verdicts from you.
-Together, you & we walk on out, step by step: quick quick to get to where you're going.
+Together, you & we walk on out: quick quick to get to where you're going.
 
 Even when you're not in the room,
 we're still chasing after our one measure that matters most:
 the time to your next accurate verdict.
+This book tells you how we make that time short.
 
-To raise your accuracy, to save you time,
-we will accept difficulties.
-We can spend more time writing the code,
-or add more lines of code,
-or even resort to writing clever code.
+To raise your accuracy, to save you time, we will accept difficulties.
+We may spend more time writing the code,
+we may add more lines of code,
+we may even resort to writing clever code.
 Whatever it takes to keep your verdict quick, sure, and correct.
 
 <!-- todo: give this text a home
@@ -83,36 +83,35 @@ so then we don't demand that you make the time up front now to judge it well.
 
 We say a Repair is a small good change to how a Py File was written.
 
-Most of our repairs leave the results the same, and make the page quicker to judge.
+Most of our repairs leave the results of the program unchanged,
+but make the screen quicker to judge.
 Some of our repairs turn a quiet wrong answer into a loud stop.
 
-Code can still need repairs today,
-even while it's not producing wrong or late answers,
-just because you hold well the strong reasons to fear it will turn out bad tomorrow.
+Code can need repairs today, even while it's not producing wrong or late answers.
+Code needs repairs while you hold strong reasons to fear it will turn bad tomorrow.
 
-Each section of this book shows one change as a repair,
-from the Python Before to the Python After,
+Each section of this book shows one change
+as the repair from the Python Before to the Python After,
 and then spells out what good this small change does.
 Some of our repairs will look odd when placed beside more conventional Python.
-In our work for hire, we run a small shop,
-where only a few people read, edit, and judge the code.
-You can weigh our every repair by its gain.
-You can keep only our repairs that earn their place with you.
+We can afford to make effective repairs even when they are unconventional,
+because we run a small shop, where only a few people read, edit, and judge the code.
+You can weigh our every repair by its gain,
+and keep only our repairs that earn their place with you too.
 
-This book splits into parts, and climbs up across them.
+This book splits into parts, and climbs up, part by part.
 The simplest parts come first, the less simple next.
-And inside of each part,
-the most obvious repair comes first, and the least obvious repair comes last.
+Inside of each part, the most obvious repair comes first, and the least obvious repair comes last.
 Names come last of all, because good style in names is the hardest sell.
 
-| Part | Scale | Question you ask |
+| Part | Scale | What you ask and we answer |
 |---|---|---|
-| 1 | a glyph | What did I see? |
-| 2 | an assert | What is true at this line? |
-| 3 | a line | What does this line do? |
-| 4 | a def | Can I judge this def without leaving it? |
-| 5 | a class, a program | Where did that value come from? |
-| 6 | a name | How do I say this out loud? |
+| 1 | one glyph | What did I see? |
+| 2 | one assert | What is true after the line above? |
+| 3 | one line | What does this line do? |
+| 4 | one def | Can I judge this def without leaving it? |
+| 5 | one class, one program | Where did that value come from? |
+| 6 | one name | How do I say this out loud? |
 
 
 # Part 1: What the eye sees
