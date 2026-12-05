@@ -17,6 +17,9 @@ On styling Python so that you judge it well, without scrolling
 ## Welcome
 
 
+Three greetings.
+
+
 ### We wrote this for you
 
 You have a Py File open, and someone asks you: is it right?
@@ -117,6 +120,11 @@ Names come last of all, because good style in names is the hardest sell.
 # Part 1: What the eye sees
 
 
+Ten repairs.
+
+<!-- Vscode Lightmode rendering of ```python is poor. Oh well. Viva Darkmode. -->
+
+
 ## 1.1 A word survives a blur
 
 **Before**
@@ -144,7 +152,7 @@ When a word can replace a glyph, we write the word.
 A literal that holds something, '[1, 2, 3]', stays as it is.
 
 
-## 1.2 The same word, when we build a list from a loop
+## 1.2 The same word, to build from a loop
 
 **Before**
 
@@ -166,11 +174,14 @@ but to say just 'list(' we do say just 'list(', and not '['.
 We write out 'dict(', 'list(', 'set(', and 'tuple(', in this same way.
 When a word can replace a glyph, we write the word.
 
-We never write the blurrier '{:,' and '[,' and '{,' and '(,' marks,
-when we don't have to.
+We could write the blurrier comprehensions that open on a bare glyph:
+the '(' with ')',
+or the '[' with ']',
+or the '{' with '}' and sometimes with ':' inside.
+We could, and we don't.
 
 
-## 1.3 Say which part of the dict we mean
+## 1.3 Say we mean the keys part of the dict
 
 **Before**
 
@@ -186,13 +197,14 @@ if key in ages.keys():
 
 A dict has three memberships: keys, values, and items.
 A bare 'in' picks one of them in a silence that slides on by, not much reviewed.
-The After line also tells you that 'ages' is dict-like,
-without the scroll up to where we built it.
+An explicit '.keys()' tells you which membership we're testing,
+and tells you that its 'ages' is dict-like,
+all without making you scroll back to where we built it.
 
-A list, a tuple, or a set stays bare, because they define only one kind of 'in'.
+We leave bare a list, a tuple, a string, or a set, because they define only one kind of 'in'.
 
 
-## 1.4 Stay with lists when we can
+## 1.4 Work with lists when we can
 
 **Before**
 
@@ -217,13 +229,21 @@ A set prints in an order nobody chose.
 When you compare today's print against yesterday's,
 a reorder is noise that hides real change.
 
-Each list keeps one order, chosen once, on purpose.
+Each list keeps one order, chosen on purpose.
 We reach for a set only to drop duplicates, to do set algebra,
 or to test membership at a size that matters.
-We sort a set before we print it,
-to give it order again, after Python cleverly took the order out of the set.
-Sometimes we'll even cleverly substitute a dict for the set of its keys,
-just to get ourselves out of the work of having to mess with the order of things.
+When we must work with a set, then we sort the set before we print it,
+to give it order again, after Python so cleverly took the order out of it.
+Indeed, to stop you from having to think into the disorders of Python's sets,
+we'll substitute a dict for the set of its keys,
+trusting the dict to keep its keys in the order we added them.
+
+We also find 'alfa([bravo, charlie])' easier to read
+than the doubled parentheses of 'alfa((bravo, charlie))',
+so there we work with lists in place of tuples, when we can.
+
+We work with lists as first-class native constructs of Python on purpose.
+We turn to sets and tuples only under pressure.
 
 
 ## 1.5 Name the short list you can see
@@ -231,30 +251,33 @@ just to get ourselves out of the work of having to mess with the order of things
 **Before**
 
 ```python
-if after.isascii() and after.isalpha():
+if t.isascii() and t.isalpha():
 ```
 
 **After**
 
 ```python
-if after in string.ascii_letters:
+if t in tuple(string.ascii_letters):
 ```
 
-The Before line asks a library to decide.
-You must recall what the library says for every character there is.
-The After line names 52 letters, and you can print them.
+The Before line asks a library to decide what it lets through.
+You can't know if it's correct
+till you recall exactly what the library says for every character there is.
+The After line names its 52 letters, and you can print them and read them all.
 
-One library test of ours, involving 'unicodedata.combining',
-said yes to 934 characters where we meant just the five "aeiou" English vowels.
-Nobody saw that at a glance.
+A wide test hides what it lets through.
+One of ours, built on 'str.isalpha' and 'unicodedata.combining',
+said yes to 934 characters while we meant just the five vowels "aeiou",
+and nobody saw that at a glance.
+A short list you can see shows you each thing it lets through.
 
-However, we'd have to write this repair as 'if after in tuple(string.ascii_letters):',
-unless we can persuade you that 'after' is a single letter, not more letters or zero letters.
-A declared and checked datatype would persuade you.
+We say 'in tuple' so that we don't let through an empty '' or a multi-letter 'abc'.
+When code nearby shows you that 't' is one character,
+then we can say, more simply, 'if t in string.ascii_letters:'.
 
-And before we swap a wide test for a narrow one, we do our homework:
-we prove the results are the same, and we count them.
-Sometimes we track the count inside a comment.
+Before we swap a wide test for a short list, we prove the two give the same answers.
+Sometimes we count the answers with a comment,
+such as 'if t in tuple("aeiou"):&nbsp; # five vowels'.
 
 
 ## 1.6 Spell a byte so the eye can read it
@@ -274,22 +297,22 @@ e_acute = "é".encode()
 ```
 
 Lowercase hex digits blur into each other.
-Since the 1960s, we've known that studies of working with hex show
-that uppercase hex works best for a naive reviewer.
-But we can't choose uppercase hex,
+Studies of working with hex have shown since the 1960s
+that uppercase hex works best for a first-time reviewer.
+But we can't choose uppercase hex in Python,
 because our PyPi Black formatter lowercases hex in every string escape,
 as its way of chasing after the traditions of the C Programming Language,
 hostile to the Shift Key of a touch typist.
 
 So we fall back to speaking three-digit octal to talk about the bits of a byte.
 
-We do tend to write printable characters straight into the source, and
-let Python encode them.
+And we also tend to write printable characters straight into the source,
+so as to let Python encode them.
 But only when it's more clear that way,
 like when it is the é Latin Small Letter E With Acute.
 Not so much when it is a technically printable character that's actually hard to see well,
-such as the U+0301 'Combining Acute Accent' that shows up as the mark of é:
-its ´ U+00B4 Acute Accent.
+such as the U+0301 'Combining Acute Accent' that shows up as the mark of é,
+as its ´ U+00B4 Acute Accent.
 
 
 ## 1.7 Pad with a format spec
@@ -308,9 +331,6 @@ stamp = f"{hour:02}:{minute:02}"
 
 The After line looks like its result.
 You see two digits, a colon, and two digits, in that order.
-
-When we split an f-string across lines, each piece earns its own 'f' by holding a brace.
-A piece with no brace is a plain string.
 
 
 ## 1.8 Paragraphs
@@ -348,7 +368,7 @@ so the setup stands apart from the loop.
 
 We haven't reduced paragraph splitting to an exact science.
 We often copy the shape of the nearest sibling in the same file:
-its blank lines, its argument order, its comment position.
+its blank lines, its argument order, its comment positions.
 
 
 ## 1.9 Wrap the halves of an 'and' or an 'or'
@@ -365,7 +385,9 @@ if x < 0 or x >= x_width and wrapping:
 if (x < 0) or ((x >= x_width) and wrapping):
 ```
 
-The Before line makes you recall which of 'and' and 'or' binds tighter in Python.
+The Before line leans on which of 'and' and 'or' binds tighter in Python.
+You can't know if it's correct till you recall exactly what Python says.
+
 The After line shows the answer, so you think less and see more.
 We wrap on the left, we wrap on the right, we wrap on the left and the right,
 as needed to avoid making you memorize more Python operator precedence rules correctly.
@@ -373,7 +395,10 @@ as needed to avoid making you memorize more Python operator precedence rules cor
 
 ## 1.10 Comments
 
-**We place our comments with intention.**
+Three ways of repairing comments.
+
+
+**1.10.1 We place our comments with intention.**
 
 A comment sits where the eye already is.
 We prefer a trailing comment to one marooned on a line of its own.
@@ -388,14 +413,16 @@ for row in rows:
 
 In our choice of verbs to speak, the mood follows the position.
 A block comment is an order to the code below it: "Walk the rows".
-A trailing comment says what its line does, led by the verb: "keeps the order".
+A trailing comment says what its line does: "keeps the order".
 
-Our window is 101 columns.
-It was 80 columns, but the people born this century revolted.
-When a trailing comment will not fit, it drops to the line below, at the same indent.
-We don't abbreviate the names in the comment to make the comment fit.
+Our terminal window is 101 columns.
+It was 80 columns, but the people born this century revolted, so then we grew it.
+When a trailing comment will not fit, we drop it to the line below, at the same indent.
+We don't abbreviate the names in the comment to make the comment fit,
+because we feel two names for one thing hurt more than a comment moved down a line.
 
-**A comment shows an instance.**
+
+**1.10.2 Many of our trailing comments show examples to think with.**
 
 **Before**
 
@@ -412,15 +439,20 @@ char_by_cap: dict[str, str]  # '⇥': '\t'
 The Before comment is precisely true, and the type already said it.
 The After comment shows one real entry, and now you know what a key cap looks like.
 
-**A comment says only what the code cannot.**
+
+**1.10.3 Our comment says only what the code cannot.**
+
 We comment the why, a surprise, a constraint, or a reference.
 We write what is true now.
-We make no claim about a future we cannot yet measure.
+We do speak ambitions, we don't speak promises.
 We spell out an initialism at its first mention, 'Time-To-Live (TTL)'.
 We join the two ends of a range with two dots: '1..4', 'F1..F12', '0x80..0xFF'.
 
 
 # Part 2: Asserts, early and often
+
+
+Eleven repairs.
 
 An assert is a sentence in the code that says "this is true here".
 You read it and stop wondering.
@@ -764,6 +796,9 @@ we search the code and the docs for the cases it catches.
 
 # Part 3: One line at a time
 
+
+Eleven repairs.
+
 ⚠️ ↓↓↓ Below written by Claude·Ai, reviewed by almost no living people
 
 
@@ -1091,6 +1126,9 @@ Before we walk a whole list, we ask whether a first, a last, or a field already 
 
 
 # Part 4: One def at a time
+
+
+Sixteen repairs.
 
 ⚠️ ↓↓↓ Below written by Claude·Ai, reviewed by almost no living people
 
@@ -1471,6 +1509,9 @@ The canary of section 2.9 shows each place to change in the copy.
 
 # Part 5: Classes, and the whole program
 
+
+Eleven repairs.
+
 ⚠️ ↓↓↓ Below written by Claude·Ai, reviewed by almost no living people
 
 
@@ -1652,6 +1693,8 @@ Every import is a place you may have to go.
 
 ## 5.11 Small matters of the whole program
 
+Five small repairs.
+
 - We order columns and fields by what you judge a row by, with the noise last.
 - We prefer the oldest spelling that works on every Python we run on.
 - We write no '# type: ignore'.
@@ -1664,6 +1707,9 @@ Every import is a place you may have to go.
 
 
 # Part 6: Names
+
+
+Twelve repairs.
 
 ⚠️ ↓↓↓ Below written by Claude·Ai, reviewed by almost no living people
 
@@ -1957,6 +2003,9 @@ A name chosen after the thing works is a name for what the thing turned out to b
 
 
 # Grep early, grep often
+
+
+Six searches, and one question.
 
 ⚠️ ↓↓↓ Below written by Claude·Ai, reviewed by almost no living people
 
