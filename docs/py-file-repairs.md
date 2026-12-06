@@ -4,7 +4,7 @@ On styling Python so that you judge it well, without scrolling
 
 **Contents**
 
-- [Welcome](#welcome)
+- [What a Py File Repair is](#what-a-py-file-repair-is)
 - [Part 1: What the eye sees](#part-1-what-the-eye-sees)
 - [Part 2: Asserts, early and often](#part-2-asserts-early-and-often)
 - [Part 3: One line at a time](#part-3-one-line-at-a-time)
@@ -14,80 +14,12 @@ On styling Python so that you judge it well, without scrolling
 - [Grep early, grep often](#grep-early-grep-often)
 
 
-## Welcome
-
-
-Three greetings.
-
-
-### We wrote this for you
-
-You have a Py File open, and someone asks you:  is it right?
-
-This book is about that moment.
-You are the judge, and we are the people who shipped the file.
-Our job is to make your verdict quick, sure, and correct.
-
-A quick glance has a size.
-It is one screen, read once, with no scrolling and no jumping to another file.
-As soon as you look away from the lines in front of you, the glance is over.
-
-We respect how small your glance is.
-We try to never give you the feeling that you must flip back and forth to make sense of a screen.
-
-All the same, our work can serve you better
-when you do put up a portrait screen in place of a landscape screen.
-For example, you can glance over 70 lines of code at a time, in place of 35.
-Bigger displays and younger eyes can take more lines into a glance.
-2X taller does mean 2X more lines, however many lines that is for you.
-
-
-### Why you give us work for hire
-
-We succeed at listening.
-We hear you so very well that we come out delivering early, under budget, and beyond spec.
-We take a series of quick sure correct verdicts from you.
-Together, you & we walk on out:  quick quick to get to where you're going.
-
-Even when you're not in the room,
-we're still chasing after our one measure that matters most:
-the time to your next accurate verdict.
-This book tells you how we make that time short.
-
-To raise your accuracy, to save you time, we will accept difficulties.
-We may spend more time writing the code,
-we may add more lines of code,
-we may even resort to writing clever code.
-Whatever it takes to keep your verdict quick, sure, and correct.
-
-<!-- todo: give this text a home
-
-We notice three tradeoffs come up time and again, in such work:
-
-1. We bend the spec a little,
-when a small bend buys a quicker, surer, or more correct review.
-
-2. We count churn in tests as free, when we weigh two designs.
-We change enough to look as if we knew where we were going before we started.
-This choice makes our work easier to read.
-Better still if you read this book early, so you have less to rework.
-
-3. We choose the concrete over the abstract.
-For example, we'll say when we're counting "aeiouwy" as vowels,
-rather than writing out the complete correct Unicode formula
-to pick those seven Letters out of the English Alphabet.
-The more abstract form could be correct, and might not be correct,
-so then we don't demand that you make the time up front now to judge it well.
-
--->
-
-
-### What a Py File Repair is & how we built this book
+# What a Py File Repair is
 
 We say a Repair is a small good change to how a Py File was written.
 
 Most of our repairs leave the results of the program unchanged,
-but make the screen quicker to judge.
+but make the code on screen quicker to judge correctly.
 Some of our repairs turn a quiet wrong answer into a loud stop.
 
 Code can need repairs today, even while it's not producing wrong or late answers.
@@ -96,7 +28,7 @@ Code needs repairs while you hold strong reasons to fear it will turn bad tomorr
 Each section of this book shows one change,
 and then spells out what good this small change does.
 Sometimes we put the good into focus alone,
-but often we contrast the good Python we ship with the bad Python it replaces.
+but more often we contrast the good Python we ship with the bad Python it replaces.
 
 Some of our repairs would look odd if mixed into more conventional Python.
 We can afford to make these effective repairs even when they are unconventional,
@@ -124,10 +56,8 @@ Names come last of all, because good style in names is the hardest sell.
 
 Ten repairs.
 
-<!-- Vscode Lightmode rendering of ```python is poor. Oh well. Viva Darkmode. -->
 
-
-## 1.1 A word survives a blur
+## 1.1 A word survives a blur, when empty
 
 **Before**
 
@@ -153,8 +83,11 @@ When a word can replace a glyph, we write the word.
 
 A literal that holds something, '[1, 2, 3]', stays as it is.
 
+Please judge this repair by how it looks in your own world.
+Some widely distributed Lightmode Vscode Markdown Python renders do fade away keywords.
 
-## 1.2 The same word, to build from a loop
+
+## 1.2 A word survives a blur, across a loop
 
 **Before**
 
@@ -169,21 +102,17 @@ winners = list(_ for _ in results if _)
 ```
 
 The '[' mark can mean a literal, a subscript, a slice, or a comprehension to form a list.
-That's lots many meanings to force a reviewer to choose from.
-
-We might be saying 'all(' or 'any(' or 'sum(' or '"".join(',
-but to say just 'list(' we do say just 'list(', and not '['.
+This ambiguity forces a reviewer to choose one of four meanings.
+We write out just 'list(' to say just 'list(' and not all of '['.
 We write out 'dict(', 'list(', 'set(', and 'tuple(', in this same way.
+
+We could write blurrier comprehensions
+that open on a bare glyph:  the '(', or the '[', or the '{'.
+We could and we don't.
 When a word can replace a glyph, we write the word.
 
-We could write the blurrier comprehensions that open on a bare glyph:
-the '(' with ')',
-or the '[' with ']',
-or the '{' with '}' and sometimes with ':' inside.
-We could, and we don't.
 
-
-## 1.3 Say we mean the keys part of the dict
+## 1.3 Keys of a dict means keys of a dict
 
 **Before**
 
@@ -198,15 +127,18 @@ if key in ages.keys():
 ```
 
 A dict has three memberships:  keys, values, and items.
+Three meanings to force a reviewer to choose from.
+
 A bare 'in' picks one of them in a silence that slides on by, not much reviewed.
-An explicit '.keys()' tells you which membership we're testing,
-and tells you that its 'ages' is dict-like,
-all without making you scroll back to where we built it.
+An explicit '.keys()' tells you that its 'ages' is dict-like,
+and that we are testing keys, and not values, and not items.
+It clues you in without making you scroll back.
 
-We leave bare a list, a tuple, a string, or a set, because they define only one kind of 'in'.
+By contrast, we do leave a list, a tuple, a string, or a set, all bare,
+because they each define only one kind of 'in'.
 
 
-## 1.4 Work with lists when we can
+## 1.4 Disorder & immutability come with costs
 
 **Before**
 
@@ -231,7 +163,7 @@ A set prints in an order nobody chose.
 When you compare today's print against yesterday's,
 a reorder is noise that hides real change.
 
-Each list keeps one order, chosen on purpose.
+Each list keeps one order.
 We reach for a set only to drop duplicates, to do set algebra,
 or to test membership at a size that matters.
 When we must work with a set, then we sort the set before we print it,
@@ -240,15 +172,16 @@ Indeed, to stop you from having to think into the disorders of Python's sets,
 we'll substitute a dict for the set of its keys,
 trusting the dict to keep its keys in the order we added them.
 
-We also find 'alfa([bravo, charlie])' easier to read
-than the doubled parentheses of 'alfa((bravo, charlie))',
-so there we work with lists in place of tuples, when we can.
+We also choose list over tuple when we write 'alfa([bravo, charlie])',
+as easier to read than the doubled parentheses of 'alfa((bravo, charlie))'.
+We work with lists in place of tuples, when we can.
 
 We work with lists as first-class native constructs of Python on purpose.
+
 We turn to sets and tuples only under pressure.
 
 
-## 1.5 Name the short list you can see
+## 1.5 Shorter lists carry fewer surprises
 
 **Before**
 
@@ -282,7 +215,7 @@ Sometimes we count the answers with a comment,
 such as 'if t in tuple("aeiou"):&nbsp; # five vowels'.
 
 
-## 1.6 Spell a byte so the eye can read it
+## 1.6 All the bits of the Byte can leap into your eye
 
 **Before**
 
@@ -317,7 +250,7 @@ such as the U+0301 Combining Acute Accent, which shows up only as the mark over 
 and looks much like the ´ U+00B4 Acute Accent that stands alone.
 
 
-## 1.7 Pad with a format spec
+## 1.7 Viva F Strings since 2016 Python 3.6
 
 **Before**
 
@@ -334,8 +267,11 @@ stamp = f"{hour:02}:{minute:02}"
 The After line looks like its result.
 You see two digits, a colon, and two digits, in that order.
 
+Please judge this repair by how it looks in your own world.
+Some widely distributed Lightmode Vscode Markdown Python renders do fade away F strings.
 
-## 1.8 Paragraphs
+
+## 1.8 Code splits into Paragraphs
 
 **Before**
 
@@ -371,9 +307,12 @@ so the setup stands apart from the loop.
 We haven't reduced paragraph splitting to an exact science.
 We often copy the shape of the nearest sibling in the same file:
 its blank lines, its argument order, its comment positions.
+Splitting lines of a Program into Paragraphs matters
+as much as splitting lines of a Poem into Stanzas.
+It's some kind of unreasonable to ask readers to read without such help.
 
 
-## 1.9 Wrap the halves of an 'and' or an 'or'
+## 1.9 Wrapping separates the halves of an 'and' or an 'or'
 
 **Before**
 
@@ -395,7 +334,7 @@ We wrap on the left, we wrap on the right, we wrap on the left and the right,
 as needed to avoid making you memorize more Python operator precedence rules correctly.
 
 
-## 1.10 Comments
+## 1.10 Code alone can't yet ship half of what Comments can say
 
 Three ways of repairing comments.
 
@@ -403,7 +342,7 @@ Three ways of repairing comments.
 **1.10.1 We place our comments with intention.**
 
 A comment sits where the eye already is.
-We prefer a trailing comment to one marooned on a line of its own.
+We prefer a trailing comment ending the line, over one marooned on a line of its own.
 
 ```python
 # Walk the rows, and keep the paid ones
@@ -413,15 +352,15 @@ for row in rows:
         kept.append(row)  # keeps the order the rows came in
 ```
 
-In our choice of verbs to speak, the mood follows the position.
-A block comment is an order to the code below it:  "Walk the rows".
-A trailing comment says what its line does:  "keeps the order".
+We tweak the verb by the position of the comment.
+A block comment is an order to the code below it, with an imperative verb:  "Walk the rows".
+A trailing comment says what its line does, with a verb as witness:  "keeps the order".
 
 Our terminal window is 101 columns.
-It was 80 columns, but the people born this century revolted, so then we grew it.
-When a trailing comment will not fit, we drop it to the line below, at the same indent.
+It was 80 columns, but our people born this century revolted, so then we widened it.
+When a trailing comment will not fit, we do drop it to the line below, at the same indent.
 We don't abbreviate the names in the comment to make the comment fit,
-because we feel two names for one thing hurt more than a comment moved down a line.
+because we feel two names for one thing hurt more than a comment dropped down a line.
 
 
 **1.10.2 Many of our trailing comments show examples to think with.**
@@ -439,14 +378,14 @@ char_by_cap: dict[str, str]  # '⇥': '\t'
 ```
 
 The Before comment is precisely true, and the type already said it.
-The After comment shows one real entry, and now you know what a key cap looks like.
+The After comment shows one real entry, and now you know what a Cap of ours looks like.
 
 
 **1.10.3 Our comment says only what the code cannot.**
 
 We comment the why, a surprise, a constraint, or a reference.
 We write what is true now.
-We do speak ambitions, we don't speak promises.
+We speak ambitions, and we don't speak promises.
 We spell out an initialism at its first mention, 'Time-To-Live (TTL)'.
 We join the two ends of a range with two dots:  '1..4', 'F1..F12', '0x80..0xFF'.
 
@@ -819,8 +758,6 @@ we search the code and the docs for the cases it catches.
 
 Eleven repairs.
 
-⚠️ ↓↓↓ Below written by Claude·Ai, reviewed by almost no living people
-
 
 ## 3.1 One thing that can fail, per line
 
@@ -838,14 +775,23 @@ host = hosts[name]
 port = host["port"]
 ```
 
-The Before line can fail in three places.
-A 'KeyError' does show you its key.
-But when one of the three holds a 'None', Python raises 'TypeError',
-and before Oct/2022 Python 3.11 its traceback names only the line.
-You can't tell which of the three subscripts failed.
+The 1 Before line compresses the 3 After lines,
+by way of giving you no names for 2 of the 3 values fetched.
+We consider these losses harmful.
 
-The After code gives each subscript a line of its own, so every Python names the one that failed.
-We also give each step a name, for you to say aloud, and for a debugger to show.
+The Before line gives you 6 ways to raise a TypeError or KeyError, all in one line.
+Its Tracebacks do work hard to help you guess which of the 6 ways went wrong,
+and they work harder since Oct/2022 Python 3.11 added the '~~^' pointers into the Traceback.
+But guessing is not showing.
+Guessing wastes attention even when the guess isn't wrong.
+And guessing is harder when you're working only from the concluding line of the Traceback.
+
+We give each dict & key & value its own source line,
+to show which key raised a KeyError,
+and to show which dict turned out to be a None instead and raised a TypeError.
+We give each step a name:
+a name for you to say aloud, a name for a log to show, a name for a debugger to edit or branch on.
+No compression required, no guessing allowed.
 
 
 ## 3.2 Give a breakpoint somewhere to land
@@ -867,23 +813,30 @@ return upper
 ```
 
 A debugger stops between lines, not inside one.
+
 In the After code, you can stop and look at each value on its way.
 You can say each step aloud too:  the strip, the join, the upper.
-We name each result after the call that made it, so nobody has to invent a word.
+We name each result after the call that made it, so nobody has to invent a name.
+We give a name to what the def returns.
 
-We name what we yield, in the same way, before we yield it.
+We haven't reduced line splitting to an exact science.
+Here we felt the 'join(reversed' was one thing formed by making two choices.
+We could have given a name & declared the datatype of the iterable returned by 'reversed'.
+We could and we don't.
+
+Similarly, we do explicitly name what we yield, before we yield it.
+Our explicit name tells you what the yield does yield to the caller of the def.
 
 ```python
 strike = InputStrike(nano, frames=frames)
 yield strike
 ```
 
-The name tells you what the def hands out.
-We also write a named inner 'def' in place of a 'lambda',
-to give the breakpoint a line to land on.
+To give the debugger a line to breakpoint on,
+we also write a named inner 'def' in place of a 'lambda'.
 
 
-## 3.3 Name a thing before we pass it on
+## 3.3 Name the thing before we pass it on
 
 **Before**
 
@@ -898,22 +851,20 @@ pair = (key, value)
 pairs.append(pair)
 ```
 
-The Before line makes a thing and gives it no name.
+The Before line makes a thing to append and gives it no name.
 People who think by speaking then have no word for it.
-They can't say to themselves what is going on, well enough to approve it or refuse it.
+They can't say to themselves what is going on, well enough to approve it or reject it.
 
-There is a second harm, and it is worse.
+There is a second harm, and worse.
 To the eye, '((x))' means '(x)', since a spare pair of parentheses changes nothing.
 In the Before line, the inner pair changes everything:  it makes one argument out of two values.
 A '((' with '))' that doesn't mean '(' with ')' lies to your eyes, and it lies forcefully.
 
-We search each file for these before we ship it, over at:  grep -nE '[(][(].*[)][)]' file.py
+This same repair is also
+why our 'raise NotImplementedError([\_\_debug\_\_])' raises a list and not a tuple.
+We don't write '((\_\_debug\_\_,))', because we feel that's less clear.
 
-This repair is also why our 'raise' holds a list, where our 'assert' holds a tuple.
-An 'assert' takes its occasion bare, so a tuple there costs one pair of marks:
-'assert hope, (count,)'.
-A 'raise' takes its occasion inside a call, so a tuple there would write '((' with '))'.
-We write 'raise ValueError([count])'.
+We search to remove these before we ship the file, with:  grep -nE '[(][(].*[)][)]' file.py
 
 
 ## 3.4 Unpack a small tuple into names
@@ -934,7 +885,10 @@ _, ext = splitext
 
 The Before code makes you ask:  why 1, and not 0, or -1?
 You can't know if it's correct till you recall exactly what the library returns.
+
 The After code shows you two slots, and names the one we read.
+It still requires you to remember what the library returns, but it helps you remember.
+It sketches what the library returns for you, here as '_, ext ='.
 
 
 ## 3.5 First argument by position, the rest by keyword
@@ -942,37 +896,41 @@ The After code shows you two slots, and names the one we read.
 **Before**
 
 ```python
-resized = resize(image, 640, 480)
+fill = terminal.fill(shadow, 40, 12, 5, 20)
 ```
 
 **After**
 
 ```python
-resized = resize(image, width=640, height=480)
+fill = terminal.fill(shadow, x=40, y=12, rows=5, columns=20)
 ```
 
-Which number is the width?
+Which number is the row height?
 The Before line sends you off to the def to find out.
-The After line says which, so you stay where you are.
+The After line says which on screen, so you stay where you are.
 
-The keywords do us three more favors.
+The explicit keyword parameters help us in four more ways:
 
 - When someone renames a parameter, each call by keyword stops the run.
-  When someone swaps two parameters, a call by position runs on, quietly wrong.
-- A search for 'width=' finds every call that sets a width.
+- When someone swaps two parameters, each call by keyword keeps on running well,
+  whereas a call by position goes quietly wrong.
+- A search for 'rows=' finds every call that counts out rows.
 - The first argument reads as the subject of the sentence.
 
-We let the line wrap when the keywords make it long.
-We keep the positions of a builtin that refuses keywords, as in 'max(0, n)'.
+We wrap the line when the keywords make the line too long.
 
-<!-- todo: give this text a home
+We do still name every parameter
+when deleting any parameter name would make review more difficult,
+as in:  'crop = terminal.crop(x=40, y=12, rows=5, columns=20)'.
 
-We add a newer parameter last, so the change that adds it only appends.
+We do still resort to a call by position when a def forces call by position,
+such as 'replace = s.replace(old, new, count)'
+for Python older than the Oct/2024 Python 3.13
+that lets us say 'replace = s.replace(old, new, count=count)'.
+Even the newest Python doesn't let you say 'replace = s.replace(old=old, new=new)'.
 
-Our wrapper lists first what it forwards, in the order of the call it forwards into.
-What the wrapper adds for itself comes after.
-
--->
+Please judge this repair by how it looks in your own world.
+Some widely distributed Lightmode Vscode Markdown Python renders do fade away digits.
 
 
 ## 3.6 Say which side of a coordinate we mean
@@ -995,18 +953,19 @@ You can't tell what we want to happen at 'x_width + 1'.
 The After line says:  at the width, or anywhere beyond.
 
 We know whether we mean "at or beyond" or "at or before", and when we know, we say.
-
-When we do mean exactly one column past the width, we write a chain to say so.
+Rarely do we mean exactly one column past the width, but if we do then we can say so:
 
 ```python
 if x_width < x <= (x_width + 1):
 ```
 
-We leave alone a compare of two whole positions, such as 'free_xy != fitted_xy'.
-It asks one question:  the same place?
+We leave alone a compare of two whole positions, such as 'free_xy != fitted_xy',
+because it asks the one question of "is this the same place".
 
 
 ## 3.7 Default, then override
+
+⚠️ ↓↓↓ Below written by Claude·Ai, reviewed by almost no living people
 
 **Before**
 
@@ -2298,6 +2257,74 @@ Can you judge it right, on one screen, without leaving it?
 
 ⚠️ ↑↑↑ Above written by Claude·Ai, reviewed by almost no living people
 
+
+<!-- todo: give this text a good home
+
+
+### We wrote this for you
+
+You have a Py File open, and someone asks you:  is it right?
+
+This book is about that moment.
+You are the judge, and we are the people who shipped the file.
+Our job is to make your verdict quick, sure, and correct.
+
+A quick glance has a size.
+It is one screen, read once, with no scrolling and no jumping to another file.
+As soon as you look away from the lines in front of you, the glance is over.
+
+We respect how small your glance is.
+We try to never give you the feeling that you must flip back and forth to make sense of a screen.
+
+All the same, our work can serve you better
+when you do put up a portrait screen in place of a landscape screen.
+For example, you can glance over 70 lines of code at a time, in place of 35.
+Bigger displays and younger eyes can take more lines into a glance.
+2X taller does mean 2X more lines, however many lines that is for you.
+
+
+### Why you give us work for hire
+
+We succeed at listening.
+We hear you so very well that we come out delivering early, under budget, and beyond spec.
+We take a series of quick sure correct verdicts from you.
+Together, you & we walk on out:  quick quick to get to where you're going.
+
+Even when you're not in the room,
+we're still chasing after our one measure that matters most:
+the time to your next accurate verdict.
+This book tells you how we make that time short.
+
+To raise your accuracy, to save you time, we will accept difficulties.
+We may spend more time writing the code,
+we may add more lines of code,
+we may even resort to writing clever code.
+Whatever it takes to keep your verdict quick, sure, and correct.
+
+
+### When Engineering is the art of processing on insufficient information
+
+We notice three tradeoffs come up time and again, in such work:
+
+1. We bend the spec a little,
+when a small bend buys a quicker, surer, or more correct review.
+
+2. We count churn in tests as free, when we weigh two designs.
+We change enough to look as if we knew where we were going before we started.
+This choice makes our work easier to read.
+Better still if you read this book early, so you have less to rework.
+
+3. We choose the concrete over the abstract.
+For example, we'll say when we're counting "aeiouwy" as vowels,
+rather than writing out the complete correct Unicode formula
+to pick those seven Letters out of the English Alphabet.
+The more abstract form could be correct, and might not be correct,
+so then we don't demand that you make the time up front now to judge it well.
+
+-->
+
+
+<!-- explain 'parts = urllib.parse.urlsplit(address)' -->
 
 
 <!--
