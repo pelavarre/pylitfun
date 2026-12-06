@@ -22,7 +22,7 @@ Three greetings.
 
 ### We wrote this for you
 
-You have a Py File open, and someone asks you: is it right?
+You have a Py File open, and someone asks you:  is it right?
 
 This book is about that moment.
 You are the judge, and we are the people who shipped the file.
@@ -47,7 +47,7 @@ Bigger displays and younger eyes can take more lines into a glance.
 We succeed at listening.
 We hear you so very well that we come out delivering early, under budget, and beyond spec.
 We take a series of quick sure correct verdicts from you.
-Together, you & we walk on out: quick quick to get to where you're going.
+Together, you & we walk on out:  quick quick to get to where you're going.
 
 Even when you're not in the room,
 we're still chasing after our one measure that matters most:
@@ -195,7 +195,7 @@ if key in ages:
 if key in ages.keys():
 ```
 
-A dict has three memberships: keys, values, and items.
+A dict has three memberships:  keys, values, and items.
 A bare 'in' picks one of them in a silence that slides on by, not much reviewed.
 An explicit '.keys()' tells you which membership we're testing,
 and tells you that its 'ages' is dict-like,
@@ -412,8 +412,8 @@ for row in rows:
 ```
 
 In our choice of verbs to speak, the mood follows the position.
-A block comment is an order to the code below it: "Walk the rows".
-A trailing comment says what its line does: "keeps the order".
+A block comment is an order to the code below it:  "Walk the rows".
+A trailing comment says what its line does:  "keeps the order".
 
 Our terminal window is 101 columns.
 It was 80 columns, but the people born this century revolted, so then we grew it.
@@ -446,7 +446,7 @@ We comment the why, a surprise, a constraint, or a reference.
 We write what is true now.
 We do speak ambitions, we don't speak promises.
 We spell out an initialism at its first mention, 'Time-To-Live (TTL)'.
-We join the two ends of a range with two dots: '1..4', 'F1..F12', '0x80..0xFF'.
+We join the two ends of a range with two dots:  '1..4', 'F1..F12', '0x80..0xFF'.
 
 
 # Part 2: Asserts, early and often
@@ -480,7 +480,7 @@ The program still runs, and it runs on past every point where it used to stop.
 **b) What '\_\_debug\_\_' is.**
 It is a constant that Python sets for us.
 It is 'True' in a plain run and 'False' under '-O'.
-So 'if not \_\_debug\_\_:' asks one question: did someone switch our asserts off?
+So 'if not \_\_debug\_\_:' asks one question:  did someone switch our asserts off?
 
 **c) Why the check is not itself an assert.**
 We could have written 'assert \_\_debug\_\_'.
@@ -524,7 +524,7 @@ The comment also does ride inside the traceback, as you see above.
 So the person who meets this hard stop reads the saying on the same screen, and
 knows to rerun without '-O'.
 
-Python keeps the start of the Tao near you, up at: python3 -c 'import this' |tail -n +3
+Python keeps the start of the Tao near you, up at:  python3 -c 'import this' |tail -n +3
 
 
 ### What your glance gains
@@ -605,7 +605,7 @@ It can change a truth printed on screen into a lie.
 So we always raise a tuple as our occasion, never a single raw string.
 The tuple prints its every item as Python Repr spells it, quotes and escapes included.
 One failure stays on one line, and no raw string reaches the log or the screen.
-A lone item still goes inside a tuple, with the comma that makes it one: '(count,)'.
+A lone item still goes inside a tuple, with the comma that makes it one:  '(count,)'.
 
 
 ## 2.5 Don't duplicate the asserts of Python
@@ -776,7 +776,7 @@ backspaces = n * "\b"
 When 'n' is negative, the Before line quietly makes an empty string.
 You could well believe that Python raises there, and misjudge the code on that belief.
 
-The After code says what happens below zero: the run stops.
+The After code says what happens below zero:  the run stops.
 Ditto, we write code to surface a slice past the end, and to surface a negative index.
 We write code to say what happens.
 We don't make you guess.
@@ -788,7 +788,7 @@ An assert states a fact we rely on.
 
 An if-branch written for an input that no one sends is a different thing.
 It adds lines to review and a control path that no test walks.
-We take such an if-branch as dead code left behind for no good reason: we delete it.
+We take such an if-branch as dead code left behind for no good reason:  we delete it.
 
 Before we ship an 'if', an 'elif', or an 'else',
 we search the code and the docs for the cases it catches.
@@ -844,7 +844,7 @@ return upper
 
 A debugger stops between lines, not inside one.
 In the After code, you can stop and look at each value on its way.
-You can also say each step aloud: the strip, the join, the upper.
+You can also say each step aloud:  the strip, the join, the upper.
 
 A 'yield' takes a named local for the same reason.
 
@@ -878,14 +878,14 @@ They cannot say to themselves what is going on, well enough to approve it or ref
 
 There is a second harm, and it is the worse one.
 To the eye, '((x))' means '(x)', since a spare pair of parentheses changes nothing.
-Here the inner pair changes everything: it makes one argument out of two values.
+Here the inner pair changes everything:  it makes one argument out of two values.
 A '((' and '))' that does not mean '(' and ')' lies to the eyes, and it lies forcefully.
 Section 6.1 shows how to find every one of them in a file.
 
 One consequence reaches back to section 2.1.
-An 'assert' takes its occasion bare, so a tuple there costs one pair: 'assert hope, (count,)'.
+An 'assert' takes its occasion bare, so a tuple there costs one pair:  'assert hope, (count,)'.
 A 'raise' takes its occasion inside a call, so a tuple there would write '((' and '))'.
-So a 'raise' holds what we observed in a list: 'raise ValueError([count])'.
+So a 'raise' holds what we observed in a list:  'raise ValueError([count])'.
 
 A pair that sits apart, as in 'print((a, b), end="")', troubles the eye far less.
 Even so, '[a, b]' is the easier read there, when the def we call is content with a list.
@@ -908,7 +908,7 @@ splitext = os.path.splitext(name)
 _, ext = splitext
 ```
 
-The Before line makes you ask: why 1, and not 0, or -1?
+The Before line makes you ask:  why 1, and not 0, or -1?
 You must leave the def to learn what slot 1 holds.
 The After line shows two slots, and names the one we read.
 
@@ -1036,7 +1036,7 @@ On the day a third tag arrives, the Before code treats it as '"HW"' and tells no
 The After code stops and names the stranger.
 
 The short arm goes first, so the 'else' never comes out tiny and far below.
-A true complement needs no assert: 'next_xo = "O" if (xo == "X") else "X"'.
+A true complement needs no assert:  'next_xo = "O" if (xo == "X") else "X"'.
 
 When the tags are many, a dict that raises on a stray tag reads better than a chain of 'elif'.
 
@@ -1199,7 +1199,7 @@ def fetch_page(url):
     host = url_to_host(url)
 ```
 
-Each parameter is a question you ask at every call: what goes here, and is it right?
+Each parameter is a question you ask at every call:  what goes here, and is it right?
 A quick recalculation at the point of use removes the question.
 
 We ask the same thing in reverse of a def we already have.
@@ -1325,11 +1325,11 @@ A local with the field's own name means the state at entry, all through the def.
 A value sampled later takes another name, such as 'next_place'.
 You then know which moment each mention speaks of.
 
-One hazard: a mutable object.
+One hazard:  a mutable object.
 'place = self.place' shares the live object, so a loop that changes it changes 'place' too.
 In such a def we say 'self.place' for the live one, or we clone the entry state.
 
-One exception: a container that we fill through its local.
+One exception:  a container that we fill through its local.
 'held_strikes = self.held_strikes', then 'held_strikes.append(strike)', keeps the field's name.
 A container has an identity, and no entry state to speak of.
 
@@ -1364,7 +1364,7 @@ Does it end?
 The answer hides in how 'take_one_frame' shrinks its input.
 
 The After code keeps the helper that returns what is left over, and loops in the caller.
-It gives a plain answer for empty 'data' too: no frames.
+It gives a plain answer for empty 'data' too:  no frames.
 Its assert names the bound that the recursion was hiding.
 
 
@@ -1538,7 +1538,7 @@ A class that cannot be frozen says so, and says why, on the field that changes.
 ## 5.2 A stored mutable must earn its place
 
 Each stored value that changes is one more thing to keep true.
-You must ask, at every line: is it up to date here?
+You must ask, at every line:  is it up to date here?
 
 So when we can measure a value from the record, we measure it.
 We keep a mutable only when it is the data itself, or a mark of how far someone has read.
@@ -1582,7 +1582,7 @@ We inherit only when the subclass keeps the contract of every public def.
 
 Suppose a class holds one frame, and we need to hold two.
 It is tempting to stuff the second frame into a spare field.
-A comment then explains: "holds a whole frame here, not a header".
+A comment then explains:  "holds a whole frame here, not a header".
 
 That comment is the tell that the type is wrong.
 In any other def, you trust the class to mean what it says.
@@ -1699,7 +1699,7 @@ Five small repairs.
 - We prefer the oldest spelling that works on every Python we run on.
 - We write no '# type: ignore'.
   A line the type checker rejects is a line to reshape.
-- A 'breakpoint()' we ship on purpose is an invitation: halt, and let a person look.
+- A 'breakpoint()' we ship on purpose is an invitation:  halt, and let a person look.
 - We write a '.json' file of ours with one fixed set of 'json.dumps' options.
   Each change then shows as a small diff.
 
@@ -1733,7 +1733,7 @@ It is the slice of lines that one search shows.
 grep -nE 'class |def ' file.py
 ```
 
-That one shows the outline: every class and def, in file order.
+That one shows the outline:  every class and def, in file order.
 
 ```
 grep -nE '[(][(].*[)][)]' file.py
@@ -1742,7 +1742,7 @@ grep -nE '[(][(].*[)][)]' file.py
 That one shows each thing we made and passed on without a name, as in section 3.3.
 
 When you work this way, you find only what a search can find.
-So the rest of this part asks one thing of each name: does it search well?
+So the rest of this part asks one thing of each name:  does it search well?
 
 
 ## 6.2 Two words
@@ -1768,7 +1768,7 @@ so Python or the type checker catches it.
 A longer word keeps its shape under a blur, as 'tag' does beside 't'.
 
 The pressure to shorten is real, and line length is never the reason to give in.
-One limit: a local that lives in a few neighboring lines may keep a short name.
+One limit:  a local that lives in a few neighboring lines may keep a short name.
 
 
 ## 6.3 Name a result after the call that made it
@@ -1841,11 +1841,11 @@ When a fresh word exists, we use it.
 When none comes to mind, we wrap the plain name in underscores and move on.
 
 Read the wrap as a name under stress.
-It says: "a second 'encode', and I had no better word".
+It says:  "a second 'encode', and I had no better word".
 It does not mark a type, and it does not mean private.
 
 Later, a better word often turns up, and a sweep replaces the wrap.
-The words that most often rescue us say what differs: 'next_', 'now_', 'early_', 'late_', 'alt_'.
+The words that most often rescue us say what differs:  'next_', 'now_', 'early_', 'late_', 'alt_'.
 
 The wrap is symmetric on purpose.
 A lone trailing underscore, 'encode_', is easy to misread, and hard on dyslexic readers above all.
@@ -1899,7 +1899,7 @@ A list is the familiar container, so the plain plural says it.
 A set is the rare one, so it pays with a suffix, and then needs no scroll up to its declaration.
 The suffix is a small tax that nudges us back toward a list.
 
-Tuples of a known size take their arity: 'pair', 'triple', 'title_href_pairs'.
+Tuples of a known size take their arity:  'pair', 'triple', 'title_href_pairs'.
 We spell 'length', not 'len', in a name.
 'open_length' reads as a number, and 'open_len' reads as a function about to be called.
 
