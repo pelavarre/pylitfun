@@ -82,7 +82,7 @@ so then we don't demand that you make the time up front now to judge it well.
 -->
 
 
-### What a Py File Repair is & how this book was built
+### What a Py File Repair is & how we built this book
 
 We say a Repair is a small good change to how a Py File was written.
 
@@ -93,14 +93,16 @@ Some of our repairs turn a quiet wrong answer into a loud stop.
 Code can need repairs today, even while it's not producing wrong or late answers.
 Code needs repairs while you hold strong reasons to fear it will turn bad tomorrow.
 
-Each section of this book shows one change
-as the repair from the Python Before to the Python After,
+Each section of this book shows one change,
 and then spells out what good this small change does.
-Some of our repairs will look odd when placed beside more conventional Python.
-We can afford to make effective repairs even when they are unconventional,
+Sometimes we put the good into focus alone,
+but often we contrast the good Python we ship with the bad Python it replaces.
+
+Some of our repairs would look odd if mixed into more conventional Python.
+We can afford to make these effective repairs even when they are unconventional,
 because we run a small shop, where only a few people read, edit, and judge the code.
 You can weigh our every repair by its gain,
-and keep only our repairs that earn their place with you too.
+and keep only our repairs that earn their place with you.
 
 This book splits into parts, and climbs up, part by part.
 The simplest parts come first, the less simple next.
@@ -311,8 +313,8 @@ so as to let Python encode them.
 But only when it's more clear that way,
 like when it is the é Latin Small Letter E With Acute.
 Not so much when it is a technically printable character that's actually hard to see well,
-such as the U+0301 'Combining Acute Accent' that shows up as the mark of é,
-as its ´ U+00B4 Acute Accent.
+such as the U+0301 Combining Acute Accent, which shows up only as the mark over an e,
+and looks much like the ´ U+00B4 Acute Accent that stands alone.
 
 
 ## 1.7 Pad with a format spec
@@ -496,11 +498,12 @@ And you never reviewed what we never built.
 **e) Why '[\_\_debug\_\_]'.**
 Python defaults to write the string you raise to your Terminal, raw.
 If you raise a list or tuple, only then does it wake up and write the string Repr instead.
-Writing the Repr instead of the string blocks a failing assert
-from writing a raw copy of 'str(\_\_debug\_\_)'.
 A raw write can do many bad things.
 It can clear your screen or your scrollback.
 It can change a truth printed on screen into a lie.
+Raising the Repr instead of the string blocks our Raise from writing a raw string.
+Even when writing the raw string is harmless, we just don't.
+Even here, the raw string is 'False', and we write '[False]' instead.
 
 Bundling these five tricks together results in a console experience like:
 
@@ -771,7 +774,7 @@ assert CURSOR_UP == "\033[" "A"
 write = "\033[" "A"
 ```
 
-The canary and the line it guards are spelled alike, word for word.
+We spell the canary and the line it guards alike, word for word.
 When you ask "where did that 'A' come from", you find the answer on screen, one line up.
 
 
