@@ -498,7 +498,7 @@ Python defaults to write the string you raise to your Terminal, raw.
 If you raise a list or tuple, only then does it wake up and write the string Repr instead.
 Writing the Repr instead of the string blocks a failing assert
 from writing a raw copy of 'str(\_\_debug\_\_)'.
-A raw write can do many wrong things.
+A raw write can do many bad things.
 It can clear your screen or your scrollback.
 It can change a truth printed on screen into a lie.
 
@@ -513,6 +513,8 @@ Traceback (most recent call last):
 NotImplementedError: [False]
 ```
 
+Correct at a glance.
+
 
 ### The trailing comment, and why it is in quotes
 
@@ -524,7 +526,7 @@ The comment also does ride inside the traceback, as you see above.
 So the person who meets this hard stop reads the saying on the same screen, and
 knows to rerun without '-O'.
 
-Python keeps the start of the Tao near you, up at:  python3 -c 'import this' |tail -n +3
+Python keeps much of the Tao posted near you, over at:  python3 -c 'import this' |tail -n +3
 
 
 ### What your glance gains
@@ -546,6 +548,13 @@ assert hope, occasion
 The hope is what we believe is true.
 The occasion is what we need logged, on the day when the hope fails.
 
+<!-- 5/Dec/2026
+Python's own 'ast' module speaks of Test and Message, and the reference speaks of Expression1 and
+Expression2.
+We find Hope and Occasion clearer than Test and Message, and lots clearer than Expression1 and
+Expression2.
+-->
+
 
 ## 2.3 The occasion names every name in the hope
 
@@ -562,14 +571,15 @@ assert count <= limit, (count, limit)
 ```
 
 On the day the Before line fails, it prints nothing but its own text.
-Someone must run the program again to learn the two numbers.
+Someone must run the program again to reproduce and reveal the two numbers.
 The After line prints both numbers the first time.
 The names in the hope come first in the occasion, in the order the hope names them.
 
-A large container goes into the occasion as its length, 'len(rows)'.
-Near a secret, the occasion holds a pathname or a length, and not the secret text.
-An 'assert x is not None' stays bare, logging no particular occasion,
-since the failing hope can only be 'None'.
+We put a container too large to print into the occasion as its length, 'len(rows)'.
+We never put secret text into the occasion.
+We put a pathname or a length there instead.
+We keep our every 'assert x is not None' bare, logging no particular occasion,
+since 'x' can only be 'None' when the hope fails.
 
 
 ## 2.4 The occasion is a tuple, even a tuple of one
@@ -597,15 +607,17 @@ AssertionError: ('a\nb\nc',)
 ```
 
 A string raised as the occasion prints raw.
-In a log, its line breaks split one failure across many lines, as shown above.
-At a Terminal, a raw string can do worse, because it can hold the controls that a Terminal obeys.
+In a log, its line-breaks split one failure across many lines,
+shown above as the 'b' and the 'c' broken off from the 'a'.
+At a Terminal, a raw string can mislead you even more strongly,
+because there it can hold the controls that a Terminal obeys.
 It can clear your screen or your scrollback.
 It can change a truth printed on screen into a lie.
 
-So we always raise a tuple as our occasion, never a single raw string.
+Our every assert takes a tuple as its occasion, never a single raw string.
 The tuple prints its every item as Python Repr spells it, quotes and escapes included.
-One failure stays on one line, and no raw string reaches the log or the screen.
-A lone item still goes inside a tuple, with the comma that makes it one:  '(count,)'.
+Each failure stays on one log line, and no raw string reaches the log or the screen.
+A lone item still goes inside a tuple, with the comma that makes it a tuple:  '(count,)'.
 
 
 ## 2.5 Don't duplicate the asserts of Python
@@ -624,7 +636,8 @@ age = ages[key]
 ```
 
 The subscript already raises 'KeyError', and its error message already does show the key.
-The extra line before cost you another line to read, and did us no good.
+The extra Before line costs you another line to read, and does us no good.
+We delete it.
 
 
 ## 2.6 Derive, then check, then extend the occasion
@@ -648,27 +661,31 @@ height = area // width
 assert height >= 1, (height, width)
 ```
 
-The Before code divides by the width before it checks the width,
-so Python raises 'ZeroDivisionError' first,
-and its assert never gets a chance to speak.
+The Before code divides by the width before it checks the width.
+Give it a width of zero, and Python raises 'ZeroDivisionError'
+before giving the assert a chance to speak.
+
 The After code requires the width be nonzero, before dividing by it.
 Each After assert precedes the work it guards.
-Each one narrows an 'int' to a positive 'int', for all the work below it.
+These '>= 1' asserts narrow an 'int' to a positive 'int', for all the work below them.
 
-The first occasion holds only 'width', because 'height' does not exist yet.
-The last occasion leads with 'height', the name in its hope,
-and then extends with 'width', so that failure delivers more context.
+The first occasion holds only the 'width', because the 'height' does not exist yet.
+The last occasion leads with 'height', the name from its hope,
+and then adds in 'width', so that a failing hope delivers more context.
+
+Informally, and on the fly, these narrowing asserts bring into Python
+much of the good of Logically Qualified Data Types (Liquid Types).
 
 
 ## 2.7 A def keeps its own assert
 
-Suppose a helper far below checks the same fact.
-We keep our assert all the same.
-The helper below checks 'width >= 1' too, and our def still keeps its own:
+Suppose we check a fact, and then a helper far below retests the same fact.
+We keep both asserts all the same.
+For example, before we call the helper:
 
 ```python
-assert width >= 1, (width,)
-ratio = divide(area, width)  # 'divide' asserts 'width >= 1' too
+assert width >= 1, (width,)  # fails fast here, before 'divide' asserts the same
+ratio = divide(area, width)
 ```
 
 Correct at a glance is local.
@@ -698,11 +715,11 @@ The After code says "add" with its shape.
 It stops the run as soon as any key comes twice.
 
 Similarly, when we have reserved a value to mean "not yet assigned",
-we assert that value is still in place just before we first replace it, and
-that the new value is not the reserved value.
+then we assert that value is still in place just before we replace it, and
+we assert that the new value is not the reserved value.
 
 ```python
-assert frame.stamp is None, (frame,)
+assert frame.stamp is None, (frame.stamp, frame)
 assert stamp is not None
 frame.stamp = stamp
 ```
@@ -734,18 +751,18 @@ The first block sits in a table of constants at the top of the file.
 The second block sits in each def that leans on the number.
 
 In the def, you see the literal '3' and its name on neighboring lines.
-You need not scroll to the top to learn what '\_3\_STRIKES\_' holds.
+You don't have to scroll to the top to learn what '\_3\_STRIKES\_' holds.
 When someone changes the constant, every def that restates it stops, and each wants a fresh look.
 
 Four habits follow.
 
-- The canary is a bare assert.
-  Its text already holds both sides.
+- The canary is a bare assert:  only the hope, and no occasion.
+  The hope itself contains the abstract name, the concrete value, and the test of their equality.
 - Nearly every constant number gets this treatment, even one with a single use far below.
-- A new constant costs nothing.
-  A second fact gets its own name, its own comment, and its own canary.
+- Adding a new constant is cheap.
+  A next fact gets its own name, its own comment, and its own canaries.
 - We do not derive one constant from another.
-  '\_2\_COLUMNS\_ = \_3\_COLUMNS\_ - 1' hides a number.
+  '\_2\_COLUMNS\_ = \_3\_COLUMNS\_ - 1' would hide the concrete number '2'.
 
 The same shape holds for a string constant.
 
@@ -755,7 +772,7 @@ write = "\033[" "A"
 ```
 
 The canary and the line it guards are spelled alike, word for word.
-When you ask "where did that 'A' come from", you find the answer one line up.
+When you ask "where did that 'A' come from", you find the answer on screen, one line up.
 
 
 ## 2.10 Do not lean on a quiet corner of Python
@@ -773,11 +790,11 @@ assert n >= 0, (n,)
 backspaces = n * "\b"
 ```
 
-When 'n' is negative, the Before line quietly makes an empty string.
-You could well believe that Python raises there, and misjudge the code on that belief.
-
+When 'n' is negative, the Before line does silently make an empty string.
+You might instead believe that Python raises there, and misjudge the code on that belief.
 The After code says what happens below zero:  the run stops.
-Ditto, we write code to surface a slice past the end, and to surface a negative index.
+
+We write asserts the same way, for a slice that runs past the end, and for a negative index.
 We write code to say what happens.
 We don't make you guess.
 
