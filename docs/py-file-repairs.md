@@ -13,6 +13,13 @@ On styling Python so that you judge it well, without scrolling
 - [Part 6: Names](#part-6-names)
 - [Grep early, grep often](#grep-early-grep-often)
 
+<!-- Markdown injects line-breaks into paragraphs differently on Terminals of different widths.
+Often we chose 68 Columns for review of this file.
+
+123456789_123456789_123456789_123456789 123456789_123456789_12345678
+
+-->
+
 
 # What a Py File Repair is
 
@@ -33,8 +40,13 @@ but more often we contrast the good Python we ship with the bad Python it replac
 Some of our repairs would look odd if mixed into more conventional Python.
 We can afford to make these effective repairs even when they are unconventional,
 because we run a small shop, where only a few people read, edit, and judge the code.
+
 You can weigh our every repair by its gain,
 and keep only our repairs that earn their place with you.
+Even when you're not in the room,
+we're still chasing after our one measure that matters most:
+the time to your next accurate verdict.
+This book tells you how we make that time short.
 
 This book splits into parts, and climbs up, part by part.
 The simplest parts come first, the less simple next.
@@ -83,8 +95,9 @@ When a word can replace a glyph, we write the word.
 
 A literal that holds something, '[1, 2, 3]', stays as it is.
 
-Please judge this repair by how it looks in your own world.
-Some widely distributed Lightmode Vscode Markdown Python renders do fade away keywords.
+Please judge this repair by how good it looks in your own world.
+Some Python renderings do fade out Keywords.
+Microsoft's VsCode Markdown Lightmode faded out Python Keywords in Dec/2026.
 
 
 ## 1.2 A word survives a blur, across a loop
@@ -102,10 +115,11 @@ winners = list(_ for _ in results if _)
 ```
 
 The '[' mark can mean a literal, a subscript, a slice, or a comprehension to form a list.
-This ambiguity forces a reviewer to choose one of four meanings.
-We write out just 'list(' to say just 'list(' and not all of '['.
-We write out 'dict(', 'list(', 'set(', and 'tuple(', in this same way.
+All four meanings make a grab for your attention,
+slowing your thoughts till you can choose just one meaning with confidence.
+We write 'list(' to say 'list(' exactly and not all of what '[' can say.
 
+We also write 'dict(', 'set(', and 'tuple(' in this same way.
 We could write blurrier comprehensions
 that open on a bare glyph:  the '(', or the '[', or the '{'.
 We could and we don't.
@@ -127,14 +141,17 @@ if key in ages.keys():
 ```
 
 A dict has three memberships:  keys, values, and items.
-Three meanings to force a reviewer to choose from.
+All three meanings make a grab for your attention,
+slowing your thoughts till you can choose just one meaning with confidence.
 
-A bare 'in' picks one of them in a silence that slides on by, not much reviewed.
+A bare 'in' picks one of these three in a silence that slides on by, not much reviewed.
 An explicit '.keys()' tells you that its 'ages' is dict-like,
 and that we are testing keys, and not values, and not items.
-It clues you in without making you scroll back.
+It clues you in without making you scroll back
+to where we first said this 'ages' is dict-like.
 
-By contrast, we do leave a list, a tuple, a string, or a set, all bare,
+By contrast, we do call on a bare 'in'
+to search a list, a tuple, a string, or a set,
 because they each define only one kind of 'in'.
 
 
@@ -163,18 +180,27 @@ A set prints in an order nobody chose.
 When you compare today's print against yesterday's,
 a reorder is noise that hides real change.
 
-Each list keeps one order.
+Do you feel there are only five vowels in English?
+You can already see whether we shipped the five or six or seven vowels.
+You see before you think,
+because we present the vowels in order, with our extras at the end.
+Order helps with sight, order wins over disorder, inside your eyes, in just this way.
+
+Every Python list keeps one order.
 We reach for a set only to drop duplicates, to do set algebra,
 or to test membership at a size that matters.
 When we must work with a set, then we sort the set before we print it,
-to give it order again, after Python so cleverly took the order out of it.
+to give it order again, after Python so cleverly took the order out of the set.
 Indeed, to stop you from having to think into the disorders of Python's sets,
 we'll substitute a dict for the set of its keys,
 trusting the dict to keep its keys in the order we added them.
 
 We also choose list over tuple when we write 'alfa([bravo, charlie])',
 as easier to read than the doubled parentheses of 'alfa((bravo, charlie))'.
-We work with lists in place of tuples, when we can.
+We work with lists in place of tuples in small scopes,
+because there the mutability of lists costs us nothing.
+And the more dyslexic your eyes are,
+the more you appreciate the clear distinctions of '([])' over '(())'.
 
 We work with lists as first-class native constructs of Python on purpose.
 
@@ -198,17 +224,17 @@ if t in tuple(string.ascii_letters):
 The Before line asks a library to decide what it lets through.
 You can't know if it's correct
 till you recall exactly what the library says for every character there is.
-The After line names its 52 letters, and you can print them and read them all.
+The After line names its 52 letters, and you can print and see its every letter.
 
 A wide test hides what it lets through.
 One of ours, built on 'str.isalpha' and 'unicodedata.combining',
 said yes to 934 characters while we meant just the five vowels "aeiou",
 and nobody saw that at a glance.
-A short list you can see shows you each thing it lets through.
+A short list you can see shows you every item it lets through.
 
-We say 'in tuple' so that we don't let through an empty '' or a multi-letter 'abc'.
+We say 'in tuple(' so that we don't let through an empty '' or a multi-letter 'abc'.
 When code nearby shows you that 't' is one character,
-then we can say, more simply, 'if t in string.ascii_letters:'.
+then we can speak this guard more simply, as 'if t in string.ascii_letters:'.
 
 Before we swap a wide test for a short list, we prove the two give the same answers.
 Sometimes we count the answers with a comment,
@@ -231,23 +257,33 @@ escape = b"\033"
 e_acute = "é".encode()
 ```
 
-Lowercase hex digits blur into each other.
-Studies of working with hex have shown since the 1960s
-that uppercase hex works best for a first-time reviewer.
-But we can't choose uppercase hex in Python,
+If you don't work with hex much, you don't have to care.
+But we often do work with bits and bytes, quite apart from character strings.
+
+Lowercase hex digits blur into each other, in the eyes of people,
+when we're speaking of just two or four hex digits.
+The digits 0123456789 sit at full cap height,
+while 'abcdef' mixes short 'ace' letters with 'bdf' tall ascenders,
+creating a jagged silhouette that slows review.
+Human-factors and mainframe conventions settled on uppercase 'ABCDEF', for short codes, decades ago.
+
+Even so, we can't choose uppercase hex in Python,
 because our PyPi Black formatter lowercases hex in every string escape,
 as its way of chasing after the traditions of the C Programming Language,
 hostile to the Shift Key of a touch typist.
 
 So we fall back to speaking three-digit octal to talk about the bits of a byte.
+Octal forces no lowercase letters on us.
 
-And we also tend to write printable characters straight into the source,
-so as to let Python encode them.
-But only when it's more clear that way,
-like when it is the é Latin Small Letter E With Acute.
-Not so much when it is a technically printable character that's actually hard to see well,
-such as the U+0301 Combining Acute Accent, which shows up only as the mark over an e,
-and looks much like the ´ U+00B4 Acute Accent that stands alone.
+We also write the clear meaning of printable characters straight into the source.
+We let Python encode them for us,
+when and only when the code does come out more clear that way.
+
+Like the é Latin Small Letter E With Acute travels well as itself,
+bringing its Byte Encoding to you.
+Not so clear are the many technically printable characters
+that are hard to see well alone by design,
+such as the U+0301 Combining Acute Accent.
 
 
 ## 1.7 Viva F Strings since 2016 Python 3.6
@@ -267,8 +303,9 @@ stamp = f"{hour:02}:{minute:02}"
 The After line looks like its result.
 You see two digits, a colon, and two digits, in that order.
 
-Please judge this repair by how it looks in your own world.
-Some widely distributed Lightmode Vscode Markdown Python renders do fade away F strings.
+Please judge this repair by how good it looks in your own world.
+Some Python renderings do fade out F Strings.
+Microsoft's VsCode Markdown Lightmode faded out Python F Strings in Dec/2026.
 
 
 ## 1.8 Code splits into Paragraphs
@@ -299,17 +336,18 @@ mean = total / count
 print(mean)
 ```
 
-A blank line separates one step from the next, as a paragraph break does in prose.
-You see three steps before you read a word.
+A blank line separates one step from the next, as a paragraph break does for prose.
+In the After code, you see three steps before you read a word.
 We especially make a point of putting a blank line after first assigning the accumulators,
 so the setup stands apart from the loop.
 
 We haven't reduced paragraph splitting to an exact science.
 We often copy the shape of the nearest sibling in the same file:
 its blank lines, its argument order, its comment positions.
-Splitting lines of a Program into Paragraphs matters
-as much as splitting lines of a Poem into Stanzas.
-It's some kind of unreasonable to ask readers to read without such help.
+
+Splitting the lines of a Program into Paragraphs matters
+as much as splitting the lines of a Poem into Stanzas.
+It's some kind of unreasonable to ask reviewers to read code without such help.
 
 
 ## 1.9 Wrapping separates the halves of an 'and' or an 'or'
@@ -327,11 +365,11 @@ if (x < 0) or ((x >= x_width) and wrapping):
 ```
 
 The Before line leans on which of 'and' and 'or' binds tighter in Python.
-You can't know if it's correct till you recall exactly what Python says.
+You can't know if it's correct till you recall exactly what the Python rules are.
 
 The After line shows the answer, so you think less and see more.
 We wrap on the left, we wrap on the right, we wrap on the left and the right,
-as needed to avoid making you memorize more Python operator precedence rules correctly.
+as needed to avoid slapping you into memorizing more Python operator precedence rules correctly.
 
 
 ## 1.10 Code alone can't yet ship half of what Comments can say
@@ -341,7 +379,7 @@ Three ways of repairing comments.
 
 **1.10.1 We place our comments with intention.**
 
-A comment sits where the eye already is.
+We place each comment where the eye already is.
 We prefer a trailing comment ending the line, over one marooned on a line of its own.
 
 ```python
@@ -929,8 +967,9 @@ for Python older than the Oct/2024 Python 3.13
 that lets us say 'replace = s.replace(old, new, count=count)'.
 Even the newest Python doesn't let you say 'replace = s.replace(old=old, new=new)'.
 
-Please judge this repair by how it looks in your own world.
-Some widely distributed Lightmode Vscode Markdown Python renders do fade away digits.
+Please judge this repair by how good it looks in your own world.
+Some Python renderings do fade out Decimal Digits.
+Microsoft's VsCode Markdown Lightmode faded out Python Decimal Digits in Dec/2026.
 
 
 ## 3.6 Say which side of a coordinate we mean
@@ -1362,15 +1401,36 @@ We bind it near the top, beside the asserts of the arguments, where parameters l
 
 ## 4.8 A field sampled at entry keeps its name
 
-```python
-place = self.place  # as it stood at entry
+**Before**
 
-next_place = self.find_next_place(place)
+```python
+self.place = self.find_next_place(self.place)
+self.draw(self.place)
 ```
+
+**After**
+
+```python
+place = self.place
+
+_place_ = self.find_next_place(place)
+self.place = _place_
+
+self.draw(_place_)
+```
+
+We make an unclear mutation clear.
+We make the code longer, just to make the cost of mutation clear.
+As we make the cost more clear,
+we can more hope we'll remove the mutation,
+and then everybody wins.
+
+The Before code says 'self.place' three times, and speaks of two different moments.
+You must find the assignment to know which mention speaks of which moment.
 
 We sample a field into a local of the same name, at the top of the def.
 That local means the state at entry, all through the def.
-We give another name, such as 'next_place', to a value we sample later.
+We give another name, such as '\_place\_', to a value we sample later.
 You then know which moment each mention speaks of.
 
 We watch for one hazard:  a mutable object.
