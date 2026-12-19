@@ -1,0 +1,4 @@
+# sh/.ping = Call 'ping ... |head -1' to show one sample.
+
+echo '+ ping' "$@" '|head -1' >&2
+ping "$@" |head -1
