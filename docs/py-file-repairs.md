@@ -437,7 +437,7 @@ as in the Ada Programming Language.
 # Part 2: Asserts, early and often
 
 
-Eleven repairs.
+Twelve repairs.
 
 An assert is a sentence in the code that says "this is true here".
 You read it and stop wondering.
@@ -481,14 +481,14 @@ And you never reviewed what we never built.
 **e) Why '[\_\_debug\_\_]'.**
 Python defaults to write the string you raise to your Terminal, raw.
 If you raise a list or tuple, only then does it wake up and write the string Repr instead.
-A raw write can do many bad things.
+A raw Terminal write can do many bad things.
 It can clear your screen or your scrollback.
 It can change a truth printed on screen into a lie.
 Raising the Repr instead of the string blocks our Raise from writing a raw string.
 Even when writing the raw string is harmless, we just don't.
 Even here, the raw string is 'False', and we write '[False]' instead.
 
-Bundling these five tricks together results in a console experience like:
+Bundling these five tricks together delivers a good console experience:
 
 ```
 $ python3 -O demo.py
@@ -512,20 +512,21 @@ The comment also does ride inside the traceback, as you see above.
 So the person who meets this hard stop reads the saying on the same screen, and
 knows to rerun without '-O'.
 
-Python keeps much of the Tao posted near you, over at:  python3 -c 'import this' |tail -n +3
+Python keeps 19 Koans of its Tao posted near you, over at:
+python3 -c 'import this' |tail -n +3 |cat -n |expand
 
 
 ### What your glance gains
 
-Every assert below these two lines is now part of the program.
-You can trust each assert below as a fact about every run,
-not read it more weakly as an unchecked hope for 'python3 -O' runs.
+Every assert run without -O is now part of the program.
+You can trust every assert as a fact about every run that ran through it,
+and not feel forced to read the assert as a weak fuzzy unchecked hope for runs with -O.
 
 
 ## 2.2 Hope and occasion
 
 Python gives no names to the two halves of an assert.
-We call them the hope and the occasion.
+We call them the hope and occasion.
 
 ```python
 assert hope, occasion
@@ -557,15 +558,22 @@ assert count <= limit, (count, limit)
 ```
 
 On the day the Before line fails, it prints nothing but its own text.
-Someone must run the program again to reproduce and reveal the two numbers.
+To reveal the two numbers, somebody has to go figure out
+how to insert the After line into the code and reproduce the problem.
+Ugh. Wrong answer.
+
+We do this work in advance.
 The After line prints both numbers the first time.
 The names in the hope come first in the occasion, in the order the hope names them.
 
-We put a container too large to print into the occasion as its length, 'len(rows)'.
-We never put secret text into the occasion.
-We put a pathname or a length there instead.
-We keep our every 'assert x is not None' bare, logging no particular occasion,
-since 'x' can only be 'None' when the hope fails.
+The occasion can be too large to print in full.
+We may compress it down, showing its last few items, and its first few items, and its length.
+Or just some of all that.
+We never put secret text into the occasion,
+we put a web address, a pathname, or a length there instead.
+
+We do keep our every 'assert x is not None' bare, logging no particular occasion,
+since 'x' can only be 'None' when that hope fails.
 
 
 ## 2.4 The occasion is a tuple, even a tuple of one
@@ -626,7 +634,30 @@ The extra Before line costs you another line to read, and does us no good.
 We delete it.
 
 
-## 2.6 Derive, then check, then extend the occasion
+## 2.6 A def keeps its own assert
+
+Suppose we check a fact, and then a helper far below retests the same fact.
+We keep both asserts all the same.
+For example, before we call the helper:
+
+```python
+assert width >= 1, (width,)  # fails fast here, before 'divide' asserts the same
+ratio = divide(area, width)
+```
+
+Correct at a glance is local.
+When you judge this def, you see this def.
+An assert buried in another def is out of sight today, and a later edit may remove it.
+
+We haven't reduced "correct at a glance" to an exact science.
+In practice the work nearly always goes better
+if you do also assert a precondition in the caller,
+where you can detail the violation and fix it.
+At the same time, we don't duplicate the asserts of Python itself,
+unless we have important detail to add to the occasion.
+
+
+## 2.7 Derive, then check, then extend the occasion
 
 **Before**
 
@@ -655,7 +686,8 @@ The After code requires the width be nonzero, before dividing by it.
 Each After assert precedes the work it guards.
 These '>= 1' asserts narrow an 'int' to a positive 'int', for all the work below them.
 
-The first occasion holds only the 'width', because the 'height' does not exist yet.
+In the After code, the first occasion holds only the 'width',
+because the 'height' does not exist yet.
 The last occasion leads with 'height', the name from its hope,
 and then adds in 'width', so that a failing hope delivers more context.
 
@@ -663,23 +695,7 @@ Informally, and on the fly, these narrowing asserts bring into Python
 much of the good of Logically Qualified Data Types (Liquid Types).
 
 
-## 2.7 A def keeps its own assert
-
-Suppose we check a fact, and then a helper far below retests the same fact.
-We keep both asserts all the same.
-For example, before we call the helper:
-
-```python
-assert width >= 1, (width,)  # fails fast here, before 'divide' asserts the same
-ratio = divide(area, width)
-```
-
-Correct at a glance is local.
-When you judge this def, you see this def.
-An assert buried in another def is out of sight today, and a later edit may remove it.
-
-
-## 2.8 Say whether we're adding or updating
+## 2.8 Say whether we're adding a key or replacing a value
 
 **Before**
 
@@ -694,21 +710,30 @@ assert decode not in echo_by_decode.keys(), (decode, len(echo_by_decode))
 echo_by_decode[decode] = echo
 ```
 
-One line of Python writing into a dict means two different things:
-add a new key, or update the value stored with an old key.
-In the Before code, you cannot tell which we meant.
+One line of Python writing into a dict means two different things at run time:
+add a new key, or replace an old value stored at the key.
+In the Before code, you cannot tell which we meant to say.
 The After code says "add" with its shape.
 It stops the run as soon as any key comes twice.
 
+We'll tell a types.SimpleNamespace to add key else replace value.
+We'll tell a collections.defaultdict to add key else grow at key.
+But we almost never tell a dict to add key else replace value,
+even though that's the fuzzy meaning that Python chose
+as its primitive for assignment into dict at key.
+
 Similarly, when we have reserved a value to mean "not yet assigned",
-then we assert that value is still in place just before we replace it, and
-we assert that the new value is not the reserved value.
+then we assert that value is still in place just before we replace it.
+And we assert that the new value is not the reserved value.
+We don't casually silently mutate over to a newer unreserved value from an older unreserved value.
 
 ```python
 assert frame.stamp is None, (frame.stamp, frame)
 assert stamp is not None
 frame.stamp = stamp
 ```
+
+We make plain the full cost to review, of reserving a value.
 
 
 ## 2.9 The diff canary: a number restated beside its use
@@ -738,17 +763,21 @@ The second block sits in each def that leans on the number.
 
 In the def, you see the literal '3' and its name on neighboring lines.
 You don't have to scroll to the top to learn what '\_3\_STRIKES\_' holds.
-When someone changes the constant, every def that restates it stops, and each wants a fresh look.
+When someone changes the constant, every def that restates it stops, and
+each pops up into the diff appropriately, to invite a fresh look.
 
 Four habits follow.
 
 - The canary is a bare assert:  only the hope, and no occasion.
   The hope itself contains the abstract name, the concrete value, and the test of their equality.
-- Nearly every constant number gets this treatment, even one with a single use far below.
+- Nearly every constant number gets this treatment,
+  even a named constant with only a single use far below.
 - Adding a new constant is cheap.
   A next fact gets its own name, its own comment, and its own canaries.
 - We do not derive one constant from another.
   '\_2\_COLUMNS\_ = \_3\_COLUMNS\_ - 1' would hide the concrete number '2'.
+  We keep the value concrete and assert the relationship.
+  We don't hide today's correct value behind the code of an old calculation.
 
 The same shape holds for a string constant.
 
@@ -761,7 +790,7 @@ We spell the canary and the line it guards alike, word for word.
 When you ask "where did that 'A' come from", you find the answer on screen, one line up.
 
 
-## 2.10 Do not lean on a quiet corner of Python
+## 2.10 Do not lean on the quietest corners of Python
 
 **Before**
 
@@ -779,22 +808,80 @@ backspaces = n * "\b"
 When 'n' is negative, the Before line does silently make an empty string.
 You might instead believe that Python raises there, and misjudge the code on that belief.
 The After code says what happens below zero:  the run stops.
-
-We write asserts the same way, for a slice that runs past the end, and for a negative index.
 We write code to say what happens.
 We don't make you guess.
 
+Is this an astonishing corner of Python?
+Who can say?
+It's little known among the people near us.
+It works the same as a '[start: stop]' slice when '(stop < start)'.
 
-## 2.11 No guard against a branch nobody has seen
+We assert that we don't go there, because we feel it's astonishing.
 
-An assert states a fact we rely on.
 
-An if-branch written for an input that no one sends is a different thing.
-It adds lines to review and a control path that no test walks.
-We take such an if-branch as dead code left behind for no good reason:  we delete it.
+## 2.11 Assert our world is small, don't branch as if it isn't
 
-Before we ship an 'if', an 'elif', or an 'else',
-we search the code and the docs for the cases it catches.
+**Before**
+
+```python
+if color == "Red":
+    rgb = 0b100
+elif color == "Black":
+    rgb = 0b000
+else:
+    assert False, (color,)
+```
+
+**After**
+
+```python
+if color == "Red":
+    rgb = 0b100
+else:
+    assert color == "Black", (color,)
+    rgb = 0b000
+```
+
+The Before code spends its 'else' on colors that never come.
+The After code gives its 'else' instead to the last color that does come.
+
+An assert states a fact we rely on,
+whereas an 'if', an 'elif', or an 'else' separates cases.
+We search the code and the docs for the cases, before we agree to ship the branch.
+We don't add lines to review that no test visits.
+We delete our dead code.
+
+Again, we haven't reduced these choices to an exact science.
+While the list of colors is long and rapidly evolving,
+we can fall back into carrying the separate 'else:' 'assert False' after all.
+
+
+## 2.12 Some guards active always
+
+**Before**
+
+```python
+time.sleep(0.123)
+```
+
+**After**
+
+```python
+slowly = True
+...
+if slowly:
+    time.sleep(0.123)
+```
+
+We add no 'else:' to an if-branch that always only tests a truthy value,
+because that 'else:' would be dead.
+
+But we don't delete the if-branch.
+Its effects are unchanging, but it's not dead.
+It exists to explain why we do what it guards, like a Comment would.
+But it gives you a stronger backlink, to the line where we make 'slowly' truthy,
+and a stronger mention of the possible futures where 'slowly' does start changing.
+It's more of a whole solution, already partly written.
 
 
 # Part 3: One line at a time
