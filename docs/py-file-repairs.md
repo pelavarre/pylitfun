@@ -13,10 +13,12 @@ On styling Python so that you judge it well, without scrolling
 - [Part 6: Names](#part-6-names)
 - [Grep early, grep often](#grep-early-grep-often)
 
-<!-- Markdown injects line-breaks into paragraphs differently on Terminals of different widths.
+<!-- Markdown Rendering injects line-breaks into paragraphs differently on Terminals of different widths.
 Often we chose 68 Columns for review of this file.
 
 123456789_123456789_123456789_123456789 123456789_123456789_12345678
+
+We've seen 10_000 Words split across 50 Pages near here.
 
 -->
 
@@ -32,7 +34,7 @@ Some of our repairs turn a quiet wrong answer into a loud stop.
 Code can need repairs today, even while it's not producing wrong or late answers.
 Code needs repairs while you hold strong reasons to fear it will turn bad tomorrow.
 
-Each section of this book shows one change,
+Each section of this short book shows one change,
 and then spells out what good this small change does.
 Sometimes we put the good into focus alone,
 but more often we contrast the good Python we ship with the bad Python it replaces.
@@ -69,7 +71,7 @@ Names come last of all, because good style in names is the hardest sell.
 Ten repairs.
 
 
-## 1.1 A word survives a blur, when empty
+## 1.1 A word doesn't blur, when empty
 
 **Before**
 
@@ -100,7 +102,7 @@ Some Python renderings do fade out Keywords.
 Microsoft's VsCode Markdown Lightmode faded out Python Keywords in Dec/2026.
 
 
-## 1.2 A word survives a blur, across a loop
+## 1.2 A word doesn't blur, when filled
 
 **Before**
 
@@ -117,7 +119,10 @@ winners = list(_ for _ in results if _)
 The '[' mark can mean a literal, a subscript, a slice, or a comprehension to form a list.
 All four meanings make a grab for your attention,
 slowing your thoughts till you can choose just one meaning with confidence.
-We write 'list(' to say 'list(' exactly and not all of what '[' can say.
+We save you this cost
+when we write 'list(' to say 'list('.
+By memory alone, without thinking,
+you can see that 'list(' means 'list(', and not all of what '[' can say.
 
 We also write 'dict(', 'set(', and 'tuple(' in this same way.
 We could write blurrier comprehensions
@@ -126,7 +131,7 @@ We could and we don't.
 When a word can replace a glyph, we write the word.
 
 
-## 1.3 Keys of a dict means keys of a dict
+## 1.3 Keys of a dict mean keys of a dict
 
 **Before**
 
@@ -147,7 +152,7 @@ slowing your thoughts till you can choose just one meaning with confidence.
 A bare 'in' picks one of these three in a silence that slides on by, not much reviewed.
 An explicit '.keys()' tells you that its 'ages' is dict-like,
 and that we are testing keys, and not values, and not items.
-It clues you in without making you scroll back
+It tells you without making you scroll back
 to where we first said this 'ages' is dict-like.
 
 By contrast, we do call on a bare 'in'
@@ -155,7 +160,7 @@ to search a list, a tuple, a string, or a set,
 because they each define only one kind of 'in'.
 
 
-## 1.4 Disorder & immutability come with costs
+## 1.4 Disorder & immutability come with high costs
 
 **Before**
 
@@ -178,7 +183,7 @@ if letter in vowels:
 A list prints in the order we wrote it, today and tomorrow.
 A set prints in an order nobody chose.
 When you compare today's print against yesterday's,
-a reorder is noise that hides real change.
+a reorder is noise that hides the real changes.
 
 Do you feel there are only five vowels in English?
 You can already see whether we shipped the five or six or seven vowels.
@@ -191,15 +196,15 @@ We reach for a set only to drop duplicates, to do set algebra,
 or to test membership at a size that matters.
 When we must work with a set, then we sort the set before we print it,
 to give it order again, after Python so cleverly took the order out of the set.
-Indeed, to stop you from having to think into the disorders of Python's sets,
-we'll substitute a dict for the set of its keys,
+Indeed, to stop you from having to think into the disorders of sets,
+we'll substitute a Python dict for the set of its keys,
 trusting the dict to keep its keys in the order we added them.
 
-We also choose list over tuple when we write 'alfa([bravo, charlie])',
-as easier to read than the doubled parentheses of 'alfa((bravo, charlie))'.
-We work with lists in place of tuples in small scopes,
-because there the mutability of lists costs us nothing.
-And the more dyslexic your eyes are,
+Likewise, we choose list over tuple when we write 'alfa([bravo, charlie])',
+in place of the doubled parentheses of 'alfa((bravo, charlie))'.
+There we lean into you knowing
+that the costs of mutability are low for an anonymous list in Python.
+The more dyslexic your eyes are,
 the more you appreciate the clear distinctions of '([])' over '(())'.
 
 We work with lists as first-class native constructs of Python on purpose.
@@ -223,11 +228,11 @@ if t in tuple(string.ascii_letters):
 
 The Before line asks a library to decide what it lets through.
 You can't know if it's correct
-till you recall exactly what the library says for every character there is.
-The After line names its 52 letters, and you can print and see its every letter.
+till you remember perfectly correctly what the library says for every character in existence.
+The After line names its 52 letters, and you can print and see its every letter in order.
 
 A wide test hides what it lets through.
-One of ours, built on 'str.isalpha' and 'unicodedata.combining',
+One of our defs, built on 'str.isalpha' and 'unicodedata.combining',
 said yes to 934 characters while we meant just the five vowels "aeiou",
 and nobody saw that at a glance.
 A short list you can see shows you every item it lets through.
@@ -365,7 +370,7 @@ if (x < 0) or ((x >= x_width) and wrapping):
 ```
 
 The Before line leans on which of 'and' and 'or' binds tighter in Python.
-You can't know if it's correct till you recall exactly what the Python rules are.
+You can't know if it's correct till you remember perfectly correctly what the Python rules are.
 
 The After line shows the answer, so you think less and see more.
 We wrap on the left, we wrap on the right, we wrap on the left and the right,
@@ -423,9 +428,10 @@ The After comment shows one real entry, and now you know what a Cap of ours look
 
 We comment the why, a surprise, a constraint, or a reference.
 We write what is true now.
-We speak ambitions, and we don't speak promises.
-We spell out an initialism at its first mention, 'Time-To-Live (TTL)'.
-We join the two ends of a range with two dots:  '1..4', 'F1..F12', '0x80..0xFF'.
+We speak history, we speak ambitions, and we don't speak promises.
+We spell out an initialism at its first mention:  'Time-To-Live (TTL)'.
+We join the two ends of an inclusive range with two dots:  '1..4', 'F1..F12', '0x80..0xFF',
+as in the Ada Programming Language.
 
 
 # Part 2: Asserts, early and often
@@ -922,7 +928,7 @@ _, ext = splitext
 ```
 
 The Before code makes you ask:  why 1, and not 0, or -1?
-You can't know if it's correct till you recall exactly what the library returns.
+You can't know if it's correct till you remember perfectly correctly what the library returns.
 
 The After code shows you two slots, and names the one we read.
 It still requires you to remember what the library returns, but it helps you remember.
@@ -1704,7 +1710,7 @@ class ByteKeeper:
 ```
 
 The Before class doesn't say whether a 'Place' can change after we make it.
-You can't know till you recall exactly what the library defaults to.
+You can't know till you remember perfectly correctly what the library defaults to.
 
 Our every dataclass spells out 'order=' and 'frozen='.
 A frozen object is the same at every line that mentions it, so one glance covers them all.
