@@ -6,7 +6,7 @@ On styling Python so that you judge it well, without scrolling
 
 - [What a Py File Repair is](#what-a-py-file-repair-is)
 - [Part 1: What the eye sees](#part-1-what-the-eye-sees)
-- [Part 2: Asserts, early and often](#part-2-asserts-early-and-often)
+- [Part 2: Assert early, assert often](#part-2-assert-early-assert-often)
 - [Part 3: One line at a time](#part-3-one-line-at-a-time)
 - [Part 4: One def at a time](#part-4-one-def-at-a-time)
 - [Part 5: Classes, and the whole program](#part-5-classes-and-the-whole-program)
@@ -99,7 +99,7 @@ A literal that holds something, '[1, 2, 3]', stays as it is.
 
 Please judge this repair by how good it looks in your own world.
 Some Python renderings do fade out Keywords.
-Microsoft's VsCode Markdown Lightmode faded out Python Keywords in Dec/2026.
+Such as Microsoft's VsCode Markdown Lightmode rendering of Python, in Dec/2026.
 
 
 ## 1.2 A word doesn't blur, when filled
@@ -119,8 +119,7 @@ winners = list(_ for _ in results if _)
 The '[' mark can mean a literal, a subscript, a slice, or a comprehension to form a list.
 All four meanings make a grab for your attention,
 slowing your thoughts till you can choose just one meaning with confidence.
-We save you this cost
-when we write 'list(' to say 'list('.
+We save you this cost while we write 'list(' to say 'list('.
 By memory alone, without thinking,
 you can see that 'list(' means 'list(', and not all of what '[' can say.
 
@@ -310,7 +309,7 @@ You see two digits, a colon, and two digits, in that order.
 
 Please judge this repair by how good it looks in your own world.
 Some Python renderings do fade out F Strings.
-Microsoft's VsCode Markdown Lightmode faded out Python F Strings in Dec/2026.
+Such as Microsoft's VsCode Markdown Lightmode rendering of Python, in Dec/2026.
 
 
 ## 1.8 Code splits into Paragraphs
@@ -434,7 +433,7 @@ We join the two ends of an inclusive range with two dots:  '1..4', 'F1..F12', '0
 as in the Ada Programming Language.
 
 
-# Part 2: Asserts, early and often
+# Part 2: Assert early, assert often
 
 
 Twelve repairs.
@@ -614,7 +613,7 @@ Each failure stays on one log line, and no raw string reaches the log or the scr
 A lone item still goes inside a tuple, with the comma that makes it a tuple:  '(count,)'.
 
 
-## 2.5 Don't duplicate the asserts of Python
+## 2.5 Don't duplicate the best asserts of Python
 
 **Before**
 
@@ -634,7 +633,7 @@ The extra Before line costs you another line to read, and does us no good.
 We delete it.
 
 
-## 2.6 A def keeps its own assert
+## 2.6 Check before calling
 
 Suppose we check a fact, and then a helper far below retests the same fact.
 We keep both asserts all the same.
@@ -657,7 +656,7 @@ At the same time, we don't duplicate the asserts of Python itself,
 unless we have important detail to add to the occasion.
 
 
-## 2.7 Derive, then check, then extend the occasion
+## 2.7 Check before failing
 
 **Before**
 
@@ -691,11 +690,11 @@ because the 'height' does not exist yet.
 The last occasion leads with 'height', the name from its hope,
 and then adds in 'width', so that a failing hope delivers more context.
 
-Informally, and on the fly, these narrowing asserts bring into Python
-much of the good of Logically Qualified Data Types (Liquid Types).
+Informally, and on the fly, these asserts narrow the actual qualified datatype in play.
+These asserts bring into Python much of the good of Logically Qualified Data Types (Liquid Types).
 
 
-## 2.8 Say whether we're adding a key or replacing a value
+## 2.8 Say if we're adding a key or replacing a value
 
 **Before**
 
@@ -736,10 +735,13 @@ frame.stamp = stamp
 We make plain the full cost to review, of reserving a value.
 
 
-## 2.9 The diff canary: a number restated beside its use
+## 2.9 Show the preference in question
+
+The '3' of three strikes is a preference of ours, not a law of nature.
+We show the preference on screen, in each def that leans on it.
 
 A coal miner's canary falls over when the air goes bad.
-A diff canary is an assert that falls over when someone changes a number far away.
+We say a **Diff Canary** is an assert that falls over when someone changes a number far away.
 
 **Before**
 
@@ -856,7 +858,7 @@ While the list of colors is long and rapidly evolving,
 we can fall back into carrying the separate 'else:' 'assert False' after all.
 
 
-## 2.12 Some guards active always
+## 2.12 Add enough guards who never say No
 
 **Before**
 
@@ -890,7 +892,7 @@ It's more of a whole solution, already partly written.
 Eleven repairs.
 
 
-## 3.1 One thing that can fail, per line
+## 3.1 One failure per line
 
 **Before**
 
@@ -925,7 +927,7 @@ a name for you to say aloud, a name for a log to show, a name for a debugger to 
 No compression required, no guessing allowed.
 
 
-## 3.2 Give a breakpoint somewhere to land
+## 3.2 Give the breakpoint somewhere to land
 
 **Before**
 
@@ -967,7 +969,7 @@ To give the debugger a line to breakpoint on,
 we also write a named inner 'def' in place of a 'lambda'.
 
 
-## 3.3 Name the thing before we pass it on
+## 3.3 Name the thing before passing it on
 
 **Before**
 
@@ -1022,7 +1024,7 @@ It still requires you to remember what the library returns, but it helps you rem
 It sketches what the library returns for you, here as '_, ext ='.
 
 
-## 3.5 First argument by position, the rest by keyword
+## 3.5 First by first position, only the rest by keyword
 
 **Before**
 
@@ -1040,7 +1042,7 @@ Which number is the row height?
 The Before line sends you off to the def to find out.
 The After line says which on screen, so you stay where you are.
 
-The explicit keyword parameters help us in four more ways:
+The explicit keyword arguments help us in four more ways:
 
 - When someone renames a parameter, each call by keyword stops the run.
 - When someone swaps two parameters, each call by keyword keeps on running well,
@@ -1050,22 +1052,21 @@ The explicit keyword parameters help us in four more ways:
 
 We wrap the line when the keywords make the line too long.
 
-We do still name every parameter
+We do still name every argument, even the first argument,
 when deleting any parameter name would make review more difficult,
 as in:  'crop = terminal.crop(x=40, y=12, rows=5, columns=20)'.
 
 We do still resort to a call by position when a def forces call by position,
-such as 'replace = s.replace(old, new, count)'
-for Python older than the Oct/2024 Python 3.13
-that lets us say 'replace = s.replace(old, new, count=count)'.
-Even the newest Python doesn't let you say 'replace = s.replace(old=old, new=new)'.
+such as 'replace = s.replace(old, new, count)' for every old Python.
+Not until the Oct/2024 Python 3.13 did they let us say 'replace = s.replace(old, new, count=count)'.
+And even the newest Python doesn't let you say 'replace = s.replace(old, new=new)'.
 
 Please judge this repair by how good it looks in your own world.
 Some Python renderings do fade out Decimal Digits.
-Microsoft's VsCode Markdown Lightmode faded out Python Decimal Digits in Dec/2026.
+Such as Microsoft's VsCode Markdown Lightmode rendering of Python, in Dec/2026.
 
 
-## 3.6 Say which side of a coordinate we mean
+## 3.6 Say to look ahead or behind
 
 **Before**
 
@@ -1079,20 +1080,25 @@ if x == x_width:
 if x >= x_width:
 ```
 
-A column or a row sits on a line of numbers.
-The Before line tests one point on that line, and says nothing of the points past it.
-You can't tell what we want to happen at 'x_width + 1'.
-The After line says:  at the width, or anywhere beyond.
+Here 'x' names one column of the screen.
+The Before guard takes 'x' only at exactly the column 'x_width'.
+It says nothing of the column 'x_width + 1', nor of any column beyond.
+You can't tell how we felt about 'x > x_width'.
+You can't know if we slipped and forgot about it.
 
-We know whether we mean "at or beyond" or "at or before", and when we know, we say.
-Rarely do we mean exactly one column past the width, but if we do then we can say so:
+The After guard takes in the column 'x_width', and every column beyond.
+
+We say when we mean "at or beyond" or "at or before" or "beyond" or "before"
+because we know which we mean, when we write the code.
+Rarely do we mean to branch at exactly one column,
+and if we do then we can say so, less briefly and more clearly:
 
 ```python
 if x_width < x <= (x_width + 1):
 ```
 
 We leave alone a compare of two whole positions, such as 'free_xy != fitted_xy',
-because it asks the one question of "is this the same place".
+because it asks the one question of "is this not the same place".
 
 
 ## 3.7 Default, then override
@@ -1366,7 +1372,7 @@ A parameter that takes one value at every call is a constant with extra steps.
 We delete it.
 
 
-## 4.4 No default arguments
+## 4.4 No default parameters
 
 **Before**
 
@@ -1489,7 +1495,8 @@ Once you trust the first two paragraphs, you can judge the third alone.
 We compute before we cause a side effect.
 
 A clock read or an environment lookup is a parameter that the signature didn't declare.
-We bind it near the top, beside the asserts of the arguments, where parameters live.
+We place the code to fetch these undeclared parameters
+just after the code to check the declared parameters.
 
 
 ## 4.8 A field sampled at entry keeps its name
@@ -1757,7 +1764,7 @@ We ask four questions of such a def, and we test each answer against the real pr
 
 When a timeout makes such a test too slow to run,
 we copy the source, and shrink the constant in the copy.
-Each diff canary of that constant stops the copy, and so shows us each place to change.
+Each Diff Canary of that constant stops the copy, and so shows us each place to change.
 
 ⚠️ ↑↑↑ Above written by Claude·Ai, reviewed by almost no living people
 
@@ -2411,7 +2418,49 @@ Can you judge it right, on one screen, without leaving it?
 ⚠️ ↑↑↑ Above written by Claude·Ai, reviewed by almost no living people
 
 
-<!-- todo: give this text a good home
+<!-- todo: give more text a good home, or delete it as well said already
+
+
+### Future Work
+
+
+The Ai Bots can learn to feel what we show here?
+Quantify it?
+Improve it?
+
+Say when to write more like this, and when to write less like this?
+
+
+### Thanks
+
+It's hard for me to speak while no one evidently listens.
+
+People who have listened well as we grew this book include:
+
++ Geoffrey Litt
++ Gwen Chen Shapira
++ Leslie Liu
++ Rahul Manelkar
+
+I didn't ask them for permission to celebrate their kind tweets.
+
+
+### Academic cross-references
+
+Nearby code design schools include:
+
++ Avoid hasty abstractions
++ Do not repeat yourself (DRY)
++ Go To Statement Considered Harmful (Dijkstra 1968)
++ Single choice principle (SCP)
++ Static single assignment (SSA)
++ You ain't going to need it (YAGNI)
+
+We make the code more correct at a glance when we make it more concrete.
+We're writing more concrete code in place of slightly more abstract code
+that's lots more difficult to review correctly.
+As often as we do choose to expand more detail inline,
+we make the detail more visible to review on screen and in diffs.
 
 
 ### We wrote this for you
