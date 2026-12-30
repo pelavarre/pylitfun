@@ -1410,11 +1410,11 @@ def fetch_page(url):
 ```
 
 Each parameter asks you a question at every call:  what goes here, and is it right?
-The Before def asks you 2 questions, and the 2 answers can disagree.
+The Before def asks you two questions, and the two answers can disagree.
 You can't know if a call is correct till you check that its 'host' is the host of its 'url'.
 
-The After def asks you 1 question.
-It works out the 'host' from the 'url', and so the 2 can't disagree.
+The After def asks you one question.
+It works out the 'host' from the 'url', and so the two can't disagree.
 We do pay to work out the 'host' again at each call, and we feel that cost is small here.
 
 We ask the same question of the defs we already have.
@@ -1509,7 +1509,7 @@ in_flight = is_query_in_flight and is_query_in_flight()
 ```
 
 The Before code invents a def whose only job is to stand in for "no def".
-You have to read 2 more lines, and trust 1 more name, to learn that nothing happens.
+You have to read two more lines, and trust one more name, to learn that nothing happens.
 
 The After code says "no def" in the words of Python itself:  'None'.
 Its 'and' gives you a falsey answer when we have no def,
@@ -1555,7 +1555,7 @@ def keep_one_byte(self, data, nano):
 
 The Before def keeps the Byte before it checks the Byte.
 On the day its assert fails, we have already kept the bad Byte, and not yet kept its stamp.
-Our 2 lists then disagree over how many Bytes we kept.
+Our two lists then disagree over how many Bytes we kept.
 
 The After def reads as three paragraphs.
 First it checks what came in.
@@ -1565,7 +1565,7 @@ Then it acts.
 Once you trust the first two paragraphs, you can judge the third paragraph alone.
 We compute before we cause a side effect.
 
-The After def is 4 lines longer, and 2 of those lines are blank.
+The After def is four lines longer, and two of those lines are blank.
 We spend those lines to show you where our checks end, and where our side effects begin.
 
 A clock read or an environment lookup is a parameter that the def line didn't declare.
@@ -1599,7 +1599,7 @@ As we make the cost more clear,
 we can more hope we'll remove the mutation,
 and then everybody wins.
 
-The Before code says 'self.place' 3 times, and speaks of 2 different moments.
+The Before code says 'self.place' three times, and speaks of two different moments.
 You can't know which mention speaks of which moment, till you find the assignment.
 
 We sample a field into a local of the same name, at the top of the def.
@@ -1684,7 +1684,7 @@ def row_to_price     # load_rows calls it first
 def print_report     # main calls it next
 ```
 
-The Before file makes you hold 3 names in mind before you meet the 'main' that calls them.
+The Before file makes you hold three names in mind before you meet the 'main' that calls them.
 In the After file, you meet a call, you wonder, and you find the def just below.
 The After file reads from the top down, like a story.
 
@@ -1787,7 +1787,7 @@ It also forgave a refused login, a crashed server, and a moved page.
 Our caller printed the same healthy line for all of them,
 and the failures escaped our review for a long while.
 
-The After code forgives 1 failure, by its number, and says its name in a trailing comment.
+The After code forgives one failure, by its number, and says its name in a trailing comment.
 It lets every other failure stop the run, and it logs the 'status' and the 'url'.
 We then write a test that sends a different failure through, and we watch it stop the run.
 
@@ -1938,7 +1938,7 @@ kept_count = len(self.kept_bytes)
 ```
 
 The Before code keeps a count beside the Bytes.
-Our every edit to come must keep the 2 in step.
+Our every edit to come must keep the two in step.
 And you must ask, at every line:  is the count up to date here?
 
 The After code measures the count from the Bytes, at the moment we need it.
@@ -2510,7 +2510,7 @@ title_href_pair = (title, href)
 title_href_pairs.append(title_href_pair)
 ```
 
-The Before line tells you that it appends 2 things, and doesn't tell you what they are.
+The Before line tells you that it appends two things, and doesn't tell you what they are.
 The After name of the pair lists its fields, in the order the tuple holds them.
 When you meet 'title_href_pairs' far below, you can unpack one without looking back.
 
