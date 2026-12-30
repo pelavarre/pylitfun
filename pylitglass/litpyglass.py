@@ -909,11 +909,9 @@ class InputStrikeTaker:
 
             is_taken_arrow = False
             if taken:
-
                 shifts_arrow = InputStrikeTaker.caps_split_arrow_else(caps)
                 if shifts_arrow:
                     _, arrow = shifts_arrow
-
                     is_taken_arrow = arrow in ("→", "↑", "←", "↓")  # the ENWS Arrows
 
             if held_arrow:

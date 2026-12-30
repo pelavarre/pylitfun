@@ -97,7 +97,7 @@ When a word can replace a glyph, we write the word.
 
 A literal that holds something, '[1, 2, 3]', stays as it is.
 
-Please judge this repair by how good it looks in your own world.
+Please do judge this repair by how good it looks in your own world.
 Some Python renderings do fade out Keywords.
 Such as Microsoft's VsCode Markdown Lightmode rendering of Python, in Dec/2026.
 
@@ -307,7 +307,7 @@ stamp = f"{hour:02}:{minute:02}"
 The After line looks like its result.
 You see two digits, a colon, and two digits, in that order.
 
-Please judge this repair by how good it looks in your own world.
+Please do judge this repair by how good it looks in your own world.
 Some Python renderings do fade out F Strings.
 Such as Microsoft's VsCode Markdown Lightmode rendering of Python, in Dec/2026.
 
@@ -856,6 +856,7 @@ We delete our dead code.
 Again, we haven't reduced these choices to an exact science.
 While the list of colors is long and rapidly evolving,
 we can fall back into carrying the separate 'else:' 'assert False' after all.
+Or move on into keeping the list of colors as the keys of a dict to say what to do with them all.
 
 
 ## 2.12 Add enough guards who never say No
@@ -955,7 +956,7 @@ We give a name to what the def returns.
 We haven't reduced line splitting to an exact science.
 Here we felt the 'join(reversed' was one thing formed by making two choices.
 We could have given a name & declared the datatype of the iterable returned by 'reversed'.
-We could and we don't.
+And we didn't.
 
 Similarly, we do explicitly name what we yield, before we yield it.
 Our explicit name tells you what the yield does yield to the caller of the def.
@@ -966,7 +967,7 @@ yield strike
 ```
 
 To give the debugger a line to breakpoint on,
-we also write a named inner 'def' in place of a 'lambda'.
+we'll also write a named inner 'def' in place of a 'lambda'.
 
 
 ## 3.3 Name the thing before passing it on
@@ -996,8 +997,10 @@ A '((' with '))' that doesn't mean '(' with ')' lies to your eyes, and it lies f
 This same repair is also
 why our 'raise NotImplementedError([\_\_debug\_\_])' raises a list and not a tuple.
 We don't write '((\_\_debug\_\_,))', because we feel that's less clear.
-
-We search to remove these before we ship the file, with:  grep -nE '[(][(].*[)][)]' file.py
+But we're forcing you to learn
+that the costs of mutability are low for an anonymous list in Python,
+if you don't know that already.
+Choices.
 
 
 ## 3.4 Unpack a small tuple into names
@@ -1044,9 +1047,9 @@ The After line says which on screen, so you stay where you are.
 
 The explicit keyword arguments help us in four more ways:
 
-- When someone renames a parameter, each call by keyword stops the run.
-- When someone swaps two parameters, each call by keyword keeps on running well,
-  whereas a call by position goes quietly wrong.
+- When we rename a parameter, each call by keyword stops the run.
+- When we shuffle parameters, each call by keyword keeps on running well,
+  whereas every call by position can go silently wrong.
 - A search for 'rows=' finds every call that counts out rows.
 - The first argument reads as the subject of the sentence.
 
@@ -1061,7 +1064,7 @@ such as 'replace = s.replace(old, new, count)' for every old Python.
 Not until the Oct/2024 Python 3.13 did they let us say 'replace = s.replace(old, new, count=count)'.
 And even the newest Python doesn't let you say 'replace = s.replace(old, new=new)'.
 
-Please judge this repair by how good it looks in your own world.
+Please do judge this repair by how good it looks in your own world.
 Some Python renderings do fade out Decimal Digits.
 Such as Microsoft's VsCode Markdown Lightmode rendering of Python, in Dec/2026.
 
@@ -1103,8 +1106,6 @@ because it asks the one question of "is this not the same place".
 
 ## 3.7 Default, then override
 
-⚠️ ↓↓↓ Below written by Claude·Ai, reviewed by almost no living people
-
 **Before**
 
 ```python
@@ -1132,6 +1133,7 @@ The After code shows you the fallback first, and then each special case, with no
 
 We assign a name twice in this one pattern only:
 a default, and then an override of the same thing.
+All inside one paragraph.
 
 When there are only two cases, we write one conditional expression.
 
@@ -1146,7 +1148,7 @@ we choose the shape of the chain afresh.
 Three lines can become one.
 
 
-## 3.8 An 'else' that says what it expects
+## 3.8 We show what our 'else' presumes
 
 **Before**
 
@@ -1168,21 +1170,42 @@ else:
 ```
 
 Today there are two tags.
-On the day a third tag comes, the Before code treats it as "HW", and tells nobody.
-The After code stops the run, and logs the stranger.
+On the day a third tag comes, the Before code misreads it as "HW", and tells nobody.
+The After code stops the run, and logs the surprise.
 
-We put the short arm first, so the 'else' never comes out tiny and far below.
-We write no assert into a true complement, such as 'next_xo = "O" if (xo == "X") else "X"'.
+We show what the 'else' presumes,
+so that you see what we thought,
+so that you lose no time to guessing.
 
-When the tags are many, we look the tag up in a dict, in place of a long chain of 'elif'.
-The dict raises 'KeyError' on a stray tag, and its error message does show the tag.
+And we arrange our branches thoughtfully.
+
+We put the short half of an 'if-else' first,
+and the short parts of an 'if-elif-elif-else' first,
+so that only the trailing 'else' comes out long,
+when only one branch is long, as it is here.
+This choice frees you to read the whole quickly,
+and then decide to dig deep into the one long branch, or not.
+
+Alternatively, when the tags are as few as two,
+we may choose to depend on them remaining as few as two forever:
 
 ```python
-ask = ask_by_tag[tag]  # raises KeyError on a stray tag
+alt_xo = "O" if (xo == "X") else "X"
 ```
 
+When the tags are many, or rapidly evolving,
+we look the tag up in a dict, in place of an overlong chain of 'elif'.
+The lookup raises a KeyError against any unknown tag,
+and its error message does show the unknown tag.
 
-## 3.9 Arms that cannot overlap stand apart
+```python
+ask = ask_by_tag[tag]
+```
+
+We haven't reduced these choices to an exact science.
+
+
+## 3.9 Branches that cannot overlap stand apart
 
 **Before**
 
@@ -1196,29 +1219,28 @@ elif is_arrow:
 **After**
 
 ```python
-is_taken_arrow = taken and is_arrow
+# Keep each Arrow we took
+
+if taken and is_arrow:
+    arrows.append(strike)
 
 # Hold what we did not take
 
 if not taken:
     held_strikes.append(strike)
-
-# Keep each Arrow we took
-
-if is_taken_arrow:
-    arrows.append(strike)
 ```
 
-In the Before code, the 'elif' carries a hidden "and taken" down from the arm above it.
-You must read both arms to judge the second arm.
+In the Before code, the 'elif' carries a hidden "and taken" down from the branch above it.
+You must read both branches to judge the second branch.
 
-In the After code, the name 'is_taken_arrow' says "taken" out loud.
-You can judge each paragraph alone, under its own comment.
+In the After code, you can judge each paragraph alone, under its own comment.
 
-We put the arms in the order the cases come.
+We order our branches thoughtfully.
+Here we present first the happy path, and second the cleanup of a less vital corner.
+We don't drive extremely hard to the fewest possible mentions of the 'taken' variable.
 
 
-## 3.10 A list we grow only to sort it
+## 3.10 Less code isn't always more correct
 
 **Before**
 
@@ -1229,33 +1251,37 @@ title_href_when_triples = sorted(unsorted_triples, key=lambda triple: triple[2],
 **After**
 
 ```python
-sortables = list()
+def to_w_t_h(t_h_w: tuple[str, str, str]) -> tuple[str, str, str]:
+    t, h, w = t_h_w  # ('Home', '/home', '2026-11-11')
+    return (w, t, h)  # ('2026-11-11', 'Home', '/home')
 
-for title, href, when in unsorted_triples:
-    sortable = (when, title, href)
-    sortables.append(sortable)  # ('2026-11-11', 'Home', '/home')
-
-sortables.sort(reverse=True)
-
-title_href_when_triples = list()
-
-for when, title, href in sortables:
-    title_href_when_triple = (title, href, when)
-    title_href_when_triples.append(title_href_when_triple)
+title_href_when_triples = sorted(unsorted_triples, key=to_w_t_h, reverse=True)
 ```
 
-The Before line is short, and it hides two things.
+The Before line is short, and it hides three things that matter.
+
 Its 'lambda' gives a breakpoint no line to land on.
 Its '[2]' makes you recall which slot holds the 'when'.
+Its compressed brevity gives you no vision of something missing,
+but it is quietly forwarding the order the triples came in,
+as often as any two triples share a 'when'.
 
-The After code is longer, on purpose.
-We put the sort keys first in each tuple, and the payload last.
-Then a plain '.sort()' does the work, and you see which fields it sorts by.
-We show one example of a 'sortable' in a trailing comment, on the line that builds it.
+The After code is lots longer, on purpose, for the three good reasons of don't hide what matters.
+In particular, when two triples share a 'when',
+the After code sorts them by title next, as our 'return (w, t, h)' shows.
+And by href next after that, as you can see.
 
-The two do differ in one corner.
-Rows that share a 'when' come out of the Before code in the order they came,
-and out of the After code sorted by title.
+However, this example also shows
+that we haven't reduced adding clarity to an exact science.
+We do generally write out a line like 'w_t_h = (w, t, h)' to name for you the tuple we're returning,
+but we feel the scope is too small here to improve by adding that ink.
+
+Please do judge this repair by how good it looks in your own world.
+Some Python renderings do fade out Def lines.
+Such as Microsoft's VsCode Markdown Lightmode rendering of Python, in Dec/2026.
+It says 'def ( tuple str str str ) -> tuple[str, str, str]:'
+in place of 'def to_w_t_h(t_h_w: tuple[str, str, str]) -> tuple[str, str, str]:'.
+Not fit for purpose, really.
 
 
 ## 3.11 Look for the value already in hand
@@ -1276,17 +1302,26 @@ else:
 zero_nano = min(early_nanos[:1] + late_nanos[:1], default=0)
 ```
 
-We keep both lists in the order their items came, so the least of each list is at its front.
+To call this a repair, and not a form of damage,
+you have to walk in carrying appropriate context.
+
+The items of these lists came in
+as arbitrary-precision Python Int's that never silently overflow and wrap,
+in the way of 'nano: int = time.perf_counter_ns()'.
+We keep both of these lists in the order their items came,
+so the min of each list is at the front of the list.
+We could repeat our assertion from elsewhere
+that we keep these lists in order, and we don't.
+
 The Before code copies every item, and then walks every item,
 to find what the two front items already tell.
 
-The After code is one line for you to review.
-Its '[:1]' takes the first item of a list, or takes nothing from an empty list.
-Its 'default=0' says what comes of two empty lists, in the words of Python's own 'min'.
+The After code is one line for you to review, in place of the five Before lines.
+The After '[:1]' takes the first item of a list, or takes nothing from an empty list.
+The After 'default=0' says what comes of two empty lists, in the words of Python's own 'min'.
 
-Before we walk a whole list, we ask whether a first, a last, or a field already held would do.
-
-⚠️ ↑↑↑ Above written by Claude·Ai, reviewed by almost no living people
+Before we walk a whole list of items,
+we ask whether a first item, a last item, or a field already held can answer us instead.
 
 
 # Part 4: One def at a time
