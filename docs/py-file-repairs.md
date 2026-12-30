@@ -1332,7 +1332,7 @@ Sixteen repairs.
 ⚠️ ↓↓↓ Below written by Claude·Ai, reviewed by almost no living people
 
 
-## 4.1 A docstring is one line
+## 4.1 Lots of people read only the first line of a docstring
 
 **Before**
 
@@ -1353,12 +1353,19 @@ def write_bytes(data):
     """Write and flush Bytes"""
 ```
 
-Lots of people read only the first line.
+The Before docstring fills 6 lines of your screen, and the After docstring fills 1 line.
+Lots of living people read only the first line of a docstring.
 We write for those people.
-We put a second thought into a comment, beside the code it explains.
+
+The After docstring does drop the why of the flush:  "so that the Bytes land in order".
+We don't delete that thought.
+We move it down into a comment, beside the line of code that it explains.
+
+You pay for this repair on the day you come to the docstring to look for the why.
+You then have to read on down into the def to find it.
 
 
-## 4.2 A docstring leads with the effect
+## 4.2 A docstring says what the def changes, before what it returns
 
 **Before**
 
@@ -1374,17 +1381,20 @@ def stamp_query_bytes(self):
     """Stamp each Query as promised to write soon, and return the Bytes to write"""
 ```
 
-When you see "Return" first, you believe the def changes nothing.
+When you see "Return" come first, you believe the def changes nothing.
+The Before docstring opens on "Return", and yet its def does stamp each Query.
+You don't learn of the stamp till you read on past the comma.
+
 We open a docstring with "Return" only when the def is pure.
 When our def appends, stamps, writes, or deletes, we open with that verb,
 and we say what the def returns after an "and".
 
-The After docstring also repairs the tense.
-The caller does the writing, later, so the stamp is a promise.
-We renamed the def too, to lead with what it does.
+The After docstring tweaks its tense too.
+Our caller does the writing, later, so the stamp is a promise:  "as promised to write soon".
+And we rename the def, so that its name leads with what the def does, same as its docstring.
 
 
-## 4.3 Fewest parameters
+## 4.3 Fewer parameters ask fewer questions
 
 **Before**
 
@@ -1399,15 +1409,20 @@ def fetch_page(url):
     host = url_to_host(url)
 ```
 
-Each parameter is a question you ask at every call:  what goes here, and is it right?
-The After def works out the host again, quickly, from the 'url', and the question goes away.
+Each parameter asks you a question at every call:  what goes here, and is it right?
+The Before def asks you 2 questions, and the 2 answers can disagree.
+You can't know if a call is correct till you check that its 'host' is the host of its 'url'.
+
+The After def asks you 1 question.
+It works out the 'host' from the 'url', and so the 2 can't disagree.
+We do pay to work out the 'host' again at each call, and we feel that cost is small here.
 
 We ask the same question of the defs we already have.
-A parameter that takes one value at every call is a constant with extra steps.
+When every call passes the same value into a parameter, that parameter is a constant in disguise.
 We delete it.
 
 
-## 4.4 No default parameters
+## 4.4 A default answers for the caller, out of sight
 
 **Before**
 
@@ -1429,12 +1444,20 @@ def fetch_page(url, retries):
 page = fetch_page(url, retries=3)
 ```
 
-A default is the def inventing a fact that belongs to its caller.
 At the Before call, you can't see that a 3 is in play.
-When a caller forgets the argument, the Before def runs on, quietly, in place of stopping.
+You can't know how often it retries till you scroll off to the def, and come back.
+The After call shows you its 3.
+
+A default lets the def answer a question that belongs to its caller.
+When a caller forgets the argument, the Before def runs on, quietly, with its own guess.
+The After def stops the run instead, with a TypeError that names the missing 'retries'.
+
+We do make our every After call longer.
+We feel the longer call is the more honest call.
 
 This repair fits our small shop, where only a few people read, edit, and call the code.
-We do keep a default in an API that strangers call, and in a mirror of a library's own signature.
+We do keep a default in a def that strangers call,
+and in a def that mirrors the def line of a library.
 We say why in a trailing comment, each time.
 
 
@@ -1453,15 +1476,18 @@ page = fetch_page(url, retries=3, excusables=(ConnectionError,))
 ```
 
 Quiet about what?
-The Before call doesn't say, and 'True' can't say.
-The After call names the one failure it forgives.
+The Before call doesn't say, and its 'True' can't say.
+You have to go off to the def to learn which failures it swallows.
+The After call names the one failure it forgives, on screen:  the ConnectionError.
 
 We like a bool as a result.
-As a parameter, a bool says yes or no, and never says to what.
+As an argument, a bool says yes or no, and never says to what.
 A tuple of zero items or of one item still tells you more than 'False' or 'True'.
 
+We do make the After call longer, and we do ask you to learn our word 'excusables'.
 
-## 4.6 An absent callable is 'None'
+
+## 4.6 We say 'None' when we have no def to call
 
 **Before**
 
@@ -1482,15 +1508,24 @@ is_query_in_flight = None  # when we have no Query to ask about
 in_flight = is_query_in_flight and is_query_in_flight()
 ```
 
-The Before code invents a def whose only job is to stand for "no def".
-The After code says the same thing in Python's own idiom:
-falsey when we have no def, and the answer of the def when we have one.
+The Before code invents a def whose only job is to stand in for "no def".
+You have to read 2 more lines, and trust 1 more name, to learn that nothing happens.
+
+The After code says "no def" in the words of Python itself:  'None'.
+Its 'and' gives you a falsey answer when we have no def,
+and gives you the answer of the def when we have one.
+
+The results do differ.
+With no def to call, the Before code answers 'False', and the After code answers 'None'.
+We loosen the datatype this little bit on purpose,
+and then we test the answer only for its truth.
 
 We write 'None' for an absent def only.
-We still write an absent list as an empty list, 'list()', and not as 'None'.
+We still write an absent list as an empty list, 'list()', and not as 'None',
+because empty is already a value of a list.
 
 
-## 4.7 Inputs, then 'self', then effects
+## 4.7 Check, then gather, then act
 
 **Before**
 
@@ -1519,19 +1554,23 @@ def keep_one_byte(self, data, nano):
 ```
 
 The Before def keeps the Byte before it checks the Byte.
-On the day its assert fails, we have already kept the bad Byte, and not its stamp.
+On the day its assert fails, we have already kept the bad Byte, and not yet kept its stamp.
+Our 2 lists then disagree over how many Bytes we kept.
 
 The After def reads as three paragraphs.
 First it checks what came in.
-Then it gathers what it needs from 'self', each attribute once.
+Then it gathers what it needs from 'self', each field once.
 Then it acts.
 
-Once you trust the first two paragraphs, you can judge the third alone.
+Once you trust the first two paragraphs, you can judge the third paragraph alone.
 We compute before we cause a side effect.
 
-A clock read or an environment lookup is a parameter that the signature didn't declare.
-We place the code to fetch these undeclared parameters
-just after the code to check the declared parameters.
+The After def is 4 lines longer, and 2 of those lines are blank.
+We spend those lines to show you where our checks end, and where our side effects begin.
+
+A clock read or an environment lookup is a parameter that the def line didn't declare.
+We place the code that fetches these undeclared parameters
+just after the code that checks the declared parameters.
 
 
 ## 4.8 A field sampled at entry keeps its name
@@ -1560,8 +1599,8 @@ As we make the cost more clear,
 we can more hope we'll remove the mutation,
 and then everybody wins.
 
-The Before code says 'self.place' three times, and speaks of two different moments.
-You must find the assignment to know which mention speaks of which moment.
+The Before code says 'self.place' 3 times, and speaks of 2 different moments.
+You can't know which mention speaks of which moment, till you find the assignment.
 
 We sample a field into a local of the same name, at the top of the def.
 That local means the state at entry, all through the def.
@@ -1569,7 +1608,8 @@ We give another name, such as '\_place\_', to a value we sample later.
 You then know which moment each mention speaks of.
 
 We watch for one hazard:  a mutable object.
-'place = self.place' shares the live object, so a loop that changes it changes 'place' too.
+Our 'place = self.place' shares the live object,
+so a loop that changes the object changes our 'place' too.
 In such a def we say 'self.place' for the live one, or we clone the state at entry.
 
 We make one exception:  a container that we fill through its local.
@@ -1606,12 +1646,20 @@ def take_frames(data):
 ```
 
 To judge the Before def, you must hold a stack of calls in your mind.
-Does it end?
-The answer hides in how 'take_one_frame' shrinks its input.
+Does it ever end?
+You can't know till you leave the def, and learn how 'take_one_frame' shrinks what's left.
 
-The After def keeps the helper that returns what is left over, and loops in place of calling itself.
-Its assert names the bound that the recursion was hiding.
-It also gives you a plain answer for empty 'data':  no frames.
+The After def loops in place of calling itself.
+Its assert shows you the limit that the recursion was hiding:
+we never take more Frames than our 'data' holds Bytes.
+On the day when 'take_one_frame' stops shrinking what's left, the After def stops the run.
+On that same day, the Before def digs on down till Python raises a RecursionError.
+
+The results do differ for an empty 'data'.
+The After def returns no Frames.
+The Before def asks 'take_one_frame' to take a Frame out of nothing.
+
+The After def is twice as long, on purpose.
 
 We do let a def call itself when the whole def fits in one small glance.
 
@@ -1636,11 +1684,14 @@ def row_to_price     # load_rows calls it first
 def print_report     # main calls it next
 ```
 
-The Before file makes you hold three names in mind before you meet the 'main' that calls them.
-In the After file, you meet a call, wonder, and find the def just below.
+The Before file makes you hold 3 names in mind before you meet the 'main' that calls them.
+In the After file, you meet a call, you wonder, and you find the def just below.
 The After file reads from the top down, like a story.
 
-We place a helper with several callers by the same idea.
+This order does look upside down to people who learned to put their 'main' last.
+
+We haven't reduced the order of defs to an exact science.
+A helper with several callers can't sit right below them all.
 When its callers sit close together, we put it below the last of them.
 When its callers sit in different sections of the file,
 we put it below the lowest section that calls it.
@@ -1666,11 +1717,14 @@ for shift in shifts:
     shift_bits |= bit_by_shift[shift]
 ```
 
-The Before code is right only when no caller sends the same Shift twice.
+The Before code is right only while no caller sends the same Shift twice.
 You must leave the def and read every caller to be sure.
 Worse, you must be sure of every caller to come, and forever can't be reached.
 
 The After code is right for any input, so you can stay where you are.
+
+The results do differ when a Shift does come twice.
+The Before code counts its bit twice, and the After code counts its bit once.
 
 When we can't make a def immune like this, we assert our trust at the top of the def.
 We put the value into the occasion, and we write a test that sends the bad input.
@@ -1698,17 +1752,19 @@ while keeper.kept_bytes:
     take_count += 1
 ```
 
-The Before loop ends only when 'take_one_frame' takes at least one Byte, every time.
+The Before loop ends only if 'take_one_frame' takes at least one Byte, every time.
 That fact lives in another class.
-No amount of reading here can confirm it.
+You can't confirm it here, no matter how long you read.
 
 So we write code for the case we call impossible.
 The After loop counts its turns, and stops the run when it takes more turns than we kept Bytes.
-You can check that number without leaving the def.
+You can check that count without leaving the def.
 The After loop is correct at a glance, whatever the other class does.
 
+We make the code lots longer, just to stop you from having to leave the def.
 
-## 4.13 Tolerate one named failure
+
+## 4.13 Forgive only the failure we can name
 
 **Before**
 
@@ -1731,11 +1787,12 @@ It also forgave a refused login, a crashed server, and a moved page.
 Our caller printed the same healthy line for all of them,
 and the failures escaped our review for a long while.
 
-The After code forgives one failure, by name, and lets every other failure stop the run.
-We then write a test that sends a different failure through, and watches it surface.
+The After code forgives 1 failure, by its number, and says its name in a trailing comment.
+It lets every other failure stop the run, and it logs the 'status' and the 'url'.
+We then write a test that sends a different failure through, and we watch it stop the run.
 
 
-## 4.14 A generator does not drop an item in silence
+## 4.14 A generator doesn't drop an item in silence
 
 **Before**
 
@@ -1754,10 +1811,11 @@ for strike in strikes:
     yield strike  # an empty Strike too, since callers count them
 ```
 
-A caller counts on the stream that the docstring promised.
-The Before 'continue' drops an item, and nothing at the caller shows it.
-The After loop yields every item, and says so.
+The Before 'continue' drops each empty Strike, and nothing at the caller shows it.
+A caller who counts the Strikes then counts too few, and can't see why from where they stand.
+The After loop yields every item, and its trailing comment says so.
 
+The After code is shorter, and that's not why we chose it.
 When a loop of ours must swallow an item, its docstring says which.
 
 "No caller of today is hurt" means harmless.
@@ -1778,18 +1836,25 @@ print(f"kept {len(kept_rows)} rows")
 print(f"kept {len(kept_rows)} of {len(rows)} rows from {pathname}")
 ```
 
-The Before line prints 'kept 0 rows', and someone must run the program again to learn why.
+The Before line prints 'kept 0 rows',
+and then somebody has to go run the program again to learn why.
 The After line prints 'kept 0 of 9 rows from prices.csv', and that explains itself.
+
+We do this work in advance.
 Our every filter and fetch prints how many it kept, out of how many, and from where.
+
+<!-- 30/Dec/2026 todo: give this text a good home, or delete it
 
 When a script exists to tell us about timing, each important step prints two stamps.
 One is absolute, the time on the wall.
 One is relative, the time since the step before.
 
+-->
+
 
 ## 4.16 Four questions for a def that waits on input
 
-A def that reads the keyboard can pass every test we fake, and then meet a real person.
+A def that reads the Keyboard can pass every test we fake, and then meet a living person.
 We ask four questions of such a def, and we test each answer against the real program.
 
 - What is already in the pipe, typed ahead before we launched?
@@ -1838,13 +1903,19 @@ class ByteKeeper:
     kept_bytes: bytearray  # drained in place, so not frozen
 ```
 
-The Before class doesn't say whether a 'Place' can change after we make it.
+The Before class doesn't say if a 'Place' can change after we make it.
+It doesn't say if one 'Place' can sort ahead of another.
 You can't know till you remember perfectly correctly what the library defaults to.
 
 Our every dataclass spells out 'order=' and 'frozen='.
-A frozen object is the same at every line that mentions it, so one glance covers them all.
+A frozen object stays the same at every line that mentions it, so one glance covers them all.
 When we can't freeze a class, we say so with '# , frozen=True)',
-and we say why on the field that changes.
+and we say why in a trailing comment on the field that changes.
+
+We don't claim more for 'frozen=True' than Python gives us.
+Python stops us from assigning a new value into a field of a frozen object.
+Python doesn't stop us from draining a 'bytearray' in place, inside of a frozen object.
+So we don't freeze our 'ByteKeeper', because there the word 'frozen' would lie to you.
 
 
 ## 5.2 A stored mutable must earn its place
@@ -1866,12 +1937,15 @@ self.kept_bytes.append(data)
 kept_count = len(self.kept_bytes)
 ```
 
-Each stored value that changes is one more thing for us to keep true.
-You must ask, at every line:  is it up to date here?
-The Before code keeps a count beside the Bytes, and every edit to come must keep the two in step.
+The Before code keeps a count beside the Bytes.
+Our every edit to come must keep the 2 in step.
+And you must ask, at every line:  is the count up to date here?
 
 The After code measures the count from the Bytes, at the moment we need it.
-We store a mutable only when it is the data itself, or a mark of how far someone has read.
+We do pay to measure again each time, and we feel that cost is small for a 'len'.
+
+We store a value that changes only when it is the data itself,
+or a mark of how far someone has read.
 
 
 ## 5.3 Wrap, rather than inherit
@@ -1901,12 +1975,17 @@ class ScreenProxy:
 ```
 
 To judge the Before class, you must read all of 'Screen'.
-Which defs did we override, which do we still share, and what do they call?
+Which defs did we override, which do we still share, and what do those call?
+You can't know till you scroll off to another class, and maybe off to another file.
 
 The After class holds a 'Screen', and calls only its public defs.
 You see all that it does, without leaving it.
 
-We inherit only when our subclass keeps the contract of every public def.
+The After class is longer, and it gives up a convenience.
+The Before class answers to every def of 'Screen'.
+The After class answers only to 'write', till we write out each next def that we forward.
+
+We do still inherit when our subclass keeps the contract of every public def.
 
 
 ## 5.4 An object means what its class says
@@ -1925,8 +2004,8 @@ strike = InputStrike(nano, frames=frames)
 ```
 
 We had a class that holds one Frame, and we needed to hold two.
-The Before line stuffs the extra Frame into a spare field, and explains itself in a comment.
-That comment is the tell that the type is wrong.
+The Before line stuffs the extra Frame into a spare field, and then explains itself in a comment.
+We feel that comment is the tell that the datatype is wrong.
 In every other def, you trust the class to mean what it says.
 
 The After code gives the holder an honest shape:  a tuple of whole Frames.
@@ -1952,12 +2031,14 @@ keeper.str_print(text)
 
 The Before line works, and its tests pass.
 But at any 'print' in the file, you can no longer tell where the text goes.
-The answer sits in one line, far away, that changed a global.
+You can't know till you find the one line, far away, that swapped out a global.
 
 In the After code, each call names the object it writes through.
 
+We pay for this repair by editing every line that prints.
 
-## 5.6 Call syntax is a contract
+
+## 5.6 A call admits a cost that an attribute hides
 
 **Before**
 
@@ -1971,12 +2052,21 @@ width = screen.width  # asks the Terminal, and waits for its reply
 width = screen.fetch_width()
 ```
 
-A bare attribute promises cheap.
+The Before line looks cheap, and it isn't.
+It looks like a fetch of a stored number,
+while it does ask the Terminal a question, and wait for the reply.
+The Before code can't say so, and so the Before comment has to say so.
+
+A bare attribute promises you a cheap answer.
 A call admits a cost.
-We spend the '()' where we spend real cost, and we don't hide a fetch behind an attribute.
+We spend the '()' where we spend real time, and we don't hide a fetch behind an attribute.
+
+<!-- 30/Dec/2026 todo: give this text a good home, or delete it
 
 Likewise, 'self.' claims that a call depends on the instance.
 We call a static method as 'Class.method(...)', and not as 'self.method(...)'.
+
+-->
 
 
 ## 5.7 A cache keys on spelling
@@ -2006,11 +2096,15 @@ def _area_(width, height):
     return width * height
 ```
 
-The two Before calls mean the same thing, and the cache keeps two entries for them.
+The 2 Before calls mean the same thing, and the cache keeps 2 entries for them.
+The cache works out the same area twice.
 A cache keys on how we spell the call, and not on what the call means.
 
-The After code gives the cached def exactly one spelling.
-Its thin wrapper in front, with no cache, takes the loose spellings, and passes on the one.
+The After code gives the cached def exactly 1 spelling.
+Its thin wrapper in front, with no cache, takes the loose spellings, and passes on the 1 spelling.
+
+The After code is longer by a whole def, and it gives you one more name to learn.
+We pay that much only for a def we do cache.
 
 
 ## 5.8 No hidden knobs
@@ -2028,8 +2122,14 @@ PRETENDING = False  # True
 ```
 
 A switch in the environment is a secret user interface.
-Nothing in the file shows you which way someone set it.
+Nothing in the Before file shows you which way someone set it.
+You can't know which path ran till you ask the person who ran it.
+
+The After line shows you the choice we made, and its trailing comment shows you the other choice.
 We flip the After line by an edit, and the history of the file records each flip.
+
+We do have to edit the file to flip the switch.
+We feel that's the point.
 
 
 ## 5.9 Fail fast when we load, not softly as we go
@@ -2049,9 +2149,10 @@ port = host["port"]
 ```
 
 The Before line reads a missing key as a quiet empty.
-It blends "absent" with "present and empty", and so a typo in the config becomes port 80.
+It blurs "absent" into "present and empty".
+And so a typo in the config becomes port 80, and tells nobody.
 
-The After code stops the run at the first missing key, and its 'KeyError' does show the key.
+The After code stops the run at the first missing key, and its KeyError does show the key.
 We check the shape of a config once, as we load it, and then we work with plain subscripts.
 
 
@@ -2084,6 +2185,10 @@ We climb a ladder of six rungs, cheapest first:
 We climb a rung only for a reason the rung below couldn't give, and we say the reason.
 Every import is one more place you may have to go.
 
+We haven't reduced this climb to an exact science.
+We often do write more lines to call the lower rung than we would to call the higher rung.
+We feel those lines cost you less than the trip off to another package.
+
 
 ## 5.11 Small matters of the whole program
 
@@ -2114,32 +2219,32 @@ A few look like a verb where you expect a noun.
 
 Here is our case in one line.
 A name is the only part of the code that you say aloud.
-Every repair below serves three acts:
-to say the name, to search for the name, and to tell it from its neighbors.
+Our every repair below serves three acts:
+to say the name, to search for the name, and to tell the name from its neighbors.
 
 
 ## 6.1 An aspect is a search
 
 We often speak of an aspect of a file.
-It is the slice of lines that one search shows.
+We mean the slice of lines that one search shows.
 
 ```
 grep -nE 'class |def ' file.py
 ```
 
-That one shows the outline:  every class and def, in file order.
+That search shows you the outline:  every class and def, in file order.
 
 ```
 grep -nE '[(][(].*[)][)]' file.py
 ```
 
-That one shows each thing we made and passed on without giving it a name.
+That search shows you each thing we made and passed on without giving it a name.
 
 When you work this way, you find only what a search can find.
-So the rest of this part asks one thing of each name:  does it search well?
+So we ask one thing of each name, all through this part:  does it search well?
 
 
-## 6.2 Two words
+## 6.2 A lone short word is a collision waiting to happen
 
 **Before**
 
@@ -2159,9 +2264,10 @@ A search for 'held_input' lands on one thing.
 The second word does us two more favors.
 A typo in a two-word name is almost never another real name,
 so Python or the type checker catches it.
-A longer word keeps its shape under a blur, as 'tag' does beside 't'.
+A longer name keeps its shape under a blur, as 'tag' does beside 't'.
 
-The pressure to shorten is real, and we never give in to it to make a line fit.
+The pressure to shorten is real.
+We feel it every time a line runs long, and we don't give in to it to make a line fit.
 We do let a local that lives in a few neighboring lines keep a short name.
 
 
@@ -2186,7 +2292,15 @@ Here is what it buys you.
 When you see 'encode' twenty lines down, you know where it came from, without scrolling up.
 And nobody had to invent a word, so nobody has to learn one.
 
+We do lose something.
+The Before 'mark' told you what the value is for, and the After 'encode' doesn't.
+We trade away the what-for, to gain the where-from.
+
+<!-- 30/Dec/2026 todo: give this text a good home, or delete it
+
 We name a derived value as its source plus the smallest qualifier, as in 'query_names_set'.
+
+-->
 
 
 ## 6.4 One name, one meaning
@@ -2212,11 +2326,12 @@ print(took_note)
 ```
 
 When a name holds one thing for the whole def, you can enter the def at any line.
-In the Before code, you must first find the nearest assignment above.
+In the Before code, you can't know which 'note' you have,
+till you find the nearest assignment above.
 
 We hold the name of a def to the same rule, across the whole file.
 You search for a def name, and you expect one behavior.
-Two classes that each give 'take_strikes' a different job make that search lie.
+Two classes that each give 'take_strikes' a different job make that search lie to you.
 
 We keep two kinds of work apart in one file with a suffix.
 Our defs that speak of a place on screen end in '_place' or '_area',
@@ -2245,20 +2360,23 @@ When none comes to mind, we wrap the plain name in underscores, and move on.
 
 Read the wrap as a name under stress.
 It says:  "a second 'encode', and I had no better word".
-It doesn't mark a type, and it doesn't mean private.
+It doesn't mark a datatype, and it doesn't mean private.
 The Before '2' says less, and blurs into a count.
 
-Later, a better word often turns up, and we sweep the wrap away.
+You may well balk at the wrap, and that's fine.
+We punt the problem of the name, and we don't drop it.
+Later, a better word often turns up, and then we sweep the wrap away.
 The words that most often rescue us say what differs:  'next_', 'now_', 'early_', 'late_', 'alt_'.
 
 We write the wrap symmetric on purpose.
-A lone trailing underscore, 'encode_', is easy to misread, and hard on dyslexic readers above all.
+A lone trailing underscore, 'encode_', is easy to misread.
+The more dyslexic your eyes are, the easier it is to misread.
 We do bless one name that ends that way, a name that rhymes with its value:
 'vw\_ = f"{major}\_{minor}\_"'.
 
 The wrap doesn't travel.
 It lives in the one scope that holds the collision.
-A caller that receives the value names it fresh, for what it holds there.
+A caller that receives the value names it afresh, for what it holds there.
 
 
 ## 6.6 '_' for the one item of a comprehension
@@ -2306,12 +2424,13 @@ seen_set = set()
 ```
 
 A list is the familiar container, so the plain plural says it.
-A set is the rare one, so it pays with a suffix, and then you don't scroll up to its declaration.
+A set is the rare container, so we make it pay with a suffix.
+You then don't scroll up to where we first assigned it, to learn that it's a set.
 The suffix is a small tax that nudges us back toward a list.
 
-We name a tuple of a known size by its arity:  'pair', 'triple', 'title_href_pairs'.
+We name a tuple of a known size by its size:  'pair', 'triple', 'title_href_pairs'.
 We spell 'length', not 'len', in a name.
-'open_length' reads as a number, and 'open_len' reads as a function about to run.
+Our 'open_length' reads as a number, and 'open_len' reads as a def about to run.
 
 We keep the name 'lines' for a list of strings, the rows of a text.
 We give a list of anything else a noun of its own, such as 'records'.
@@ -2333,6 +2452,9 @@ def names_by_key_append(names_by_key, key, name):
 
 The After name sorts beside the value it works on.
 A search for 'names_by_key' finds the dict and every helper for it, together.
+
+The After name does read backwards, as English.
+We feel the search is worth more to you than the English.
 
 
 ## 6.9 '_if' and '_else'
@@ -2361,14 +2483,16 @@ def find_frame_else(data) -> Frame | None:
     """Find the first whole Frame, else None"""
 ```
 
-The Before names promise a result, and the warning waits in the docstring, out of sight of the call.
-An After name that ends in '_if' warns you that the result may be empty.
-An After name that ends in '_else' warns you that the result may be 'None'.
+The Before names promise a result.
+Their warning waits in the docstring, out of sight of the call.
+
+An After name that ends in '_if' warns you that the result can be empty.
+An After name that ends in '_else' warns you that the result can be 'None'.
 You read the warning at the call,
 and you judge the 'if' or the 'else' we wrote there, without a visit to the def.
 
-We hold '_if' as a convention, and not as a law.
-It also marks a def that keeps its promise only under some conditions.
+We haven't reduced '_if' to an exact science.
+We'll also end a name in '_if' to mark a def that keeps its promise only under some conditions.
 
 
 ## 6.10 Name the parts by their role, in tuple order
@@ -2386,8 +2510,11 @@ title_href_pair = (title, href)
 title_href_pairs.append(title_href_pair)
 ```
 
+The Before line tells you that it appends 2 things, and doesn't tell you what they are.
 The After name of the pair lists its fields, in the order the tuple holds them.
 When you meet 'title_href_pairs' far below, you can unpack one without looking back.
+
+Our names do run long this way.
 
 
 ## 6.11 A flag names every fact it tests
@@ -2408,7 +2535,8 @@ The Before name says "arrow", and hides that we test "taken" too.
 The After name says both.
 When an 'if not taken:' stands nearby, you see at a glance that the two can't overlap.
 
-We make this judgment for each name, and we don't pile up facts by rule.
+We haven't reduced the naming of flags to an exact science.
+We don't pile up facts by rule.
 We keep a fact that still tells this name from its neighbors.
 We drop a fact that no longer does.
 
@@ -2442,11 +2570,15 @@ grep -nE 'class |def ' file.py              # the outline, in story order
 grep -nE '[(][(].*[)][)]' file.py           # a thing passed on without a name
 grep -nE '\[[^]]* for [^]]* in ' file.py    # a list built behind a glyph
 grep -nE '[a-z_]\[-?[0-9]\]' file.py        # a tuple slot read by number
-grep -nE '\b(\w*_)?[xy] [=!]= ' file.py     # one point of a coordinate
-grep -nE 'assert [^,]*$' file.py            # no occasion: a canary, or a gap
+grep -nE '\b(\w*_)?[xy] [=!]= ' file.py     # one column or row, and none beyond
+grep -nE 'assert [^,]*$' file.py            # no occasion:  a canary, or a gap
 ```
 
-And one question, which we ask of every def.
+A search doesn't judge the code.
+A search shows us where to look, and then we judge.
+Each of these searches does find some lines that we then choose to keep.
+
+And we ask one question of every def.
 
 Can you judge it right, on one screen, without leaving it?
 
